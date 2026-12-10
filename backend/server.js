@@ -64,7 +64,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => console.log('Client disconnected:', socket.id));
 });
 
-server.listen(process.env.PORT || 5000, () => {
+server.listen(process.env.PORT || 5000, process.env.LISTEN_HOST || undefined, () => {
   console.log(`Cafe POS server running on port ${process.env.PORT}`);
 
   // Self-ping every 14 minutes to prevent Render free tier spin-down
