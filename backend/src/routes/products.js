@@ -1,3 +1,4 @@
+const { isVND } = require('../utils/currency');
 const router = require('express').Router();
 const { PrismaClient } = require('@prisma/client');
 const { verifyToken, requireAdmin } = require('../middleware/auth');
@@ -77,6 +78,7 @@ router.get('/frequently-together/:productId', verifyToken, async (req, res) => {
 router.post('/', verifyToken, requireAdmin, productValidation, async (req, res) => {
   try {
     const { name, categoryId, price, unitOfMeasure, tax, description, showOnKds } = req.body;
+    if (price !== undefined && !isVND(price)) return res.status(400).json({ error: 'Price must be a whole VND amount' });
 
     let catId = categoryId;
     if (typeof categoryId === 'object' && categoryId?.name) {
@@ -114,6 +116,7 @@ router.post('/', verifyToken, requireAdmin, productValidation, async (req, res) 
 router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { name, categoryId, price, unitOfMeasure, tax, description, showOnKds } = req.body;
+    if (price !== undefined && !isVND(price)) return res.status(400).json({ error: 'Price must be a whole VND amount' });
     
     const existing = await prisma.product.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
@@ -132,7 +135,7 @@ router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
       data: {
         name:          name?.trim(),
         categoryId,
-        price:         price  ? parseFloat(price)  : undefined,
+        price:         price !== undefined ? Number(price)  : undefined,
         unitOfMeasure: unitOfMeasure || undefined,
         tax:           tax    ? parseFloat(tax)    : undefined,
         description:   description?.trim() ?? undefined,

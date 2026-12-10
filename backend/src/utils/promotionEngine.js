@@ -15,7 +15,7 @@ const applyPromotions = async (lines, subtotal, organizationId) => {
       if (line && line.quantity >= promo.minQuantity) {
         const discountVal = parseFloat(promo.discountValue);
         const disc = promo.discountType === 'PERCENTAGE'
-          ? (subtotal * discountVal) / 100
+          ? Math.round(subtotal * discountVal / 100)
           : discountVal;
         totalDiscount += disc;
         appliedPromos.push({ name: promo.name, discount: disc });
@@ -24,7 +24,7 @@ const applyPromotions = async (lines, subtotal, organizationId) => {
     if (promo.applyTo === 'ORDER' && subtotal >= parseFloat(promo.minOrderAmount)) {
       const discountVal = parseFloat(promo.discountValue);
       const disc = promo.discountType === 'PERCENTAGE'
-        ? (subtotal * discountVal) / 100
+        ? Math.round(subtotal * discountVal / 100)
         : discountVal;
       totalDiscount += disc;
       appliedPromos.push({ name: promo.name, discount: disc });

@@ -7,7 +7,7 @@
  * 2. Deletes all runtime orders, sessions, customers
  * 3. Re-creates 1 OPEN session (started 2 hours ago)
  * 4. Creates 2 live KDS tickets so kitchen looks busy
- * 5. Sets UPI ID + ensures SAVE10 coupon & Happy Hour promo are active
+ * 5. Enables cash and card and ensures SAVE10 coupon and Happy Hour promo are active
  */
 
 require('dotenv').config();
@@ -27,6 +27,8 @@ async function main() {
     process.exit(1);
   }
 
+  const { organizationId } = rahul;
+
   /* ── 2. Wipe runtime data ────────────────────────────── */
   await prisma.kdsTicket.deleteMany({});
   await prisma.orderLine.deleteMany({});
@@ -40,10 +42,10 @@ async function main() {
   console.log('  ✅  All tables set to Available');
 
   /* ── 4. Ensure SAVE10 coupon exists ──────────────────── */
-  const save10 = await prisma.coupon.findFirst({ where: { code: 'SAVE10' } });
+  const save10 = await prisma.coupon.findFirst({ where: { code: 'SAVE10', organizationId } });
   if (!save10) {
     await prisma.coupon.create({
-      data: { code: 'SAVE10', discountType: 'PERCENTAGE', discountValue: 10, isActive: true },
+      data: { code: 'SAVE10', discountType: 'PERCENTAGE', discountValue: 10, isActive: true, organizationId },
     });
     console.log('  ✅  Coupon SAVE10 (10% off) created');
   } else {
@@ -52,46 +54,44 @@ async function main() {
   }
 
   /* ── 5. Ensure Happy Hour promotion exists ───────────── */
-  const promo = await prisma.promotion.findFirst({ where: { name: 'Happy Hour Deal' } });
+  const promo = await prisma.promotion.findFirst({ where: { name: 'Happy Hour Deal', organizationId } });
   if (!promo) {
     await prisma.promotion.create({
       data: {
         name: 'Happy Hour Deal',
+        organizationId,
         discountType: 'PERCENTAGE',
         discountValue: 5,
         applyTo: 'ORDER',
-        minOrderAmount: 500,
+        minOrderAmount: 150_000,
         isActive: true,
       },
     });
-    console.log('  ✅  Promotion "Happy Hour Deal" (5% off ≥ ₹500) created');
+    console.log('  ✅  Promotion "Happy Hour Deal" (5% off ≥ 150.000 ₫) created');
   } else {
-    await prisma.promotion.update({ where: { id: promo.id }, data: { isActive: true, minOrderAmount: 500 } });
-    console.log('  ✅  Promotion "Happy Hour Deal" confirmed active (≥ ₹500)');
+    await prisma.promotion.update({ where: { id: promo.id }, data: { isActive: true, minOrderAmount: 150_000 } });
+    console.log('  ✅  Promotion "Happy Hour Deal" confirmed active (≥ 150.000 ₫)');
   }
 
-  /* ── 6. Set UPI ID ───────────────────────────────────── */
+  /* ── 6. Enable VND payment methods ──────────────────── */
   await prisma.paymentMethod.updateMany({
-    where: { name: 'UPI' },
-    data: { isEnabled: true, upiId: 'cafe@ybl' },
+    where: { organizationId, name: { in: ['CASH', 'CARD'] } },
+    data: { isEnabled: true },
   });
-  console.log('  ✅  UPI ID set to cafe@ybl');
+  console.log('  ✅  Payment methods enabled (CASH, CARD)');
 
-  /* ── 7. Ensure all payment methods enabled ───────────── */
-  await prisma.paymentMethod.updateMany({ data: { isEnabled: true } });
-  console.log('  ✅  All payment methods enabled (CASH, CARD, UPI)');
-
-  /* ── 8. Open fresh session (started 2 hours ago) ─────── */
+  /* ── 7. Open fresh session (started 2 hours ago) ─────── */
   const session = await prisma.posSession.create({
     data: {
       openedById: rahul.id,
+      organizationId,
       status: 'OPEN',
       openedAt: minsAgo(120), // looks like a full shift has been running
     },
   });
   console.log(`  ✅  Session OPEN (started 2h ago) — ID: ${session.id.slice(0, 8)}…`);
 
-  /* ── 9. Get products for live orders ─────────────────── */
+  /* ── 8. Get products for live orders ─────────────────── */
   const getProduct = async (name) => {
     const p = await prisma.product.findFirst({ where: { name, isActive: true } });
     if (!p) throw new Error(`Product "${name}" not found — run seed first.`);
@@ -123,6 +123,7 @@ async function main() {
   await prisma.order.create({
     data: {
       orderNumber: 'ORD-D01',
+      organizationId,
       sessionId:   session.id,
       createdById: rahul.id,
       status:      'PAID',
@@ -154,6 +155,7 @@ async function main() {
   const order_t3 = await prisma.order.create({
     data: {
       orderNumber:  'ORD-D02',
+      organizationId,
       sessionId:    session.id,
       createdById:  rahul.id,
       tableId:      t3?.id || null,
@@ -181,6 +183,7 @@ async function main() {
   const order_r2 = await prisma.order.create({
     data: {
       orderNumber:  'ORD-D03',
+      organizationId,
       sessionId:    session.id,
       createdById:  priya?.id || rahul.id,
       tableId:      r2?.id || null,
@@ -208,6 +211,7 @@ async function main() {
   const order_t2 = await prisma.order.create({
     data: {
       orderNumber:  'ORD-D04',
+      organizationId,
       sessionId:    session.id,
       createdById:  rahul.id,
       tableId:      t2?.id || null,
@@ -233,15 +237,14 @@ async function main() {
   console.log('  ✅  Tables T1, T4, T5, R1, R3 available (green)');
   console.log('  ✅  Coupon SAVE10 active (10% off)');
   console.log('  ✅  Coupon WELCOME20 active (20% off)');
-  console.log('  ✅  Coupon SAVE50 active (₹50 flat)');
-  console.log('  ✅  Promotion: 5% off orders ≥ ₹500');
-  console.log('  ✅  UPI ID: cafe@ybl');
-  console.log('  ✅  All payment methods: CASH, CARD, UPI');
+  console.log('  ✅  Coupon SAVE50 active (15.000 ₫ flat)');
+  console.log('  ✅  Promotion: 5% off orders ≥ 150.000 ₫');
+  console.log('  ✅  Payment methods: CASH, CARD');
   console.log('\n  🔑  Login: admin@cafe.com / Admin@123');
   console.log('  🍳  Kitchen: open /kitchen in separate tab');
   console.log('\n  💡  60-sec demo order path:');
   console.log('      Table T1 → Cappuccino×2 + Paneer Pasta → Kitchen');
-  console.log('      → See KDS update live → Pay UPI → Show QR');
+  console.log('      → See KDS update live → Pay by cash');
   console.log('══════════════════════════════════════════\n');
 }
 

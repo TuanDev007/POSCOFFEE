@@ -127,7 +127,7 @@ router.get('/export-csv', verifyToken, requireEmployee, async (req, res) => {
     const topOrders     = [...orders].sort((a,b) => parseFloat(b.total)-parseFloat(a.total)).slice(0,10);
 
     const q       = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const toFixed = (n) => Number(n || 0).toFixed(2);
+    const toFixed = (n) => Number(n || 0).toFixed(0);
 
     const rows = [
       ['Cafe POS - Sales Report'],
@@ -135,19 +135,19 @@ router.get('/export-csv', verifyToken, requireEmployee, async (req, res) => {
       [],
       ['SUMMARY'],
       ['Total Orders', orders.length],
-      ['Total Revenue (Rs.)', toFixed(revenue)],
-      ['Avg Order Value (Rs.)', toFixed(avgOrder)],
+      ['Total Revenue (VND)', toFixed(revenue)],
+      ['Avg Order Value (VND)', toFixed(avgOrder)],
       [],
       ['TOP PRODUCTS'],
-      ['#','Product Name','Qty Sold','Revenue (Rs.)'],
+      ['#','Product Name','Qty Sold','Revenue (VND)'],
       ...topProducts.map((p,i) => [i+1, p.name, p.qty, toFixed(p.revenue)]),
       [],
       ['TOP CATEGORIES'],
-      ['Category','Revenue (Rs.)'],
+      ['Category','Revenue (VND)'],
       ...topCategories.map(c => [c.name, toFixed(c.revenue)]),
       [],
       ['TOP ORDERS'],
-      ['Order Number','Amount (Rs.)','Date & Time'],
+      ['Order Number','Amount (VND)','Date & Time'],
       ...topOrders.map(o => [o.orderNumber, toFixed(o.total), new Date(o.createdAt).toLocaleString('en-IN')]),
     ];
 
@@ -209,7 +209,7 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
     const topProducts   = top(productMap, 'revenue').slice(0,10);
     const topCategories = top(categoryMap, 'revenue');
     const topOrders     = [...orders].sort((a,b) => parseFloat(b.total)-parseFloat(a.total)).slice(0,10);
-    const f = n => Number(n||0).toFixed(2);
+    const f = n => Math.round(Number(n || 0));
     const date = new Date().toLocaleString('en-IN');
 
     const wb = XLSX.utils.book_new();
@@ -221,8 +221,8 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
       [],
       ['Metric', 'Value'],
       ['Total Orders', orders.length],
-      ['Total Revenue (Rs.)', f(revenue)],
-      ['Avg Order Value (Rs.)', f(avgOrder)],
+      ['Total Revenue (VND)', f(revenue)],
+      ['Avg Order Value (VND)', f(avgOrder)],
       ['Top Product', topProducts[0]?.name || '-'],
     ]);
     wsSummary['!cols'] = [{wch:28},{wch:22}];
@@ -230,7 +230,7 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
 
     // Sheet 2 — Products
     const wsP = XLSX.utils.aoa_to_sheet([
-      ['#','Product Name','Qty Sold','Revenue (Rs.)'],
+      ['#','Product Name','Qty Sold','Revenue (VND)'],
       ...topProducts.map((p,i) => [i+1, p.name, p.qty, f(p.revenue)]),
     ]);
     wsP['!cols'] = [{wch:5},{wch:30},{wch:12},{wch:16}];
@@ -238,7 +238,7 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
 
     // Sheet 3 — Categories
     const wsC = XLSX.utils.aoa_to_sheet([
-      ['Category','Revenue (Rs.)'],
+      ['Category','Revenue (VND)'],
       ...topCategories.map(c => [c.name, f(c.revenue)]),
     ]);
     wsC['!cols'] = [{wch:24},{wch:16}];
@@ -246,7 +246,7 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
 
     // Sheet 4 — Orders
     const wsO = XLSX.utils.aoa_to_sheet([
-      ['Order Number','Amount (Rs.)','Date & Time'],
+      ['Order Number','Amount (VND)','Date & Time'],
       ...topOrders.map(o => [o.orderNumber, f(o.total), new Date(o.createdAt).toLocaleString('en-IN')]),
     ]);
     wsO['!cols'] = [{wch:20},{wch:16},{wch:24}];

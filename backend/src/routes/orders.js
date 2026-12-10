@@ -1,3 +1,4 @@
+const { isVND } = require('../utils/currency');
 const router = require('express').Router();
 const { PrismaClient } = require('@prisma/client');
 const { verifyToken, requireEmployee } = require('../middleware/auth');
@@ -30,12 +31,12 @@ const calcOrder = async (lines, couponCode, organizationId) => {
       couponDiscount = coupon.discountType === 'PERCENTAGE' ? (subtotal * parseFloat(coupon.discountValue)) / 100 : parseFloat(coupon.discountValue);
     }
   }
-  const discountAmount = promoDiscount + couponDiscount;
+  const discountAmount = Math.min(subtotal, promoDiscount + Math.round(couponDiscount));
   const afterDiscount = Math.max(0, subtotal - discountAmount);
   
   let taxAmount = 0;
   if (subtotal > 0) {
-    taxAmount = preDiscountTaxAmount * (afterDiscount / subtotal);
+    taxAmount = Math.round(preDiscountTaxAmount * (afterDiscount / subtotal));
   }
   const total = afterDiscount + taxAmount;
   return { processedLines, subtotal, taxAmount, discountAmount, total };
@@ -210,6 +211,7 @@ router.put('/:id/pay', verifyToken, requireEmployee, async (req, res) => {
 
     let paymentRecords = [];
     if (Array.isArray(payments) && payments.length > 0) {
+      if (payments.some(p => !p || !isVND(p.amount))) return res.status(400).json({ error: 'Payments require whole VND amounts' });
       paymentRecords = payments.map(p => ({
         amount: parseFloat(p.amount),
         paymentMethod: p.method,
@@ -223,6 +225,12 @@ router.put('/:id/pay', verifyToken, requireEmployee, async (req, res) => {
       }];
     }
 
+    if (paymentRecords.some(p => !['CASH', 'CARD'].includes(p.paymentMethod))) {
+      return res.status(400).json({ error: 'Choose a supported VND payment method' });
+    }
+    if (paymentRecords.reduce((sum, p) => sum + Number(p.amount), 0) !== Number(existingOrder.total)) {
+      return res.status(400).json({ error: 'Payments must add up to the order total in VND' });
+    }
     const order = await prisma.order.update({
       where: { id: req.params.id },
       data: {

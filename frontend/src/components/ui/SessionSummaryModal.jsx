@@ -1,13 +1,13 @@
 import Modal from './Modal';
+import { formatVND } from '../../utils/currency.js';
 import { Trophy, Printer, LogOut, CheckCircle2 } from 'lucide-react';
 
 export default function SessionSummaryModal({ isOpen, onClose, summary, session }) {
   if (!summary) return null;
 
   const handlePrint = () => {
-    const fmt2 = n => `Rs.${Number(n||0).toFixed(2)}`;
     const categoryRows = (summary.topCategories || []).slice(0, 6)
-      .map(c => `<tr><td>${c.name}</td><td style="text-align:right">${fmt2(c.revenue)}</td></tr>`)
+      .map(c => `<tr><td>${c.name}</td><td style="text-align:right">${formatVND(c.revenue)}</td></tr>`)
       .join('');
     const topProduct = summary.topProducts?.[0];
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -18,9 +18,9 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
   h1{text-align:center;font-size:20px;font-weight:700;margin-bottom:4px}
   .sub{text-align:center;color:#666;font-size:11px;margin-bottom:16px}
   .divider{border-top:1px dashed #ccc;margin:12px 0}
-  .metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+  .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
   .metric{border:1px solid #ddd;border-radius:8px;padding:10px;text-align:center}
-  .metric .val{font-size:18px;font-weight:700;color:#f97316}
+  .metric .val{font-size:16px;overflow-wrap:anywhere;font-weight:700;color:#f97316}
   .metric .lbl{font-size:10px;color:#666;margin-top:2px}
   table{width:100%;border-collapse:collapse;margin:8px 0}
   th{text-align:left;font-size:11px;color:#666;padding:4px 0;border-bottom:1px solid #eee}
@@ -35,10 +35,10 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
   <div class="divider"></div>
   <div class="metrics">
     <div class="metric"><div class="val">${summary.totalOrders}</div><div class="lbl">Total Orders</div></div>
-    <div class="metric"><div class="val">Rs.${Number(summary.revenue||0).toFixed(0)}</div><div class="lbl">Revenue</div></div>
-    <div class="metric"><div class="val">Rs.${Number(summary.avgOrderValue||0).toFixed(0)}</div><div class="lbl">Avg Order</div></div>
+    <div class="metric"><div class="val">${formatVND(summary.revenue)}</div><div class="lbl">Revenue</div></div>
+    <div class="metric"><div class="val">${formatVND(summary.avgOrderValue)}</div><div class="lbl">Avg Order</div></div>
   </div>
-  ${topProduct ? `<div class="divider"></div><p><strong>Best Seller:</strong> ${topProduct.name} — ${topProduct.qty}× sold (Rs.${Number(topProduct.revenue||0).toFixed(0)})</p>` : ''}
+  ${topProduct ? `<div class="divider"></div><p><strong>Best Seller:</strong> ${topProduct.name} — ${topProduct.qty}× sold (${formatVND(topProduct.revenue)})</p>` : ''}
   ${categoryRows ? `<div class="divider"></div>
   <table><thead><tr><th>Category</th><th style="text-align:right">Revenue</th></tr></thead>
   <tbody>${categoryRows}</tbody></table>` : ''}
@@ -79,7 +79,7 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="bg-white border-2 border-slate-800 rounded-xl p-4 text-center" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
             <div className="text-3xl font-black text-amber-500 font-outfit">
               {summary.totalOrders}
@@ -87,14 +87,14 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
             <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Total Orders</div>
           </div>
           <div className="bg-white border-2 border-slate-800 rounded-xl p-4 text-center" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
-            <div className="text-3xl font-black text-emerald-500 font-outfit">
-              ₹{summary.revenue?.toFixed(0) || 0}
+            <div className="break-words text-xl font-black text-emerald-500 font-outfit">
+              {formatVND(summary.revenue)}
             </div>
             <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Total Revenue</div>
           </div>
           <div className="bg-white border-2 border-slate-800 rounded-xl p-4 text-center" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
-            <div className="text-3xl font-black text-violet-500 font-outfit">
-              ₹{summary.avgOrderValue?.toFixed(0) || 0}
+            <div className="break-words text-xl font-black text-violet-500 font-outfit">
+              {formatVND(summary.avgOrderValue)}
             </div>
             <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Avg Order</div>
           </div>
@@ -112,7 +112,7 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
               </div>
               <div className="text-slate-500 text-xs font-medium font-jakarta mt-0.5">
                 {summary.topProducts[0].qty} units sold —
-                ₹{summary.topProducts[0].revenue?.toFixed(0)}
+                {formatVND(summary.topProducts[0].revenue)}
               </div>
             </div>
           </div>
@@ -131,7 +131,7 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
                   />
                   <div className="flex-1 text-sm font-medium text-slate-600 font-jakarta">{cat.name}</div>
                   <div className="text-sm font-bold text-slate-800 font-jakarta">
-                    ₹{cat.revenue?.toFixed(0)}
+                    {formatVND(cat.revenue)}
                   </div>
                 </div>
               ))}

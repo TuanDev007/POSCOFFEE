@@ -83,22 +83,22 @@ async function main() {
   /* ── 3. PRODUCTS ───────────────────────────────────── */
   const productDefs = [
     // Hot Drinks
-    { name: 'Espresso',        categoryId: hotDrinks.id,  price: 80,  unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Rich, concentrated shot of pure espresso coffee.' },
-    { name: 'Cappuccino',      categoryId: hotDrinks.id,  price: 120, unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Double shot of espresso topped with a smooth layer of warm, foamy milk.' },
-    { name: 'Masala Chai',     categoryId: hotDrinks.id,  price: 60,  unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Traditional Indian tea brewed with fragrant spices and fresh milk.' },
+    { name: 'Espresso',        categoryId: hotDrinks.id,  price: 24_000,  unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Rich, concentrated shot of pure espresso coffee.' },
+    { name: 'Cappuccino',      categoryId: hotDrinks.id,  price: 36_000, unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Double shot of espresso topped with a smooth layer of warm, foamy milk.' },
+    { name: 'Masala Chai',     categoryId: hotDrinks.id,  price: 18_000,  unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Traditional Indian tea brewed with fragrant spices and fresh milk.' },
     // Cold Drinks
-    { name: 'Cold Coffee',     categoryId: coldDrinks.id, price: 150, unitOfMeasure: 'glass', tax: 5, showOnKds: true, description: 'Chilled blended coffee served creamy and topped with chocolate syrup.' },
-    { name: 'Mango Lassi',     categoryId: coldDrinks.id, price: 120, unitOfMeasure: 'glass', tax: 5, showOnKds: false, description: 'Sweet, refreshing yogurt shake blended with fresh mango pulp.' },
-    { name: 'Iced Americano',  categoryId: coldDrinks.id, price: 140, unitOfMeasure: 'glass', tax: 5, showOnKds: true, description: 'Espresso shots poured over ice and cold water for a crisp start.' },
+    { name: 'Cold Coffee',     categoryId: coldDrinks.id, price: 45_000, unitOfMeasure: 'glass', tax: 5, showOnKds: true, description: 'Chilled blended coffee served creamy and topped with chocolate syrup.' },
+    { name: 'Mango Lassi',     categoryId: coldDrinks.id, price: 36_000, unitOfMeasure: 'glass', tax: 5, showOnKds: false, description: 'Sweet, refreshing yogurt shake blended with fresh mango pulp.' },
+    { name: 'Iced Americano',  categoryId: coldDrinks.id, price: 42_000, unitOfMeasure: 'glass', tax: 5, showOnKds: true, description: 'Espresso shots poured over ice and cold water for a crisp start.' },
     // Snacks
-    { name: 'Veg Sandwich',    categoryId: snacks.id,     price: 130, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Fresh toasted bread packed with sliced vegetables and mint chutney.' },
-    { name: 'Cheese Toast',    categoryId: snacks.id,     price: 110, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Crispy toasted bread loaded with melted cheddar cheese and herbs.' },
+    { name: 'Veg Sandwich',    categoryId: snacks.id,     price: 39_000, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Fresh toasted bread packed with sliced vegetables and mint chutney.' },
+    { name: 'Cheese Toast',    categoryId: snacks.id,     price: 33_000, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Crispy toasted bread loaded with melted cheddar cheese and herbs.' },
     // Mains
-    { name: 'Paneer Pasta',    categoryId: mains.id,      price: 220, unitOfMeasure: 'plate', tax: 5, showOnKds: true, description: 'Italian penne pasta tossed in a creamy spiced tomato sauce with paneer cubes.' },
-    { name: 'Club Sandwich',   categoryId: mains.id,      price: 180, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Double-decker sandwich with layered vegetables, cheese, and house spread.' },
+    { name: 'Paneer Pasta',    categoryId: mains.id,      price: 66_000, unitOfMeasure: 'plate', tax: 5, showOnKds: true, description: 'Italian penne pasta tossed in a creamy spiced tomato sauce with paneer cubes.' },
+    { name: 'Club Sandwich',   categoryId: mains.id,      price: 54_000, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Double-decker sandwich with layered vegetables, cheese, and house spread.' },
     // Desserts
-    { name: 'Chocolate Cake',  categoryId: desserts.id,   price: 140, unitOfMeasure: 'slice', tax: 5, showOnKds: true, description: 'Decadent, moist slice of double chocolate cake.' },
-    { name: 'Gulab Jamun',     categoryId: desserts.id,   price: 80,  unitOfMeasure: 'plate', tax: 5, showOnKds: false, description: 'Warm, soft milk-solid dumplings soaked in cardamom syrup.' },
+    { name: 'Chocolate Cake',  categoryId: desserts.id,   price: 42_000, unitOfMeasure: 'slice', tax: 5, showOnKds: true, description: 'Decadent, moist slice of double chocolate cake.' },
+    { name: 'Gulab Jamun',     categoryId: desserts.id,   price: 24_000,  unitOfMeasure: 'plate', tax: 5, showOnKds: false, description: 'Warm, soft milk-solid dumplings soaked in cardamom syrup.' },
   ];
 
   const products = {};
@@ -120,7 +120,6 @@ async function main() {
   const pmDefs = [
     { name: 'CASH', isEnabled: true },
     { name: 'CARD', isEnabled: true },
-    { name: 'UPI',  isEnabled: true, upiId: 'cafe@upi' },
   ];
   for (const pm of pmDefs) {
     const exists = await prisma.paymentMethod.findFirst({ where: { name: pm.name, organizationId: defaultOrgId } });
@@ -165,7 +164,7 @@ async function main() {
   await prisma.coupon.upsert({
     where: { organizationId_code: { organizationId: defaultOrgId, code: 'SAVE50' } },
     update: {},
-    create: { code: 'SAVE50', discountType: 'FIXED', discountValue: 50, isActive: true, organizationId: defaultOrgId },
+    create: { code: 'SAVE50', discountType: 'FIXED', discountValue: 15_000, isActive: true, organizationId: defaultOrgId },
   });
   await prisma.coupon.upsert({
     where: { organizationId_code: { organizationId: defaultOrgId, code: 'FLAT10' } },
@@ -183,13 +182,13 @@ async function main() {
         discountType: 'PERCENTAGE',
         discountValue: 5,
         applyTo: 'ORDER',
-        minOrderAmount: 300,
+        minOrderAmount: 90_000,
         isActive: true,
         organizationId: defaultOrgId,
       },
     });
   }
-  console.log('  ✅ Promotion created (5% off orders ≥ ₹300)');
+  console.log('  ✅ Promotion created (5% off orders ≥ 90.000 ₫)');
 
   /* ── 8. OPEN POS SESSION ───────────────────────────── */
   // Close any stale open sessions first
@@ -225,8 +224,8 @@ async function main() {
   // ORD-001: PAID — Cash — Table T1
   {
     const lines = [
-      { productId: products['Cappuccino'].id,    quantity: 2, unitPrice: 120 },
-      { productId: products['Veg Sandwich'].id,  quantity: 2, unitPrice: 130 },
+      { productId: products['Cappuccino'].id,    quantity: 2, unitPrice: Number(products['Cappuccino'].price) },
+      { productId: products['Veg Sandwich'].id,  quantity: 2, unitPrice: Number(products['Veg Sandwich'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -246,14 +245,14 @@ async function main() {
     await prisma.table.update({ where: { id: tables['T1'].id }, data: { currentOrderId: null } });
   }
 
-  // ORD-002: PAID — UPI — Table T2 — with WELCOME20 coupon
+  // ORD-002: PAID — CARD — Table T2 — with WELCOME20 coupon
   {
     const lines = [
-      { productId: products['Cold Coffee'].id,   quantity: 2, unitPrice: 150 },
-      { productId: products['Paneer Pasta'].id,  quantity: 1, unitPrice: 220 },
-      { productId: products['Chocolate Cake'].id,quantity: 1, unitPrice: 140 },
+      { productId: products['Cold Coffee'].id,   quantity: 2, unitPrice: Number(products['Cold Coffee'].price) },
+      { productId: products['Paneer Pasta'].id,  quantity: 1, unitPrice: Number(products['Paneer Pasta'].price) },
+      { productId: products['Chocolate Cake'].id,quantity: 1, unitPrice: Number(products['Chocolate Cake'].price) },
     ];
-    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0); // 660
+    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0); // 198,000 VND
     const discountAmount = subtotal * 0.20; // WELCOME20 = 20%
     const afterDiscount = subtotal - discountAmount;
     const taxAmount = afterDiscount * 0.05;
@@ -266,7 +265,7 @@ async function main() {
         tableId: tables['T2'].id,
         status: 'PAID',
         subtotal, taxAmount, discountAmount, total,
-        paymentMethod: 'UPI',
+        paymentMethod: 'CARD',
         couponCode: 'WELCOME20',
         createdAt: minsAgo(75),
         organizationId: defaultOrgId,
@@ -279,8 +278,8 @@ async function main() {
   // ORD-003: PAID — CARD — Table R1
   {
     const lines = [
-      { productId: products['Espresso'].id,      quantity: 3, unitPrice: 80 },
-      { productId: products['Cheese Toast'].id,  quantity: 3, unitPrice: 110 },
+      { productId: products['Espresso'].id,      quantity: 3, unitPrice: Number(products['Espresso'].price) },
+      { productId: products['Cheese Toast'].id,  quantity: 3, unitPrice: Number(products['Cheese Toast'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     await prisma.order.create({
@@ -303,11 +302,11 @@ async function main() {
   // ORD-004: PAID — CASH — Takeaway (no table) — with SAVE50 coupon
   {
     const lines = [
-      { productId: products['Club Sandwich'].id, quantity: 1, unitPrice: 180 },
-      { productId: products['Mango Lassi'].id,   quantity: 2, unitPrice: 120 },
+      { productId: products['Club Sandwich'].id, quantity: 1, unitPrice: Number(products['Club Sandwich'].price) },
+      { productId: products['Mango Lassi'].id,   quantity: 2, unitPrice: Number(products['Mango Lassi'].price) },
     ];
-    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0); // 420
-    const discountAmount = 50; // SAVE50
+    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0); // 126,000 VND
+    const discountAmount = 15_000; // SAVE50
     const afterDiscount = subtotal - discountAmount;
     const taxAmount = afterDiscount * 0.05;
     const total = afterDiscount + taxAmount;
@@ -331,9 +330,9 @@ async function main() {
   // ORD-005: SENT_TO_KITCHEN — Table T3 (shows on KDS)
   {
     const lines = [
-      { productId: products['Masala Chai'].id,   quantity: 2, unitPrice: 60 },
-      { productId: products['Paneer Pasta'].id,  quantity: 1, unitPrice: 220 },
-      { productId: products['Gulab Jamun'].id,   quantity: 2, unitPrice: 80 },
+      { productId: products['Masala Chai'].id,   quantity: 2, unitPrice: Number(products['Masala Chai'].price) },
+      { productId: products['Paneer Pasta'].id,  quantity: 1, unitPrice: Number(products['Paneer Pasta'].price) },
+      { productId: products['Gulab Jamun'].id,   quantity: 2, unitPrice: Number(products['Gulab Jamun'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -371,9 +370,9 @@ async function main() {
   // ORD-006: SENT_TO_KITCHEN — Table R2 (shows on KDS — URGENT, 18 min old)
   {
     const lines = [
-      { productId: products['Cold Coffee'].id,     quantity: 1, unitPrice: 150 },
-      { productId: products['Club Sandwich'].id,   quantity: 2, unitPrice: 180 },
-      { productId: products['Chocolate Cake'].id,  quantity: 1, unitPrice: 140 },
+      { productId: products['Cold Coffee'].id,     quantity: 1, unitPrice: Number(products['Cold Coffee'].price) },
+      { productId: products['Club Sandwich'].id,   quantity: 2, unitPrice: Number(products['Club Sandwich'].price) },
+      { productId: products['Chocolate Cake'].id,  quantity: 1, unitPrice: Number(products['Chocolate Cake'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -412,8 +411,8 @@ async function main() {
   // ORD-007: DRAFT — Table T4
   {
     const lines = [
-      { productId: products['Iced Americano'].id, quantity: 2, unitPrice: 140 },
-      { productId: products['Veg Sandwich'].id,   quantity: 1, unitPrice: 130 },
+      { productId: products['Iced Americano'].id, quantity: 2, unitPrice: Number(products['Iced Americano'].price) },
+      { productId: products['Veg Sandwich'].id,   quantity: 1, unitPrice: Number(products['Veg Sandwich'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -436,7 +435,7 @@ async function main() {
   // ORD-008: CANCELLED — Table T5
   {
     const lines = [
-      { productId: products['Cappuccino'].id, quantity: 1, unitPrice: 120 },
+      { productId: products['Cappuccino'].id, quantity: 1, unitPrice: Number(products['Cappuccino'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     await prisma.order.create({
@@ -472,7 +471,7 @@ async function main() {
   console.log(`   🪑 Tables:      8 (2 floors)`);
   console.log(`   🎫 Coupons:     3`);
   console.log(`   📋 Orders:      8 (4 PAID, 2 KITCHEN, 1 DRAFT, 1 CANCELLED)`);
-  console.log(`   💰 Revenue:     ₹${sessionRevenue.toFixed(2)}`);
+  console.log(`   💰 Revenue:     ${sessionRevenue.toLocaleString('vi-VN')} ₫`);
   console.log(`\n   🔑 Login: admin@cafe.com / Admin@123`);
 }
 

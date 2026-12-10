@@ -1,3 +1,4 @@
+const { isVND } = require('../utils/currency');
 const router = require('express').Router();
 const { PrismaClient } = require('@prisma/client');
 const { verifyToken, requireAdmin } = require('../middleware/auth');
@@ -26,6 +27,7 @@ router.get('/', verifyToken, async (req, res) => {
 router.post('/', verifyToken, requireAdmin, couponValidation, async (req, res) => {
   try {
     const { code, discountType, discountValue } = req.body;
+    if (discountType === 'FIXED' && !isVND(discountValue)) return res.status(400).json({ error: 'Fixed discount must be a whole VND amount' });
     const existing = await prisma.coupon.findFirst({
       where: { code: code.trim().toUpperCase(), organizationId: req.user.organizationId }
     });
@@ -68,6 +70,7 @@ router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
     });
     if (!existing) return res.status(404).json({ error: 'Coupon not found' });
 
+    if (existing.discountType === 'FIXED' && discountValue !== undefined && !isVND(discountValue)) return res.status(400).json({ error: 'Fixed discount must be a whole VND amount' });
     const coupon = await prisma.coupon.update({
       where: { id: req.params.id },
       data: { isActive, discountValue: discountValue ? parseFloat(discountValue) : undefined },

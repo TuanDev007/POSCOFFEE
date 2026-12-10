@@ -1,3 +1,4 @@
+import { formatVND } from '../../utils/currency';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
@@ -7,9 +8,6 @@ import {
   Trophy, Printer, LogOut, Play, CheckCircle2,
   Wallet, CreditCard, Smartphone
 } from 'lucide-react';
-
-const fmt = (n) =>
-  `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function MetricCard({ label, value, sub, icon: Icon, iconBg, iconColor = 'text-slate-800' }) {
   return (
@@ -66,7 +64,7 @@ function PaymentBar({ breakdown }) {
               style={{ boxShadow: 'var(--pop-shadow-sm)' }}
             >
               <LegendIcon size={20} className={`mb-1 ${s.iconColor}`} />
-              <div className="text-slate-800 font-bold text-sm font-outfit">{fmt(breakdown?.[s.key] || 0)}</div>
+              <div className="text-slate-800 font-bold text-sm font-outfit">{formatVND(breakdown?.[s.key] || 0)}</div>
               <div className="text-xs text-slate-500 font-medium">{s.label}</div>
               <div className="flex items-center justify-center gap-1.5 mt-1.5">
                 <div className={`w-2 h-2 rounded-full ${s.color}`} />
@@ -101,15 +99,14 @@ export default function ClosingSummaryModal({ summary, onClose }) {
 
   const handleDownloadPDF = () => {
     const s = summary;
-    const fmt2 = n => `Rs.${Number(n||0).toLocaleString('en-IN', { minimumFractionDigits:2, maximumFractionDigits:2 })}`;
 
     const categoryRows = (s.categoryBreakdown || [])
-      .map(c => `<tr><td>${c.name}</td><td style="text-align:right">${fmt2(c.revenue)}</td></tr>`)
+      .map(c => `<tr><td>${c.name}</td><td style="text-align:right">${formatVND(c.revenue)}</td></tr>`)
       .join('');
 
     const payRows = ['CASH','CARD','UPI']
       .filter(k => (s.paymentBreakdown?.[k] || 0) > 0)
-      .map(k => `<tr><td>${k}</td><td style="text-align:right">${fmt2(s.paymentBreakdown[k])}</td></tr>`)
+      .map(k => `<tr><td>${k}</td><td style="text-align:right">${formatVND(s.paymentBreakdown[k])}</td></tr>`)
       .join('');
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -138,11 +135,11 @@ export default function ClosingSummaryModal({ summary, onClose }) {
   <div class="divider"></div>
   <div class="metrics">
     <div class="metric"><div class="val">${s.totalOrders}</div><div class="lbl">Total Orders</div></div>
-    <div class="metric"><div class="val">${fmt2(s.totalRevenue)}</div><div class="lbl">Revenue</div></div>
-    <div class="metric"><div class="val">${fmt2(s.avgOrderValue)}</div><div class="lbl">Avg Order</div></div>
+    <div class="metric"><div class="val">${formatVND(s.totalRevenue)}</div><div class="lbl">Revenue</div></div>
+    <div class="metric"><div class="val">${formatVND(s.avgOrderValue)}</div><div class="lbl">Avg Order</div></div>
   </div>
   ${s.topProduct ? `<div class="divider"></div>
-  <p><strong>Best Seller:</strong> ${s.topProduct.name} — ${s.topProduct.quantity}× sold (${fmt2(s.topProduct.revenue)})</p>` : ''}
+  <p><strong>Best Seller:</strong> ${s.topProduct.name} — ${s.topProduct.quantity}× sold (${formatVND(s.topProduct.revenue)})</p>` : ''}
   ${payRows ? `<div class="divider"></div>
   <table><thead><tr><th>Payment Method</th><th style="text-align:right">Amount</th></tr></thead>
   <tbody>${payRows}</tbody></table>` : ''}
@@ -205,8 +202,8 @@ export default function ClosingSummaryModal({ summary, onClose }) {
           {/* Key metrics */}
           <div className="grid grid-cols-2 gap-4">
             <MetricCard label="Total Orders (Paid)" value={summary.totalOrders} icon={Clipboard} iconBg="bg-blue-50" iconColor="text-blue-600" />
-            <MetricCard label="Total Revenue" value={fmt(summary.totalRevenue)} icon={Coins} iconBg="bg-emerald-50" iconColor="text-emerald-600" />
-            <MetricCard label="Avg Order Value" value={fmt(summary.avgOrderValue)} icon={BarChart3} iconBg="bg-amber-50" iconColor="text-amber-600" />
+            <MetricCard label="Total Revenue" value={formatVND(summary.totalRevenue)} icon={Coins} iconBg="bg-emerald-50" iconColor="text-emerald-600" />
+            <MetricCard label="Avg Order Value" value={formatVND(summary.avgOrderValue)} icon={BarChart3} iconBg="bg-amber-50" iconColor="text-amber-600" />
             <MetricCard
               label="Cancelled Orders"
               value={summary.orderStatusBreakdown?.cancelled || 0}
@@ -241,7 +238,7 @@ export default function ClosingSummaryModal({ summary, onClose }) {
               </div>
               <div className="text-right font-jakarta">
                 <div className="text-violet-600 font-black text-xl font-outfit">{summary.topProduct.quantity}×</div>
-                <div className="text-slate-500 text-xs font-bold">{fmt(summary.topProduct.revenue)}</div>
+                <div className="text-slate-500 text-xs font-bold">{formatVND(summary.topProduct.revenue)}</div>
               </div>
             </div>
           )}

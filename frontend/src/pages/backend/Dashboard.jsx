@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
+import { formatVND } from '../../utils/currency.js';
 import {
   UtensilsCrossed, Tag, LayoutGrid, Ticket,
   Monitor, TrendingUp, Clock, CheckCircle2, XCircle, ChefHat,
@@ -145,7 +146,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
               { label: 'Opened By',    value: session.openedBy?.name },
-              { label: 'Last Sale',    value: `₹${parseFloat(session.lastSaleAmount || 0).toFixed(2)}` },
+              { label: 'Last Sale',    value: formatVND(session.lastSaleAmount) },
               { label: 'Total Orders', value: session.totalOrders },
             ].map(({ label, value }) => (
               <div key={label}>
@@ -222,7 +223,7 @@ export default function Dashboard() {
                           {st.label}
                         </span>
                       </td>
-                      <td className="px-6 py-3 text-sm font-bold" style={{ color: 'var(--brand-fg)' }}>₹{parseFloat(o.total).toFixed(2)}</td>
+                      <td className="px-6 py-3 text-sm font-bold" style={{ color: 'var(--brand-fg)' }}>{formatVND(o.total)}</td>
                       <td className="px-6 py-3 text-xs" style={{ color: 'var(--brand-muted-fg)' }}>
                         {new Date(o.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                       </td>

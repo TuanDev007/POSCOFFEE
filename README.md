@@ -91,7 +91,7 @@ The interface is optimized for all devices, ranging from wide desktop displays t
 | Products grid with inline tax percentages and per-rate line item summaries. | Dynamic calculation with auto-applied promotion rules. |
 | **5️⃣ Direct Kitchen Dispatch** | **6️⃣ Smart Checkout & Payment Modal** |
 | <img src="screenshots/07_kitchen_sent.png" width="100%" alt="Kitchen Sent"/> | <img src="screenshots/08_payment_modal.png" width="100%" alt="Payment Modal"/> |
-| Pushing order to KDS instantly with auditory alert. | Cash, Card, or dynamic UPI QR generation. |
+| Pushing order to KDS instantly with auditory alert. | Cash and card payments in VND. |
 
 </details>
 
@@ -116,7 +116,7 @@ The interface is optimized for all devices, ranging from wide desktop displays t
 | Recharts-driven sales metrics, revenue curves, and category donut chart. | CRUD control panel managing product prices, descriptions, and tax rates. |
 | **🎨 Categories Management** | **💳 Payment Methods Setup** |
 | <img src="screenshots/13_admin_categories.png" width="100%" alt="Categories"/> | <img src="screenshots/14_admin_payment_methods.png" width="100%" alt="Payment Methods"/> |
-| Color-coded tag groups mapped directly to POS tabs. | Enable cash/card or assign a custom UPI alias/address. |
+| Color-coded tag groups mapped directly to POS tabs. | Configure cash and card payments. |
 | **🪑 Floor Plans & Table Layout** | **🎫 Coupons & Promotions Editor** |
 | <img src="screenshots/15_admin_tables.png" width="100%" alt="Tables"/> | <img src="screenshots/16_admin_coupons.png" width="100%" alt="Coupons"/> |
 | Customize floor labels and table coordinates. | Setup flat or percentage discount triggers. |
@@ -142,7 +142,7 @@ The interface is optimized for all devices, ranging from wide desktop displays t
 | Kitchen routing | Socket.IO push to KDS on order confirmation |
 | Cash payment | Tender entry with auto-calculated change |
 | Card payment | Confirmation-based flow |
-| UPI payment | Dynamic QR code generated from configured UPI ID |
+| Currency | Prices, discounts and payments use whole Vietnamese đồng (VND). |
 | Receipt options | Print, email (SMTP), or new order |
 
 ### Kitchen Display System (KDS)
@@ -161,7 +161,7 @@ The interface is optimized for all devices, ranging from wide desktop displays t
 | Dashboard | Session stats, revenue charts, category breakdown |
 | Products | Create, edit, delete, toggle availability; set per-product tax rate |
 | Categories | Create, edit, assign color, reorder |
-| Payment Methods | Enable/disable, configure UPI QR |
+| Payment Methods | Enable or disable cash and card |
 | Tables & Floors | Create floors, add tables, manage occupancy |
 | Coupons | Code-based percentage or flat discounts |
 | Promotions | Conditional auto-apply rules |
@@ -209,7 +209,7 @@ The following sequence demonstrates the complete order lifecycle from table sele
 5. **Send to Kitchen**: Click the Kitchen button. The order is transmitted instantly.
 6. **Open the KDS**: In a second browser tab, open [odoo-cafe-pos-zeta.vercel.app/kitchen](https://odoo-cafe-pos-zeta.vercel.app/kitchen). The new ticket appears immediately in the "To Cook" column.
 7. **Advance the Ticket**: Click the state button on the ticket to move it to "Preparing".
-8. **Process Payment**: Back in the POS terminal, click Charge, select UPI, and scan the generated QR code to complete the transaction.
+8. **Process Payment**: Back in the POS terminal, click Charge, select cash or card, and confirm the payment in VND.
 9. **Check the Dashboard**: Log in as `admin@cafe.com` at [odoo-cafe-pos-zeta.vercel.app/backend](https://odoo-cafe-pos-zeta.vercel.app/backend). Revenue and session counts reflect the completed order.
 
 ---
@@ -227,7 +227,6 @@ The following sequence demonstrates the complete order lifecycle from table sele
 | Styling | Tailwind CSS | v3 |
 | State management | Zustand | v4 |
 | Data visualization | Recharts | v2 |
-| QR code generation | qrcode.react | v3 |
 | HTTP client | Axios | v1 |
 | Notifications | react-hot-toast | v2 |
 | Email | Nodemailer (SMTP) | v6 |
@@ -440,12 +439,12 @@ DATABASE_URL="your-external-postgres-url" node bulk_seed_products2.js
 | Code | Type | Value |
 |---|---|---|
 | WELCOME20 | Percentage | 20% off |
-| SAVE50 | Fixed | ₹50 off |
+| SAVE50 | Fixed | 15.000 ₫ off |
 | FLAT10 | Percentage | 10% off |
 | SAVE10 | Percentage | 10% off |
 | MEET20 | Percentage | 20% off |
 | HAPPY15 | Percentage | 15% off |
-| FLAT100 | Fixed | ₹100 off |
+| FLAT100 | Fixed | 30.000 ₫ off |
 | NEWUSER25 | Percentage | 25% off |
 | VIP30 | Percentage | 30% off |
 | WEEKEND5 | Percentage | 5% off |

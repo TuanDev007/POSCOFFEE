@@ -62,7 +62,7 @@ exports.signup = async (req, res) => {
         data: [
           { name: 'CASH', isEnabled: true, organizationId: newOrg.id },
           { name: 'CARD', isEnabled: true, organizationId: newOrg.id },
-          { name: 'UPI', isEnabled: true, upiId: '', organizationId: newOrg.id }
+          { name: 'UPI', isEnabled: false, upiId: '', organizationId: newOrg.id }
         ]
       });
       

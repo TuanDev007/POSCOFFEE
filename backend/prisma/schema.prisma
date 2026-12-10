@@ -99,7 +99,7 @@ model Product {
   id             String          @id @default(uuid())
   name           String
   categoryId     String
-  price          Decimal         @db.Decimal(10,2)
+  price          Decimal         @db.Decimal(13,2)
   unitOfMeasure  String          @default("piece")
   tax            Decimal         @default(0) @db.Decimal(5,2)
   description    String?
@@ -153,7 +153,7 @@ model Coupon {
   id             String       @id @default(uuid())
   code           String
   discountType   DiscountType
-  discountValue  Decimal      @db.Decimal(10,2)
+  discountValue  Decimal      @db.Decimal(13,2)
   isActive       Boolean      @default(true)
   usageCount     Int          @default(0)
   createdAt      DateTime     @default(now())
@@ -169,9 +169,9 @@ model Promotion {
   applyTo        PromotionTarget
   productId      String?
   minQuantity    Int?
-  minOrderAmount Decimal?        @db.Decimal(10,2)
+  minOrderAmount Decimal?        @db.Decimal(13,2)
   discountType   DiscountType
-  discountValue  Decimal         @db.Decimal(10,2)
+  discountValue  Decimal         @db.Decimal(13,2)
   isActive       Boolean         @default(true)
   createdAt      DateTime        @default(now())
   organizationId String
@@ -184,9 +184,9 @@ model PosSession {
   openedAt       DateTime      @default(now())
   closedAt       DateTime?
   openedById     String
-  lastSaleAmount Decimal       @default(0) @db.Decimal(10,2)
+  lastSaleAmount Decimal       @default(0) @db.Decimal(13,2)
   totalOrders    Int           @default(0)
-  totalRevenue   Decimal       @default(0) @db.Decimal(10,2)
+  totalRevenue   Decimal       @default(0) @db.Decimal(13,2)
   status         SessionStatus @default(OPEN)
   organizationId String
   organization   Organization  @relation(fields: [organizationId], references: [id])
@@ -209,10 +209,10 @@ model Order {
   sessionId        String
   tableId          String?
   status           OrderStatus  @default(DRAFT)
-  subtotal         Decimal      @default(0) @db.Decimal(10,2)
-  taxAmount        Decimal      @default(0) @db.Decimal(10,2)
-  discountAmount   Decimal      @default(0) @db.Decimal(10,2)
-  total            Decimal      @default(0) @db.Decimal(10,2)
+  subtotal         Decimal      @default(0) @db.Decimal(13,2)
+  taxAmount        Decimal      @default(0) @db.Decimal(13,2)
+  discountAmount   Decimal      @default(0) @db.Decimal(13,2)
+  total            Decimal      @default(0) @db.Decimal(13,2)
   paymentMethod    String?
   paymentReference String?
   couponCode       String?
@@ -235,7 +235,7 @@ model Order {
 model Payment {
   id               String      @id @default(uuid())
   orderId          String
-  amount           Decimal     @db.Decimal(10,2)
+  amount           Decimal     @db.Decimal(13,2)
   paymentMethod    String
   paymentReference String?
   createdAt        DateTime    @default(now())
@@ -247,9 +247,9 @@ model OrderLine {
   orderId    String
   productId  String
   quantity   Int
-  unitPrice  Decimal       @db.Decimal(10,2)
-  lineTotal  Decimal       @db.Decimal(10,2)
-  discount   Decimal       @default(0) @db.Decimal(10,2)
+  unitPrice  Decimal       @db.Decimal(13,2)
+  lineTotal  Decimal       @db.Decimal(13,2)
+  discount   Decimal       @default(0) @db.Decimal(13,2)
   kdsStatus  KdsItemStatus @default(PENDING)
   order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product    Product       @relation(fields: [productId], references: [id])

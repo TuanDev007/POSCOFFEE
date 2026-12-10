@@ -1,3 +1,4 @@
+const { formatVND } = require('./currency');
 const nodemailer = require('nodemailer');
 
 /* ── explicit SMTP (more reliable than service:'gmail') ── */
@@ -28,12 +29,12 @@ const sendReceiptEmail = async (to, order) => {
   const itemRows = order.lines.map(l => {
     const rate = parseFloat(l.product?.tax || 0);
     const lineTax = parseFloat(l.lineTotal || 0) * (rate / 100);
-    const taxText = rate > 0 ? `<br/><span style="font-size:11px;color:#9ca3af">${rate}% Tax: Rs.${lineTax.toFixed(2)}</span>` : '';
+    const taxText = rate > 0 ? `<br/><span style="font-size:11px;color:#9ca3af">${rate}% Tax: ${formatVND(lineTax)}</span>` : '';
     return `<tr>
       <td style="padding:8px;border-bottom:1px solid #333">${l.product.name}${taxText}</td>
       <td style="padding:8px;border-bottom:1px solid #333;text-align:center">${l.quantity}</td>
-      <td style="padding:8px;border-bottom:1px solid #333;text-align:right">Rs.${parseFloat(l.unitPrice).toFixed(2)}</td>
-      <td style="padding:8px;border-bottom:1px solid #333;text-align:right">Rs.${parseFloat(l.lineTotal).toFixed(2)}</td>
+      <td style="padding:8px;border-bottom:1px solid #333;text-align:right">${formatVND(l.unitPrice)}</td>
+      <td style="padding:8px;border-bottom:1px solid #333;text-align:right">${formatVND(l.lineTotal)}</td>
     </tr>`;
   }).join('');
 
@@ -51,21 +52,27 @@ const sendReceiptEmail = async (to, order) => {
   const actualTaxAmount = parseFloat(order.taxAmount);
   const scale = totalPreDiscountTax > 0 ? (actualTaxAmount / totalPreDiscountTax) : 0;
 
-  const taxHtmlRows = Object.keys(taxBreakdown).sort((a, b) => parseFloat(a) - parseFloat(b)).map(rateStr => {
-    const rate = parseFloat(rateStr);
-    const amount = taxBreakdown[rateStr] * scale;
+  let cumulativeTax = 0;
+  let allocated = 0;
+  const taxRows = Object.keys(taxBreakdown).map(Number).sort((a, b) => a - b).map(rate => {
+    cumulativeTax += taxBreakdown[rate];
+    const rounded = Math.round(cumulativeTax * scale);
+    const amount = rounded - allocated;
+    allocated = rounded;
+    return { rate, amount };
+  });
+
+  const taxHtmlRows = taxRows.map(({ rate, amount }) => {
     return `
       <div style="display:flex;justify-content:space-between;margin-bottom:8px">
         <span style="color:#9ca3af">Tax (${rate}%)</span>
-        <span>Rs.${amount.toFixed(2)}</span>
+        <span>${formatVND(amount)}</span>
       </div>
     `;
   }).join('');
 
-  const taxTextLines = Object.keys(taxBreakdown).sort((a, b) => parseFloat(a) - parseFloat(b)).map(rateStr => {
-    const rate = parseFloat(rateStr);
-    const amount = taxBreakdown[rateStr] * scale;
-    return `Tax (${rate}%):  Rs.${amount.toFixed(2)}`;
+  const taxTextLines = taxRows.map(({ rate, amount }) => {
+    return `Tax (${rate}%):  ${formatVND(amount)}`;
   });
 
   const html = `
@@ -93,17 +100,17 @@ const sendReceiptEmail = async (to, order) => {
       <div style="margin-top:16px;padding:16px;background:#262626;border-radius:8px">
         <div style="display:flex;justify-content:space-between;margin-bottom:8px">
           <span style="color:#9ca3af">Subtotal</span>
-          <span>Rs.${parseFloat(order.subtotal).toFixed(2)}</span>
+          <span>${formatVND(order.subtotal)}</span>
         </div>
         ${taxHtmlRows}
         ${parseFloat(order.discountAmount) > 0 ? `
         <div style="display:flex;justify-content:space-between;margin-bottom:8px">
           <span style="color:#9ca3af">Discount</span>
-          <span style="color:#10b981">-Rs.${parseFloat(order.discountAmount).toFixed(2)}</span>
+          <span style="color:#10b981">-${formatVND(order.discountAmount)}</span>
         </div>` : ''}
         <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:bold;border-top:1px solid #444;padding-top:12px;margin-top:8px">
           <span>Total</span>
-          <span style="color:#f97316">Rs.${parseFloat(order.total).toFixed(2)}</span>
+          <span style="color:#f97316">${formatVND(order.total)}</span>
         </div>
         <div style="margin-top:8px;color:#9ca3af;font-size:12px">
           Payment: ${order.paymentMethod || 'N/A'}
@@ -125,13 +132,14 @@ const sendReceiptEmail = async (to, order) => {
     ...order.lines.map(l => {
       const rate = parseFloat(l.product?.tax || 0);
       const lineTax = parseFloat(l.lineTotal || 0) * (rate / 100);
-      const taxSuffix = rate > 0 ? ` (+${rate}% Tax: Rs.${lineTax.toFixed(2)})` : '';
-      return `${l.product.name} x${l.quantity}${taxSuffix}  Rs.${parseFloat(l.lineTotal).toFixed(2)}`;
+      const taxSuffix = rate > 0 ? ` (+${rate}% Tax: ${formatVND(lineTax)})` : '';
+      return `${l.product.name} x${l.quantity}${taxSuffix}  ${formatVND(l.lineTotal)}`;
     }),
     '',
-    `Subtotal: Rs.${parseFloat(order.subtotal).toFixed(2)}`,
+    `Subtotal: ${formatVND(order.subtotal)}`,
+    ...(Number(order.discountAmount) > 0 ? [`Discount: -${formatVND(order.discountAmount)}`] : []),
     ...taxTextLines,
-    `TOTAL:    Rs.${parseFloat(order.total).toFixed(2)}`,
+    `TOTAL:    ${formatVND(order.total)}`,
     '',
     'Thank you for visiting Cafe POS!',
   ].filter(l => l !== undefined).join('\n');
@@ -139,7 +147,7 @@ const sendReceiptEmail = async (to, order) => {
   const info = await transporter.sendMail({
     from: `"Cafe POS" <${process.env.EMAIL_USER}>`,
     to,
-    subject: `Your receipt for ${order.orderNumber} — Rs.${parseFloat(order.total).toFixed(2)}`,
+    subject: `Your receipt for ${order.orderNumber} — ${formatVND(order.total)}`,
     text,
     html,
   });

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
+import ProductPhoto from '../../components/ui/ProductPhoto';
+import { formatVND } from '../../utils/currency.js';
 import toast from 'react-hot-toast';
 import { UtensilsCrossed, Edit3, Trash2, X, Plus, Check } from 'lucide-react';
 
@@ -46,7 +48,7 @@ export default function Products() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const payload = { ...form, price: parseFloat(form.price), tax: parseFloat(form.tax), categoryId: newCat ? catForm : form.categoryId };
+      const payload = { ...form, price: Number(form.price), tax: parseFloat(form.tax), categoryId: newCat ? catForm : form.categoryId };
       if (modal === 'add') await api.post('/products', payload);
       else await api.put(`/products/${selected.id}`, payload);
       toast.success(modal === 'add' ? 'Product added' : 'Product updated');
@@ -90,12 +92,17 @@ export default function Products() {
               {products.map(p => (
                 <tr key={p.id} className="hover:bg-slate-50/50 transition">
                   <td className="px-5 py-4">
-                    <div className="text-slate-800 font-bold">{p.name}</div>
-                    {p.description && (
-                      <div className="text-xs text-slate-400 font-medium mt-0.5 line-clamp-1 max-w-[250px]" title={p.description}>
-                        {p.description}
+                    <div className="flex items-center gap-3">
+                      <ProductPhoto name={p.name} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                      <div>
+                        <div className="text-slate-800 font-bold">{p.name}</div>
+                        {p.description && (
+                          <div className="text-xs text-slate-400 font-medium mt-0.5 line-clamp-1 max-w-[250px]" title={p.description}>
+                            {p.description}
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </td>
                   <td className="px-5 py-4">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold"
@@ -104,7 +111,7 @@ export default function Products() {
                       {p.category?.name}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-slate-800 font-bold">₹{parseFloat(p.price).toFixed(2)}</td>
+                  <td className="px-5 py-4 text-slate-800 font-bold">{formatVND(p.price)}</td>
                   <td className="px-5 py-4 text-slate-600 font-semibold">{p.tax}%</td>
                   <td className="px-5 py-4 text-slate-600 font-semibold">{p.unitOfMeasure}</td>
                   <td className="px-5 py-4">
@@ -170,8 +177,8 @@ export default function Products() {
             )}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Price (₹) *</label>
-                <input required type="number" step="0.01" min="0" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })}
+                <label className="block text-sm font-bold text-slate-700 mb-1">Price (VND) *</label>
+                <input required type="number" step="1" min="0" placeholder="30000" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })}
                   className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
               </div>
               <div>

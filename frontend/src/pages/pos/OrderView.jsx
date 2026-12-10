@@ -1,13 +1,15 @@
+import CartQuantity from '../../components/pos/CartQuantity';
+import { formatVND } from '../../utils/currency';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { QRCodeSVG } from 'qrcode.react';
 import { io } from 'socket.io-client';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
+import ProductPhoto from '../../components/ui/ProductPhoto';
 import toast from 'react-hot-toast';
 import {
   Armchair, ShoppingBag, User, Ticket, ChefHat, Search,
-  Loader2, CheckCircle2, Wallet, CreditCard, Smartphone,
-  Printer, Coins, Sparkles, Coffee, ShoppingCart, AlertTriangle,
+  Loader2, CheckCircle2, Wallet, CreditCard,
+  Printer, Coins, Sparkles, Coffee, ShoppingCart,
   X, Mail, Plus, Check
 } from 'lucide-react';
 
@@ -15,9 +17,6 @@ import {
 /* ─────────────────────────────────────────────────────────
    SMALL HELPERS
 ───────────────────────────────────────────────────────── */
-const fmt = (n) =>
-  `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
 function Modal({ title, onClose, children, maxW = 'max-w-md' }) {
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -51,13 +50,13 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
       .map(l => {
         const rate = parseFloat(l.product?.tax || 0);
         const lineTax = parseFloat(l.lineTotal || 0) * (rate / 100);
-        const taxText = rate > 0 ? `<br/><span style="font-size:10px;color:#555">${rate}% Tax: Rs.${lineTax.toFixed(2)}</span>` : '';
-        return `<tr><td>${l.product?.name} &times; ${l.quantity}${taxText}</td><td class="amt">Rs.${Number(l.lineTotal).toFixed(2)}</td></tr>`;
+        const taxText = rate > 0 ? `<br/><span style="font-size:10px;color:#555">${rate}% Tax: ${formatVND(lineTax)}</span>` : '';
+        return `<tr><td>${l.product?.name} &times; ${l.quantity}${taxText}</td><td class="amt">${formatVND(Number(l.lineTotal))}</td></tr>`;
       })
       .join('');
     const discount = parseFloat(o.discountAmount || 0);
     const paymentRows = (o.payments || [])
-      .map(p => `<tr><td style="font-size:11px;color:#555">Paid via ${p.paymentMethod} ${p.paymentReference ? `(${p.paymentReference})` : ''}</td><td class="amt" style="font-size:11px;color:#555">Rs.${Number(p.amount).toFixed(2)}</td></tr>`)
+      .map(p => `<tr><td style="font-size:11px;color:#555">Paid via ${p.paymentMethod} ${p.paymentReference ? `(${p.paymentReference})` : ''}</td><td class="amt" style="font-size:11px;color:#555">${formatVND(Number(p.amount))}</td></tr>`)
       .join('');
     const customerNames = o.customers?.map(c => c.name).join(', ') || o.customer?.name || '';
 
@@ -76,7 +75,7 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
     const taxHtmlLines = Object.keys(taxBreakdown).sort((a, b) => parseFloat(a) - parseFloat(b)).map(rateStr => {
       const rate = parseFloat(rateStr);
       const amt = taxBreakdown[rateStr] * scale;
-      return `<div class="row"><span>Tax (${rate}%)</span><span>Rs.${amt.toFixed(2)}</span></div>`;
+      return `<div class="row"><span>Tax (${rate}%)</span><span>${formatVND(amt)}</span></div>`;
     }).join('');
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt ${o.orderNumber}</title>
@@ -103,10 +102,10 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
   <div class="divider"></div>
   <table>${lines}</table>
   <div class="divider"></div>
-  <div class="row"><span>Subtotal</span><span>Rs.${Number(o.subtotal||0).toFixed(2)}</span></div>
-  ${discount > 0 ? `<div class="row"><span>Discount</span><span>-Rs.${discount.toFixed(2)}</span></div>` : ''}
+  <div class="row"><span>Subtotal</span><span>${formatVND(Number(o.subtotal||0))}</span></div>
+  ${discount > 0 ? `<div class="row"><span>Discount</span><span>-${formatVND(discount)}</span></div>` : ''}
   ${taxHtmlLines}
-  <div class="total-row"><span>TOTAL</span><span>Rs.${Number(o.total||0).toFixed(2)}</span></div>
+  <div class="total-row"><span>TOTAL</span><span>${formatVND(Number(o.total||0))}</span></div>
   ${paymentRows ? `<table>${paymentRows}</table>` : ''}
   <div class="footer">Thank you! Visit again 🙏</div>
 </body></html>`;
@@ -184,18 +183,18 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
                 <span className="text-slate-600 font-semibold">{l.product?.name} × {l.quantity}</span>
                 {rate > 0 && (
                   <span className="text-[10px] text-emerald-600 font-medium leading-none mt-0.5">
-                    {rate}% Tax (₹{lineTax.toFixed(2)})
+                    {rate}% Tax ({formatVND(lineTax)})
                   </span>
                 )}
               </div>
-              <span className="text-slate-800 font-bold">{fmt(l.lineTotal)}</span>
+              <span className="text-slate-800 font-bold">{formatVND(l.lineTotal)}</span>
             </div>
           );
         })}
         <div className="border-t border-dashed border-slate-300 my-3" />
-        <div className="flex justify-between text-slate-500"><span>Subtotal</span><span className="font-medium text-slate-800">{fmt(order.subtotal)}</span></div>
+        <div className="flex justify-between text-slate-500"><span>Subtotal</span><span className="font-medium text-slate-800">{formatVND(order.subtotal)}</span></div>
         {parseFloat(order.discountAmount) > 0 && (
-          <div className="flex justify-between text-emerald-600 font-medium"><span>Discount</span><span>−{fmt(order.discountAmount)}</span></div>
+          <div className="flex justify-between text-emerald-600 font-medium"><span>Discount</span><span>−{formatVND(order.discountAmount)}</span></div>
         )}
         {(() => {
           const linesBreakdown = {};
@@ -215,13 +214,13 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
             return (
               <div key={rate} className="flex justify-between text-slate-500">
                 <span>Tax ({rate}%)</span>
-                <span className="font-medium text-slate-800">{fmt(amt)}</span>
+                <span className="font-medium text-slate-800">{formatVND(amt)}</span>
               </div>
             );
           });
         })()}
         <div className="flex justify-between text-violet-600 font-bold text-base mt-2">
-          <span>TOTAL</span><span>{fmt(order.total)}</span>
+          <span>TOTAL</span><span>{formatVND(order.total)}</span>
         </div>
         {order.payments && order.payments.length > 0 && (
           <div className="mt-3 space-y-1 pt-2 border-t border-slate-100 text-xs text-slate-550 font-jakarta">
@@ -229,7 +228,7 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
             {order.payments.map((p, idx) => (
               <div key={idx} className="flex justify-between">
                 <span>{p.paymentMethod} {p.paymentReference ? `(${p.paymentReference})` : ''}</span>
-                <span className="font-bold text-slate-800">{fmt(p.amount)}</span>
+                <span className="font-bold text-slate-800">{formatVND(p.amount)}</span>
               </div>
             ))}
           </div>
@@ -406,7 +405,7 @@ function CustomerModal({ onAssign, onClose }) {
 /* ─────────────────────────────────────────────────────────
    MAIN: ORDER VIEW
 ───────────────────────────────────────────────────────── */
-export default function OrderView({ table, session, existingOrder, initialOrder, searchQuery, onOrderComplete, onOrderUpdate, onTableClick }) {
+export default function OrderView({ table, session, existingOrder, initialOrder, onOrderComplete, onOrderUpdate, onTableClick }) {
   const { user } = useAuthStore();
   /* ── data ── */
   const [products, setProducts] = useState([]);
@@ -472,21 +471,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   }, [showPayment]);
 
   const getEqualSplits = () => {
-    const share = Math.floor((total / equalCount) * 100) / 100;
-    const parts = [];
-    let allocated = 0;
-    for (let i = 0; i < equalCount; i++) {
-      const amt = i === equalCount - 1 ? total - allocated : share;
-      allocated += amt;
-      parts.push({
-        index: i,
-        amount: amt,
-        paid: paidSplits[i] ? true : false,
-        method: paidSplits[i]?.method,
-        reference: paidSplits[i]?.reference
-      });
-    }
-    return parts;
+    const share = Math.floor(total / equalCount);
+    const remainder = total % equalCount;
+    return Array.from({ length: equalCount }, (_, index) => ({
+      index,
+      name: `Guest ${index + 1}`,
+      amount: share + (index < remainder ? 1 : 0)
+    }));
   };
 
   const numGuests = Math.max(2, customers.length);
@@ -496,7 +487,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   };
 
   const getAssignedGuest = (itemIdx) => {
-    return itemAssignments[itemIdx] ?? 0;
+    const guest = itemAssignments[itemIdx] ?? 0;
+    return guest < numGuests ? guest : 0;
   };
 
   const getItemSplits = () => {
@@ -505,9 +497,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       name: getGuestName(g),
       subtotal: 0,
       preDiscountTax: 0,
-      discount: 0,
-      tax: 0,
-      total: 0
+      amount: 0
     }));
 
     cartItems.forEach((item, itemIdx) => {
@@ -517,35 +507,27 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       parts[guestIdx].preDiscountTax += itemSubtotal * (parseFloat(item.tax || 0) / 100);
     });
 
+    let runningSubtotal = 0;
+    let runningTax = 0;
     let allocatedTotal = 0;
-    parts.forEach((part, g) => {
-      if (subtotal > 0) {
-        const ratio = part.subtotal / subtotal;
-        part.discount = totalDiscount * ratio;
-        const afterDiscount = Math.max(part.subtotal - part.discount, 0);
-        part.tax = part.subtotal > 0 ? part.preDiscountTax * (afterDiscount / part.subtotal) : 0;
-        part.total = Math.round((afterDiscount + part.tax) * 100) / 100;
-      }
-      
-      if (g === numGuests - 1) {
-        part.total = Math.max(0, Math.round((total - allocatedTotal) * 100) / 100);
-      } else {
-        allocatedTotal += part.total;
-      }
-
-      part.paid = paidSplits[g] ? true : false;
-      part.method = paidSplits[g]?.method;
-      part.reference = paidSplits[g]?.reference;
+    parts.forEach(part => {
+      // Round cumulative amounts so the guest shares add up to the checkout total.
+      runningSubtotal += part.subtotal;
+      runningTax += part.preDiscountTax;
+      const cumulativeNet = subtotal > 0 ? Math.round(afterDiscount * runningSubtotal / subtotal) : 0;
+      const cumulativeTax = preDiscountTaxAmount > 0 ? Math.round(tax * runningTax / preDiscountTaxAmount) : 0;
+      const cumulativeTotal = cumulativeNet + cumulativeTax;
+      part.amount = cumulativeTotal - allocatedTotal;
+      allocatedTotal = cumulativeTotal;
     });
 
     return parts;
   };
 
   const confirmSplitPayment = (method, reference) => {
-    const amt = splitMode === 'equal' ? getEqualSplits()[activeSplitIdx].amount : getItemSplits()[activeSplitIdx].total;
     setPaidSplits(prev => {
       const next = [...prev];
-      next[activeSplitIdx] = { amount: amt, method, reference };
+      next[activeSplitIdx] = { amount: activeSplitAmount, method, reference };
       return next;
     });
     setActiveSplitIdx(null);
@@ -557,11 +539,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       next[idx] = null;
       return next;
     });
-  };
-
-  const isSplitFullyPaid = () => {
-    const parts = splitMode === 'equal' ? getEqualSplits() : getItemSplits();
-    return parts.every(p => p.paid || p.amount === 0 || p.total === 0);
   };
 
 
@@ -576,7 +553,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     ]).then(([p, c, pm, pr]) => {
       setProducts(p || []);
       setCategories(c || []);
-      setPaymentMethods((pm || []).filter(m => m.isEnabled));
+      setPaymentMethods((pm || []).filter(m => m.isEnabled && ['CASH', 'CARD'].includes(m.name)));
       setPromotions(pr || []);
     }).catch(() => toast.error('Failed to load products'))
       .finally(() => setDataLoading(false));
@@ -680,7 +657,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   }, [currentOrder?.id, onOrderUpdate]);
 
   /* ── sync external search ── */
-  useEffect(() => { setLocalSearch(searchQuery || ''); }, [searchQuery]);
 
   /* ─── Promotions check ─── */
   const checkPromotions = (cartItems) => {
@@ -694,7 +670,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         const disc = promo.discountType === 'PERCENTAGE'
           ? (subtotal * parseFloat(promo.discountValue)) / 100
           : parseFloat(promo.discountValue);
-        triggered.push({ name: promo.name, discount: disc, type: 'auto' });
+        triggered.push({ name: promo.name, discount: Math.round(disc), type: 'auto' });
       }
 
       if (promo.applyTo === 'PRODUCT') {
@@ -703,7 +679,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           const disc = promo.discountType === 'PERCENTAGE'
             ? (subtotal * parseFloat(promo.discountValue)) / 100
             : parseFloat(promo.discountValue);
-          triggered.push({ name: promo.name, discount: disc, type: 'auto' });
+          triggered.push({ name: promo.name, discount: Math.round(disc), type: 'auto' });
         }
       }
     });
@@ -731,13 +707,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const couponData = coupon;
   const setCouponData = setCoupon;
   const couponDiscountAmt = couponData
-    ? couponData.discountType === 'PERCENTAGE'
+    ? Math.round(couponData.discountType === 'PERCENTAGE'
       ? (subtotal * parseFloat(couponData.discountValue)) / 100
-      : parseFloat(couponData.discountValue)
+      : parseFloat(couponData.discountValue))
     : 0;
   
-  const totalDiscount = promoDiscount + couponDiscountAmt;
-  const afterDiscount = Math.max(0, subtotal - totalDiscount);
+  const totalDiscount = Math.min(subtotal, promoDiscount + couponDiscountAmt);
+  const afterDiscount = subtotal - totalDiscount;
 
   const preDiscountTaxAmount = cartItems.reduce((s, i) => {
     const rate = parseFloat(i.tax || 0);
@@ -745,11 +721,15 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     return s + itemTotal * (rate / 100);
   }, 0);
 
-  const tax = subtotal > 0 ? preDiscountTaxAmount * (afterDiscount / subtotal) : 0;
-  const taxAmount = tax;
+  const tax = subtotal > 0 ? Math.round(preDiscountTaxAmount * (afterDiscount / subtotal)) : 0;
   const total = afterDiscount + tax;
+  const splitParts = isSplit ? (splitMode === 'equal' ? getEqualSplits() : getItemSplits()) : [];
+  const payableParts = splitParts.filter(part => part.amount > 0);
+  const activeSplit = splitParts[activeSplitIdx];
+  const activeSplitAmount = activeSplit?.amount ?? 0;
+  const isSplitFullyPaid = total > 0 && payableParts.every(part => paidSplits[part.index]?.amount === part.amount);
 
-  const getTaxBreakdown = (items, grossSubtotal, netSubtotal) => {
+  const getTaxBreakdown = (items, totalTax, preDiscountTax) => {
     const breakdown = {};
     items.forEach(i => {
       const rate = parseFloat(i.tax !== undefined ? i.tax : (i.product?.tax !== undefined ? i.product.tax : 0));
@@ -762,19 +742,23 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       breakdown[rate] += itemTotal * (rate / 100);
     });
 
-    const scaleFactor = grossSubtotal > 0 ? (netSubtotal / grossSubtotal) : 0;
+    const scaleFactor = preDiscountTax > 0 ? totalTax / preDiscountTax : 0;
+    let runningTax = 0;
+    let allocated = 0;
     return Object.keys(breakdown).sort((a, b) => parseFloat(a) - parseFloat(b)).map(rateStr => {
-      const rate = parseFloat(rateStr);
-      return {
-        rate,
-        amount: breakdown[rateStr] * scaleFactor
-      };
+      runningTax += breakdown[rateStr];
+      const cumulative = Math.round(runningTax * scaleFactor);
+      const amount = cumulative - allocated;
+      allocated = cumulative;
+      return { rate: parseFloat(rateStr), amount };
     });
   };
 
-  const taxBreakdown = getTaxBreakdown(cartItems, subtotal, afterDiscount);
+  const taxBreakdown = getTaxBreakdown(cartItems, tax, preDiscountTaxAmount);
 
   const cashChange = cashReceived ? Math.max(0, parseFloat(cashReceived) - total) : null;
+  const invalidCash = payMethod === 'CASH' && cashReceived !== ''
+    && (!Number.isInteger(Number(cashReceived)) || Number(cashReceived) < 0);
 
   /* ────── filtered products ────── */
   const visibleProducts = products.filter(p => {
@@ -890,7 +874,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   /* ────── payment ────── */
   const handlePay = async () => {
     if (!cartItems.length) return toast.error('Cart is empty');
-    if (!payMethod) return toast.error('Select a payment method');
+    if (!isSplit && !payMethod) return toast.error('Select a payment method');
+    if (!isSplit && invalidCash) return toast.error('Enter a whole amount in VND');
     setPayLoading(true);
     try {
       let order = currentOrder;
@@ -918,14 +903,14 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       const paid = await api.put(`/orders/${order.id}/pay`, {
         paymentMethod: isSplit ? 'SPLIT' : payMethod,
         paymentReference: isSplit ? 'Split Billing' : (payMethod === 'CARD' ? cardRef : null),
-        payments: isSplit ? paidSplits.filter(Boolean) : null
+        payments: isSplit ? payableParts.map(part => paidSplits[part.index]) : null
       });
       setCurrentOrder(paid);
       onOrderUpdate?.(paid);
       setPaidOrder(paid);
       setShowReceipt(true);
       setShowPayment(false);
-      toast.success(`Payment of ${fmt(paid.total)} received!`, {
+      toast.success(`Payment of ${formatVND(paid.total)} received!`, {
         duration: 3000,
         style: { background: '#064e3b', color: '#a7f3d0', border: '1px solid #059669' },
         icon: <Coins size={18} className="text-yellow-400" />,
@@ -942,8 +927,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   };
 
 
-  const upiMethod = paymentMethods.find(m => m.name === 'UPI');
-
   /* ────── render ────── */
   const BG     = '#FFFDF5';
   const WHITE  = '#FFFFFF';
@@ -958,7 +941,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const FONT_B = "'Plus Jakarta Sans', system-ui, sans-serif";
 
   return (
-    <div className="pos-layout flex flex-col lg:flex-row h-full overflow-hidden" style={{ background: BG, fontFamily: FONT_B }}>
+    <div className="pos-layout flex flex-col lg:grid h-full min-h-0 overflow-hidden" style={{ background: BG, fontFamily: FONT_B }}>
 
       {/* Mobile segmented toggle */}
       <div className="lg:hidden shrink-0 px-4 py-2 bg-white border-b-2 border-slate-800" style={{ background: WHITE }}>
@@ -988,7 +971,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       </div>
 
       {/* ══ LEFT — Product Grid ══════════════════════════ */}
-      <div className={`pos-product-col flex-col shrink-0 border-r ${mobileTab === 'products' ? 'flex' : 'hidden'} lg:flex lg:w-[58%] w-full h-full`}
+      <div className={`flex-col min-h-0 min-w-0 flex-1 border-r ${mobileTab === 'products' ? 'flex' : 'hidden'} lg:flex`}
            style={{ borderColor: BORDER, background: BG }}>
 
         {/* Category tabs + Local search bar */}
@@ -1015,10 +998,10 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           </div>
 
           {/* Category tabs */}
-          <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1">
+          <div className="flex flex-wrap gap-1.5 pb-1">
             <button
               onClick={() => setActiveCat('all')}
-              className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200"
+              className="shrink-0 min-h-9 px-2.5 rounded-lg text-xs font-bold transition-all duration-200"
               style={activeCat === 'all'
                 ? { background: ACCENT, color: '#fff', border: `2px solid ${FG}`, boxShadow: '2px 2px 0px 0px #1E293B' }
                 : { background: WHITE, color: MUTED, border: `2px solid ${BORDER}` }}
@@ -1029,7 +1012,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               <button
                 key={c.id}
                 onClick={() => setActiveCat(c.id)}
-                className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200"
+                className="shrink-0 min-h-9 px-2.5 rounded-lg text-xs font-bold transition-all duration-200"
                 style={activeCat === c.id
                   ? { background: c.color, color: '#fff', border: `2px solid ${FG}`, boxShadow: '2px 2px 0px 0px #1E293B' }
                   : { background: WHITE, color: MUTED, border: `2px solid ${BORDER}` }}
@@ -1041,15 +1024,15 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         </div>
 
         {/* Products grid */}
-        <div className="flex-1 overflow-y-auto p-3" style={{ background: BG }}>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3" style={{ background: BG }}>
           {dataLoading ? (
-            <div className="grid grid-cols-3 xl:grid-cols-4 gap-2.5">
+            <div className="pos-product-grid grid gap-3">
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} className="rounded-xl" style={{ minHeight: 110, background: BORDER, animationDelay: `${i * 50}ms`, opacity: 0.6 }} />
               ))}
             </div>
           ) : (
-            <div className="pos-product-grid grid grid-cols-3 xl:grid-cols-4 gap-2.5">
+            <div className="pos-product-grid grid gap-3">
               {visibleProducts.map(p => {
                 const catColor = p.category?.color || '#8B5CF6';
                 const inCart = cartItems.find(i => i.productId === p.id);
@@ -1057,28 +1040,28 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   <button
                     key={p.id}
                     onClick={() => addToCart(p)}
-                    className="product-card group relative text-left rounded-xl p-3 transition-all duration-200 active:scale-95 flex flex-col justify-between"
+                    className="product-card group relative text-left rounded-xl p-2.5 min-w-0 transition-colors duration-200 active:scale-95 flex flex-col justify-between"
                     style={{
                       background: WHITE,
                       border: `2px solid ${inCart ? catColor : BORDER}`,
-                      minHeight: 125,
                       boxShadow: inCart ? `4px 4px 0px 0px ${catColor}` : `4px 4px 0px 0px ${BORDER}`,
                     }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = catColor; e.currentTarget.style.boxShadow = `4px 4px 0px 0px ${catColor}`; e.currentTarget.style.transform = 'translate(-2px,-2px)'; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = inCart ? catColor : BORDER; e.currentTarget.style.boxShadow = inCart ? `4px 4px 0px 0px ${catColor}` : `4px 4px 0px 0px ${BORDER}`; e.currentTarget.style.transform = 'translate(0,0)'; }}
+                    onMouseEnter={e => { e.currentTarget.style.borderColor = catColor; e.currentTarget.style.boxShadow = `4px 4px 0px 0px ${catColor}`; }}
+                    onMouseLeave={e => { e.currentTarget.style.borderColor = inCart ? catColor : BORDER; e.currentTarget.style.boxShadow = inCart ? `4px 4px 0px 0px ${catColor}` : `4px 4px 0px 0px ${BORDER}`; }}
                   >
                     <div className="w-full">
+                      <ProductPhoto name={p.name} className="pos-product-photo w-full mb-2 rounded-lg object-cover" />
                       {/* Category color bar */}
                       <div className="w-full h-1 rounded-full mb-2.5" style={{ background: catColor }} />
-                      <div className="product-card-name font-bold leading-tight mb-1" style={{ color: FG, fontSize: 13, fontFamily: FONT_H }}>{p.name}</div>
+                      <div className="product-card-name line-clamp-2 break-words mb-1" style={{ color: FG, fontFamily: FONT_H }}>{p.name}</div>
                       {p.description && (
-                        <div className="text-[10px] leading-tight text-slate-400 mb-2 line-clamp-2" style={{ fontFamily: FONT_B }}>
+                        <div className="text-xs leading-4 text-slate-600 mb-2 line-clamp-2" style={{ fontFamily: FONT_B }}>
                           {p.description}
                         </div>
                       )}
                     </div>
-                    <div className="flex items-baseline justify-between mt-auto w-full">
-                      <div className="font-black" style={{ color: catColor, fontSize: 17 }}>₹{parseFloat(p.price).toFixed(0)}</div>
+                    <div className="flex items-baseline justify-between gap-1 mt-auto w-full">
+                      <div className="font-black tabular-nums" style={{ color: catColor, fontSize: 17 }}>{formatVND(p.price)}</div>
                       <div className="text-[10px] font-semibold" style={{ color: MUTED }}>{p.unitOfMeasure}</div>
                     </div>
 
@@ -1126,7 +1109,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   <ShoppingCart size={15} strokeWidth={2.5} />
                   View Cart ({cartItems.length} item{cartItems.length !== 1 ? 's' : ''})
                 </span>
-                <span>{fmt(total)}</span>
+                <span>{formatVND(total)}</span>
               </button>
             </div>
           )}
@@ -1134,7 +1117,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       </div>
 
       {/* ══ RIGHT — Cart + Payment ════════════════════════ */}
-      <div className={`pos-cart-col flex-col flex-1 ${mobileTab === 'cart' ? 'flex' : 'hidden'} lg:flex h-full`} style={{ background: WHITE, borderLeft: `2px solid ${BORDER}` }}>
+      <div className={`flex-col flex-1 min-h-0 min-w-0 ${mobileTab === 'cart' ? 'flex' : 'hidden'} lg:flex`} style={{ background: WHITE, borderLeft: `2px solid ${BORDER}` }}>
 
         {/* ── Cart Header ── */}
         <div className="px-4 py-3 shrink-0" style={{ borderBottom: `2px solid ${BORDER}`, background: WHITE }}>
@@ -1206,7 +1189,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
         {/* ── Cart Items ── */}
         {!showPayment && (
-          <div className="flex-1 overflow-y-auto px-3 py-2 space-y-1.5" style={{ background: '#FAFAFA' }}>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 space-y-1.5" style={{ background: '#FAFAFA' }}>
             {customers.length === 0 && !hideCustomerSuggest && (
               <div 
                 className="border-2 border-dashed rounded-xl p-3 mb-2 flex items-center justify-between gap-2 text-xs font-semibold transition-all duration-200"
@@ -1253,39 +1236,28 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               cartItems.map((item, idx) => {
                 const itemColor = item.color || ACCENT;
                 return (
-                  <div key={idx}
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl"
+                  <div key={item.productId}
+                    className="grid grid-cols-[6px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-3 py-2.5 rounded-xl"
                     style={{ background: WHITE, border: `2px solid ${BORDER}`, boxShadow: `3px 3px 0px 0px ${BORDER}` }}>
                     {/* Color bar */}
                     <div className="w-1.5 h-8 rounded-full shrink-0" style={{ background: itemColor }} />
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-sm truncate" style={{ color: FG, fontFamily: FONT_H }}>{item.name}</div>
                       <div className="text-xs mt-0.5 flex gap-1.5 flex-wrap" style={{ color: MUTED }}>
-                        <span>₹{item.price.toFixed(2)} each</span>
+                        <span>{formatVND(item.price)} each</span>
                         {parseFloat(item.tax || 0) > 0 && (
                           <span className="text-emerald-600 font-medium">
-                            · {item.tax}% Tax (₹{((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)).toFixed(2)})
+                            · {item.tax}% Tax ({formatVND(((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)))})
                           </span>
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button onClick={() => updateQty(idx, -1)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm transition border-2"
-                        style={{ background: WHITE, color: FG, borderColor: BORDER }}>−</button>
-                      <span className="w-7 text-center font-black text-sm" style={{ color: FG }}>{item.quantity}</span>
-                      <button onClick={() => updateQty(idx, +1)}
-                        className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-sm transition border-2"
-                        style={{ background: itemColor, color: '#fff', borderColor: FG }}>+</button>
-                    </div>
-                    <div className="font-black text-sm w-16 text-right shrink-0" style={{ color: ACCENT }}>
-                      {fmt(item.price * item.quantity)}
-                    </div>
-                    <button onClick={() => removeItem(idx)}
+                    <button type="button" aria-label={`Remove ${item.name} from cart`} onClick={() => removeItem(idx)}
                       className="w-7 h-7 rounded-lg flex items-center justify-center transition opacity-40 hover:opacity-100"
                       style={{ color: '#EF4444' }}>
                       <X size={14} />
                     </button>
+                    <CartQuantity name={item.name} quantity={item.quantity} price={item.price} onChange={delta => updateQty(idx, delta)} />
                   </div>
                 );
               })
@@ -1307,7 +1279,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                       className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition-all duration-200 active:scale-95 border-2"
                       style={{ background: WHITE, color: FG, borderColor: BORDER, boxShadow: '2px 2px 0px 0px #E2E8F0' }}>
                       <span className="font-semibold">{product.name}</span>
-                      <span className="font-black" style={{ color: ACCENT }}>+₹{parseFloat(product.price).toFixed(0)}</span>
+                      <span className="font-black" style={{ color: ACCENT }}>+{formatVND(product.price)}</span>
                     </button>
                   ))}
                 </div>
@@ -1319,7 +1291,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 style={{ background: `${EMERALD}15`, borderColor: `${EMERALD}50`, color: '#059669' }}>
                 <Sparkles size={13} />
                 <span className="flex-1 font-semibold">{promo.name}</span>
-                <span className="font-black">-₹{promo.discount.toFixed(2)}</span>
+                <span className="font-black">-{formatVND(promo.discount)}</span>
               </div>
             ))}
 
@@ -1328,7 +1300,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}40`, color: '#6D28D9' }}>
                 <Ticket size={13} />
                 <span className="flex-1 font-semibold">Coupon: {couponData.code}</span>
-                <span className="font-black">-₹{couponDiscountAmt.toFixed(2)}</span>
+                <span className="font-black">-{formatVND(couponDiscountAmt)}</span>
                 <button onClick={() => setCouponData(null)} style={{ color: '#EF4444' }}><X size={13} /></button>
               </div>
             )}
@@ -1340,22 +1312,22 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           <div className="px-3 pb-2 shrink-0">
             <div className="rounded-xl p-3 space-y-1.5 border-2" style={{ background: WHITE, borderColor: BORDER, boxShadow: '4px 4px 0px 0px #E2E8F0' }}>
               <div className="flex justify-between text-sm" style={{ color: MUTED }}>
-                <span>Subtotal</span><span style={{ color: FG, fontWeight: 600 }}>₹{subtotal.toFixed(2)}</span>
+                <span>Subtotal</span><span style={{ color: FG, fontWeight: 600 }}>{formatVND(subtotal)}</span>
               </div>
               {totalDiscount > 0 && (
                 <div className="flex justify-between text-sm">
                   <span style={{ color: MUTED }}>Discount</span>
-                  <span style={{ color: '#059669', fontWeight: 700 }}>-₹{totalDiscount.toFixed(2)}</span>
+                  <span style={{ color: '#059669', fontWeight: 700 }}>-{formatVND(totalDiscount)}</span>
                 </div>
               )}
               {taxBreakdown.map(({ rate, amount }) => (
                 <div key={rate} className="flex justify-between text-sm" style={{ color: MUTED }}>
-                  <span>Tax ({rate}%)</span><span style={{ color: FG, fontWeight: 600 }}>₹{amount.toFixed(2)}</span>
+                  <span>Tax ({rate}%)</span><span style={{ color: FG, fontWeight: 600 }}>{formatVND(amount)}</span>
                 </div>
               ))}
               <div className="flex justify-between items-center pt-1.5 mt-1" style={{ borderTop: `2px solid ${BORDER}` }}>
                 <span className="font-black text-base" style={{ color: FG, fontFamily: FONT_H }}>Total</span>
-                <span className="font-black text-xl" style={{ color: ACCENT }}>₹{total.toFixed(2)}</span>
+                <span className="font-black text-xl" style={{ color: ACCENT }}>{formatVND(total)}</span>
               </div>
             </div>
           </div>
@@ -1394,18 +1366,18 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             }} disabled={!cartItems.length}
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl font-black text-sm transition-all duration-200 border-2 disabled:opacity-40"
               style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}` }}>
-              <CreditCard size={14} strokeWidth={2.5} /> Charge {cartItems.length > 0 ? fmt(total) : ''}
+              <CreditCard size={14} strokeWidth={2.5} /> Charge {cartItems.length > 0 ? formatVND(total) : ''}
             </button>
           </div>
         )}
 
         {/* ══ Payment Panel ══ */}
         {showPayment && (
-          <div className="flex-1 flex flex-col overflow-hidden" style={{ background: WHITE }}>
+          <div className="min-h-0 flex-1 flex flex-col overflow-hidden" style={{ background: WHITE }}>
             <div className="flex items-center justify-between px-4 py-3 shrink-0" style={{ borderBottom: `2px solid ${BORDER}` }}>
               <div>
                 <div className="font-black text-base" style={{ color: FG, fontFamily: FONT_H }}>Checkout</div>
-                <div className="text-3xl font-black mt-0.5" style={{ color: ACCENT, fontFamily: FONT_H }}>{fmt(total)}</div>
+                <div className="text-3xl font-black mt-0.5" style={{ color: ACCENT, fontFamily: FONT_H }}>{formatVND(total)}</div>
                 {table && <div className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>Table {table.tableNumber.toUpperCase()}</div>}
               </div>
               <button onClick={() => setShowPayment(false)}
@@ -1446,10 +1418,10 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                         ? { borderColor: ACCENT, background: `${ACCENT}12`, boxShadow: `3px 3px 0px 0px ${FG}` }
                         : { borderColor: BORDER, background: WHITE }}>
                       <div className="w-9 h-9 rounded-xl flex items-center justify-center border-2" style={{ background: payMethod === m.name ? ACCENT : '#F8FAFC', borderColor: payMethod === m.name ? FG : BORDER }}>
-                        {m.name === 'CASH' ? <Wallet size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} /> : m.name === 'CARD' ? <CreditCard size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} /> : <Smartphone size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} />}
+                        {m.name === 'CASH' ? <Wallet size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} /> : <CreditCard size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} />}
                       </div>
                       <span className="font-bold" style={{ color: FG, fontFamily: FONT_H }}>
-                        {m.name === 'UPI' ? 'UPI / Scan to Pay' : m.name === 'CASH' ? 'Cash' : 'Card / Digital'}
+                        {m.name === 'CASH' ? 'Cash' : 'Card / Digital'}
                       </span>
                       {payMethod === m.name && <Check size={18} strokeWidth={3} className="ml-auto" style={{ color: ACCENT }} />}
                     </button>
@@ -1457,9 +1429,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
                   {payMethod === 'CASH' && (
                     <div className="rounded-xl p-3 space-y-2 border-2" style={{ background: WHITE, borderColor: BORDER }}>
-                      <label className="block text-xs font-black uppercase tracking-wide" style={{ color: MUTED, fontFamily: FONT_H }}>Cash Received (₹)</label>
-                      <input type="number" step="0.01" value={cashReceived} onChange={e => setCashReceived(e.target.value)}
-                        placeholder={total.toFixed(2)}
+                      <label className="block text-xs font-black uppercase tracking-wide" style={{ color: MUTED, fontFamily: FONT_H }}>Cash Received (VND)</label>
+                      <input type="number" inputMode="numeric" min="0" step="1" value={cashReceived} onChange={e => setCashReceived(e.target.value)}
+                        placeholder={String(total)}
                         className="w-full rounded-xl px-3 py-2.5 text-lg font-mono font-bold focus:outline-none border-2 transition"
                         style={{ background: '#F8FAFC', borderColor: BORDER, color: FG }}
                         onFocus={e => { e.target.style.borderColor = ACCENT; e.target.style.boxShadow = `4px 4px 0px 0px ${ACCENT}`; }}
@@ -1468,7 +1440,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                         <div className="flex justify-between rounded-xl px-3 py-2 border-2"
                           style={{ background: `${EMERALD}15`, borderColor: `${EMERALD}60` }}>
                           <span className="text-sm font-bold" style={{ color: '#059669' }}>Change to Return</span>
-                          <span className="font-black" style={{ color: '#059669' }}>{fmt(cashChange)}</span>
+                          <span className="font-black" style={{ color: '#059669' }}>{formatVND(cashChange)}</span>
                         </div>
                       )}
                     </div>
@@ -1485,21 +1457,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     </div>
                   )}
 
-                  {payMethod === 'UPI' && upiMethod?.upiId && (
-                    <div className="rounded-xl p-4 flex flex-col items-center gap-3 border-2" style={{ background: WHITE, borderColor: BORDER }}>
-                      <div className="text-sm font-semibold" style={{ color: MUTED }}>Scan to pay {fmt(total)}</div>
-                      <div className="bg-white p-2 rounded-xl border-2" style={{ borderColor: BORDER }}>
-                        <QRCodeSVG value={`upi://pay?pa=${upiMethod.upiId}&am=${total.toFixed(2)}&cu=INR&tn=CafePOS`} size={130} />
-                      </div>
-                      <div className="text-xs font-semibold" style={{ color: MUTED }}>UPI ID: {upiMethod.upiId}</div>
-                    </div>
-                  )}
-                  {payMethod === 'UPI' && !upiMethod?.upiId && (
-                    <div className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs border-2" style={{ background: '#FFFBEB', borderColor: '#FDE68A', color: '#92400E' }}>
-                      <AlertTriangle size={13} className="shrink-0" />
-                      No UPI ID configured. Go to Backend → Payment Methods.
-                    </div>
-                  )}
                 </>
               ) : (
                 <>
@@ -1542,7 +1499,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                               <span>{item.name} <span className="text-slate-400">× {item.quantity}</span></span>
                               {parseFloat(item.tax || 0) > 0 && (
                                 <span className="text-[10px] text-emerald-600 font-bold leading-none mt-0.5">
-                                  {item.tax}% Tax (₹{((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)).toFixed(2)})
+                                  {item.tax}% Tax ({formatVND(((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)))})
                                 </span>
                               )}
                             </div>
@@ -1567,22 +1524,21 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
                   {/* Split parts list */}
                   <div className="space-y-2.5">
-                    {(splitMode === 'equal' ? getEqualSplits() : getItemSplits()).map(part => {
-                      const amt = splitMode === 'equal' ? part.amount : part.total;
-                      if (amt === 0) return null;
+                    {payableParts.map(part => {
+                      const payment = paidSplits[part.index];
                       return (
                         <div key={part.index} className="border-2 border-slate-800 rounded-2xl p-3 bg-white flex items-center justify-between" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
                           <div>
                             <div className="text-xs font-black uppercase tracking-wider text-slate-400" style={{ fontFamily: FONT_H }}>
-                              {splitMode === 'equal' ? `Guest ${part.index + 1}` : part.name}
+                              {part.name}
                             </div>
-                            <div className="text-lg font-black text-slate-800 mt-0.5">{fmt(amt)}</div>
+                            <div className="text-lg font-black text-slate-800 mt-0.5">{formatVND(part.amount)}</div>
                           </div>
                           <div>
-                            {part.paid ? (
+                            {payment?.amount === part.amount ? (
                               <div className="flex items-center gap-2">
                                 <span className="px-2.5 py-1 bg-[#D1FAE5] text-emerald-800 border-2 border-emerald-300 rounded-lg text-[10px] font-black uppercase flex items-center gap-1">
-                                  <Check size={11} strokeWidth={3} /> {part.method}
+                                  <Check size={11} strokeWidth={3} /> {payment.method}
                                 </span>
                                 <button
                                   type="button"
@@ -1615,24 +1571,24 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   </div>
 
                   {/* Active split sub-modal */}
-                  {activeSplitIdx !== null && (
+                  {activeSplit && (
                     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-55 flex items-center justify-center p-4">
                       <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4" style={{ boxShadow: 'var(--pop-shadow-lg)' }}>
                         <div className="flex justify-between items-center pb-2 border-b-2">
                           <div>
                             <div className="text-[10px] font-black uppercase tracking-wider text-slate-400" style={{ fontFamily: FONT_H }}>Collect Share Payment</div>
                             <div className="text-base font-black text-slate-850" style={{ fontFamily: FONT_H }}>
-                              {splitMode === 'equal' ? `Guest ${activeSplitIdx + 1}` : getGuestName(activeSplitIdx)}
+                              {activeSplit.name}
                             </div>
                           </div>
                           <div className="text-xl font-black text-violet-600">
-                            {fmt(splitMode === 'equal' ? getEqualSplits()[activeSplitIdx].amount : getItemSplits()[activeSplitIdx].total)}
+                            {formatVND(activeSplitAmount)}
                           </div>
                         </div>
 
                         <div className="text-xs font-black uppercase tracking-wider text-slate-500 mb-1" style={{ fontFamily: FONT_H }}>Select Method</div>
-                        <div className="grid grid-cols-3 gap-2">
-                          {['CASH', 'CARD', 'UPI'].map(m => (
+                        <div className="grid grid-cols-2 gap-2">
+                          {paymentMethods.map(({ name: m }) => (
                             <button
                               key={m}
                               type="button"
@@ -1640,25 +1596,26 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                               className={`py-2 rounded-xl text-xs font-black border-2 transition ${payMethod === m ? 'bg-violet-600 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'}`}
                               style={{ boxShadow: payMethod === m ? 'var(--pop-shadow-sm)' : 'none', fontFamily: FONT_H }}
                             >
-                              {m === 'CASH' ? 'Cash' : m === 'CARD' ? 'Card' : 'UPI'}
+                              {m === 'CASH' ? 'Cash' : 'Card'}
                             </button>
                           ))}
                         </div>
 
                         {payMethod === 'CASH' && (
                           <div className="space-y-1.5">
-                            <label className="block text-[10px] font-black uppercase tracking-wide text-slate-400" style={{ fontFamily: FONT_H }}>Cash Received (₹)</label>
+                            <label className="block text-[10px] font-black uppercase tracking-wide text-slate-400" style={{ fontFamily: FONT_H }}>Cash Received (VND)</label>
                             <input
                               type="number"
-                              step="0.01"
-                              placeholder={(splitMode === 'equal' ? getEqualSplits()[activeSplitIdx].amount : getItemSplits()[activeSplitIdx].total).toFixed(2)}
+                              inputMode="numeric"
+                              min="0" step="1"
+                              placeholder={String(activeSplitAmount)}
                               onChange={e => setCashReceived(e.target.value)}
                               className="w-full rounded-xl px-3 py-2 text-sm font-bold focus:outline-none border-2 transition bg-slate-50 border-slate-200 font-mono"
                             />
                             {cashReceived && (
                               <div className="flex justify-between text-xs font-bold text-emerald-600 bg-[#D1FAE5] px-2.5 py-1.5 rounded-lg border-2 border-emerald-350">
                                 <span>Change to Return</span>
-                                <span>{fmt(Math.max(0, parseFloat(cashReceived) - (splitMode === 'equal' ? getEqualSplits()[activeSplitIdx].amount : getItemSplits()[activeSplitIdx].total)))}</span>
+                                <span>{formatVND(Math.max(0, Number(cashReceived) - activeSplitAmount))}</span>
                               </div>
                             )}
                           </div>
@@ -1676,18 +1633,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                           </div>
                         )}
 
-                        {payMethod === 'UPI' && upiMethod?.upiId && (
-                          <div className="flex flex-col items-center gap-2 p-3 bg-slate-50 border-2 rounded-xl">
-                            <div className="text-[10px] font-semibold text-slate-500">Scan to Pay Share</div>
-                            <div className="bg-white p-1 rounded-lg border">
-                              <QRCodeSVG
-                                value={`upi://pay?pa=${upiMethod.upiId}&am=${(splitMode === 'equal' ? getEqualSplits()[activeSplitIdx].amount : getItemSplits()[activeSplitIdx].total).toFixed(2)}&cu=INR&tn=CafePOS-Share`}
-                                size={90}
-                              />
-                            </div>
-                            <div className="text-[9px] font-semibold text-slate-400 truncate max-w-[200px]">{upiMethod.upiId}</div>
-                          </div>
-                        )}
 
                         <div className="flex gap-3 pt-1">
                           <button
@@ -1699,9 +1644,12 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                           </button>
                           <button
                             type="button"
-                            disabled={!payMethod}
+                            disabled={!payMethod || invalidCash || activeSplitAmount <= 0}
                             onClick={() => {
-                              confirmSplitPayment(payMethod, payMethod === 'CARD' ? cardRef : payMethod === 'CASH' ? `Cash Change: ${cashReceived ? Math.max(0, parseFloat(cashReceived) - (splitMode === 'equal' ? getEqualSplits()[activeSplitIdx].amount : getItemSplits()[activeSplitIdx].total)) : '0'}` : 'UPI Scan');
+                              const reference = payMethod === 'CARD'
+                                ? cardRef
+                                : `Cash Change: ${formatVND(Math.max(0, Number(cashReceived) - activeSplitAmount))}`;
+                              confirmSplitPayment(payMethod, reference);
                               setPayMethod(null);
                               setCashReceived('');
                               setCardRef('');
@@ -1721,23 +1669,23 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             {/* Checkout Action Button */}
             <div className="px-4 pb-4 shrink-0">
               {isSplit ? (
-                <button onClick={handlePay} disabled={payLoading || !isSplitFullyPaid()}
+                <button onClick={handlePay} disabled={payLoading || !isSplitFullyPaid}
                   className="w-full h-14 rounded-xl font-black text-base transition-all duration-200 disabled:opacity-40 flex items-center justify-center gap-2 border-2"
                   style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `4px 4px 0px 0px ${FG}`, fontFamily: FONT_H }}>
                   {payLoading ? (
                     <><Loader2 size={18} className="animate-spin" /><span>Processing…</span></>
                   ) : (
-                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Complete Split Payment · {fmt(total)}</span></>
+                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Complete Split Payment · {formatVND(total)}</span></>
                   )}
                 </button>
               ) : (
-                <button onClick={handlePay} disabled={payLoading || !payMethod}
+                <button onClick={handlePay} disabled={payLoading || !payMethod || invalidCash}
                   className="w-full h-14 rounded-xl font-black text-base transition-all duration-200 disabled:opacity-40 flex items-center justify-center gap-2 border-2"
                   style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `4px 4px 0px 0px ${FG}`, fontFamily: FONT_H }}>
                   {payLoading ? (
                     <><Loader2 size={18} className="animate-spin" /><span>Processing…</span></>
                   ) : (
-                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Complete Payment · {fmt(total)}</span></>
+                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Complete Payment · {formatVND(total)}</span></>
                   )}
                 </button>
               )}

@@ -20,6 +20,7 @@ router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
     });
     if (!existing) return res.status(404).json({ error: 'Payment method not found' });
 
+    if (existing.name === 'UPI' && isEnabled) return res.status(400).json({ error: 'UPI does not support VND' });
     const method = await prisma.paymentMethod.update({
       where: { id: req.params.id },
       data: { isEnabled, upiId }

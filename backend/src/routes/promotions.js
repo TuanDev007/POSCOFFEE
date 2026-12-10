@@ -1,3 +1,4 @@
+const { isVND } = require('../utils/currency');
 const router = require('express').Router();
 const { PrismaClient } = require('@prisma/client');
 const { verifyToken, requireAdmin } = require('../middleware/auth');
@@ -16,6 +17,10 @@ router.get('/', verifyToken, async (req, res) => {
 router.post('/', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { name, applyTo, productId, minQuantity, minOrderAmount, discountType, discountValue } = req.body;
+    if ((discountType === 'FIXED' && !isVND(discountValue)) ||
+        (minOrderAmount != null && minOrderAmount !== '' && !isVND(minOrderAmount))) {
+      return res.status(400).json({ error: 'Monetary values must be whole VND amounts' });
+    }
     if (productId) {
       const p = await prisma.product.findFirst({
         where: { id: productId, organizationId: req.user.organizationId }

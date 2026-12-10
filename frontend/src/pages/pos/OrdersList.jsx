@@ -1,3 +1,4 @@
+import { formatVND } from '../../utils/currency';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
@@ -8,7 +9,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import {
   Armchair, ShoppingBag, ClipboardList, Ticket,
   CheckCircle2, Edit3, Trash2, RefreshCw, ChevronDown,
-  IndianRupee, ShoppingCart, ChefHat, XCircle, BellRing
+  Coins, ShoppingCart, ChefHat, XCircle, BellRing
 } from 'lucide-react';
 
 const BG     = '#FFFDF5';
@@ -22,9 +23,6 @@ const EMERALD= '#34D399';
 const PINK   = '#F472B6';
 const FONT_H = "'Outfit', system-ui, sans-serif";
 const FONT_B = "'Plus Jakarta Sans', system-ui, sans-serif";
-
-const fmt = (n) =>
-  `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const STATUS_CONFIG = {
   PAID:             { color: '#059669', bg: `${EMERALD}20`, border: `${EMERALD}60`, label: 'Paid',      accent: EMERALD },
@@ -159,8 +157,8 @@ export default function OrdersList({ session }) {
           })}
           <div className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border-2"
                style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}50`, color: '#6D28D9' }}>
-            <IndianRupee size={12} strokeWidth={2.5} />
-            Revenue: {fmt(revenue)}
+            <Coins size={12} strokeWidth={2.5} />
+            Revenue: {formatVND(revenue)}
           </div>
         </div>
       )}
@@ -222,7 +220,7 @@ export default function OrdersList({ session }) {
 
                     {/* Total */}
                     <div className="font-black text-sm shrink-0" style={{ color: ACCENT }}>
-                      {fmt(order.total)}
+                      {formatVND(order.total)}
                     </div>
 
                     {/* Status badge */}
@@ -263,12 +261,12 @@ export default function OrdersList({ session }) {
                                   <span className="font-semibold" style={{ color: FG }}>{l.product?.name} <span className="text-xs font-normal" style={{ color: MUTED }}>× {l.quantity}</span></span>
                                   {rate > 0 && (
                                     <span className="text-[10px] text-emerald-600 font-medium leading-none mt-0.5">
-                                      {rate}% Tax: {fmt(lineTax)}
+                                      {rate}% Tax: {formatVND(lineTax)}
                                     </span>
                                   )}
                                 </div>
                               </div>
-                              <span className="font-bold" style={{ color: ACCENT }}>{fmt(l.lineTotal)}</span>
+                              <span className="font-bold" style={{ color: ACCENT }}>{formatVND(l.lineTotal)}</span>
                             </div>
                           );
                         })}
@@ -277,11 +275,11 @@ export default function OrdersList({ session }) {
                       {/* Totals */}
                       <div className="space-y-1 text-xs pt-2" style={{ borderTop: `2px solid ${BORDER}` }}>
                         <div className="flex justify-between font-semibold" style={{ color: MUTED }}>
-                          <span>Subtotal</span><span style={{ color: FG }}>{fmt(order.subtotal)}</span>
+                          <span>Subtotal</span><span style={{ color: FG }}>{formatVND(order.subtotal)}</span>
                         </div>
                         {parseFloat(order.discountAmount) > 0 && (
                           <div className="flex justify-between font-bold" style={{ color: '#059669' }}>
-                            <span>Discount</span><span>−{fmt(order.discountAmount)}</span>
+                            <span>Discount</span><span>−{formatVND(order.discountAmount)}</span>
                           </div>
                         )}
                         {(() => {
@@ -302,13 +300,13 @@ export default function OrdersList({ session }) {
                             return (
                               <div key={rate} className="flex justify-between font-semibold" style={{ color: MUTED }}>
                                 <span>Tax ({rate}%)</span>
-                                <span style={{ color: FG }}>{fmt(amt)}</span>
+                                <span style={{ color: FG }}>{formatVND(amt)}</span>
                               </div>
                             );
                           });
                         })()}
                         <div className="flex justify-between font-black text-sm pt-1 border-t-2" style={{ color: ACCENT, borderColor: BORDER }}>
-                          <span>Total</span><span>{fmt(order.total)}</span>
+                          <span>Total</span><span>{formatVND(order.total)}</span>
                         </div>
                       </div>
 

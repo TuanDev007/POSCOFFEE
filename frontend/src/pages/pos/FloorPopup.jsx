@@ -1,3 +1,4 @@
+import { formatVND } from '../../utils/currency';
 import { useEffect, useState } from 'react';
 import { Armchair, ShoppingBag, X } from 'lucide-react';
 import api from '../../api/client';
@@ -143,7 +144,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
                       ? 'text-blue-700 bg-blue-100/60 border-blue-200'
                       : 'text-violet-750 bg-violet-100/60 border-violet-200'
                   }`}>
-                    ₹{parseFloat(order.total).toFixed(0)} •{' '}
+                    {formatVND(order.total)} •{' '}
                     {order.status === 'READY' ? 'Ready' : order.status === 'SENT_TO_KITCHEN' ? 'Kitchen' : 'Draft'}
                   </div>
                 )}

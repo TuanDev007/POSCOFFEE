@@ -372,27 +372,35 @@ input, select, textarea {
 }
 
 /* ─── Responsive POS layout ─────────────────────────── */
-@media (max-width: 1023px) {
-  /* On mobile/tablet, product grid uses auto-fit columns */
-  .pos-product-grid {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)) !important;
-  }
-  /* Stacking columns is controlled by hidden/flex in React */
+.pos-product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 145px), 1fr));
+}
+
+.pos-product-photo {
+  aspect-ratio: 3 / 2;
+  max-height: 156px;
+}
+
+@media (min-width: 1024px) {
   .pos-layout {
-    flex-direction: column !important;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 34vw, 460px);
+    grid-template-rows: minmax(0, 1fr);
   }
-  .pos-product-col {
-    width: 100% !important;
-    height: 100% !important;
-    max-height: none !important;
-    border-right: none !important;
-    border-bottom: none !important;
+
+  .pos-product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .pos-cart-col {
-    width: 100% !important;
-    height: 100% !important;
-    max-height: none !important;
-    border-left: none !important;
+}
+
+@media (min-width: 1280px) {
+  .pos-product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1600px) {
+  .pos-product-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 

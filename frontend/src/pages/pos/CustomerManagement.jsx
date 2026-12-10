@@ -1,3 +1,4 @@
+import { formatVND } from '../../utils/currency';
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -14,9 +15,6 @@ const EMERALD= '#34D399';
 const PINK   = '#F472B6';
 const FONT_H = "'Outfit', system-ui, sans-serif";
 const FONT_B = "'Plus Jakarta Sans', system-ui, sans-serif";
-
-const fmt = (n) =>
-  `₹${Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const AVATAR_COLORS = [ACCENT, PINK, AMBER, EMERALD, '#60A5FA', '#F97316', '#A78BFA'];
 const avatarColor = (name) => AVATAR_COLORS[(name?.charCodeAt(0) || 0) % AVATAR_COLORS.length];
@@ -213,7 +211,7 @@ export default function CustomerManagement() {
                                 {new Date(o.createdAt).toLocaleDateString('en-IN')}
                               </span>
                             </span>
-                            <span className="font-black" style={{ color: ACCENT }}>{fmt(o.total)}</span>
+                            <span className="font-black" style={{ color: ACCENT }}>{formatVND(o.total)}</span>
                           </div>
                         ))}
                       </div>

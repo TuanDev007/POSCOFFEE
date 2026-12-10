@@ -1,3 +1,4 @@
+import { formatVND } from '../../utils/currency';
 import { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
@@ -12,9 +13,9 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import {
   Coffee, Receipt, ClipboardList, UserCircle, LayoutGrid,
-  Search, ChefHat, LogOut, Lock, LayoutDashboard,
+  ChefHat, LogOut, Lock, LayoutDashboard,
   UtensilsCrossed, Tag, Ticket, BarChart3, Settings, ChevronRight,
-  ShoppingBag, TrendingUp, IndianRupee, Package, Clock, Activity, X
+  ShoppingBag, TrendingUp, Coins, Package, Clock, Activity
 } from 'lucide-react';
 
 /* ── session timer ──────────────────────────────── */
@@ -80,7 +81,6 @@ export default function PosTerminal() {
   const [session, setSession] = useState(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [showCloseConfirm, setShowCloseConfirm] = useState(false);
   const [draftCount, setDraftCount] = useState(0);
   const [closeLoading, setCloseLoading] = useState(false);
@@ -205,16 +205,16 @@ export default function PosTerminal() {
   }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden" style={{ background: BG, fontFamily: FONT_BODY }}>
+    <div className="flex flex-col h-dvh overflow-hidden" style={{ background: BG, fontFamily: FONT_BODY }}>
 
       {/* ── Top Navigation Bar ─────────────────────────── */}
       <header
-        className="px-4 py-2.5 flex items-center gap-3 shrink-0 z-30"
+        className="px-3 xl:px-4 py-2.5 flex items-center gap-2 xl:gap-4 shrink-0 z-30"
         style={{ background: '#FFFFFF', borderBottom: `2px solid ${BORDER}`, boxShadow: '0 2px 0px 0px #E2E8F0' }}
       >
         <button
           onClick={() => setView('welcome')}
-          className="flex items-center gap-2.5 shrink-0 mr-3 hover:opacity-80 transition text-left"
+          className="flex items-center gap-2.5 shrink-0 xl:mr-3 hover:opacity-80 transition text-left"
         >
           <div className="w-9 h-9 rounded-xl flex items-center justify-center border-2 border-[#1E293B]"
                style={{ background: ACCENT, boxShadow: '3px 3px 0px 0px #1E293B' }}>
@@ -227,7 +227,7 @@ export default function PosTerminal() {
         </button>
 
         {/* Tabs */}
-        <nav className="hidden lg:flex items-center gap-1">
+        <nav className="hidden lg:flex shrink-0 items-center gap-0.5 xl:gap-1">
           {tabs.map(tab => {
             const TabIcon = tab.Icon;
             const active = currentView === tab.id && tab.id !== 'table-view';
@@ -236,7 +236,7 @@ export default function PosTerminal() {
               <button
                 key={tab.id}
                 onClick={() => handleTabChange(tab.id)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200"
+                className="flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 xl:px-3 rounded-xl text-sm font-semibold transition-all duration-200"
                 style={active
                   ? { background: accent, color: '#fff', border: `2px solid ${FG}`, boxShadow: '3px 3px 0px 0px #1E293B' }
                   : { background: 'transparent', color: MUTED_FG, border: '2px solid transparent' }}
@@ -244,43 +244,18 @@ export default function PosTerminal() {
                 onMouseLeave={e => { if (!active) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = MUTED_FG; } }}
               >
                 <TabIcon size={15} strokeWidth={2.5} />
-                <span className="hidden md:inline">{tab.label}</span>
+                <span>{tab.label}</span>
               </button>
             );
           })}
         </nav>
-
-        {/* Search */}
-        <div className="hidden md:block flex-1 max-w-sm mx-2">
-          <div className="relative">
-            <Search size={14} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: MUTED_FG }} />
-            <input
-              type="text"
-              placeholder="Search products…"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="w-full text-sm rounded-xl pl-9 pr-9 py-2 focus:outline-none transition"
-              style={{ background: '#F8FAFC', border: `2px solid ${BORDER}`, color: FG, fontFamily: FONT_BODY }}
-              onFocus={e => { e.target.style.borderColor = ACCENT; e.target.style.boxShadow = `4px 4px 0px 0px ${ACCENT}`; }}
-              onBlur={e => { e.target.style.borderColor = BORDER; e.target.style.boxShadow = 'none'; }}
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-650 p-1 hover:bg-slate-200/50 rounded-lg transition"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        </div>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 ml-auto shrink-0">
           {/* Table chip */}
           <button
             onClick={() => setShowFloorPopup(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-200"
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 xl:px-3 rounded-xl text-sm font-semibold transition-all duration-200"
             style={selectedTable
               ? { background: `${AMBER}25`, border: `2px solid ${FG}`, color: FG, boxShadow: '2px 2px 0px 0px #1E293B' }
               : { background: '#F8FAFC', border: `2px solid ${BORDER}`, color: MUTED_FG }}
@@ -291,10 +266,10 @@ export default function PosTerminal() {
 
           {/* Session timer */}
           {session && sessionTimer && (
-            <div className="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl"
+            <div className="hidden lg:flex items-center gap-1.5 px-2 xl:px-3 py-2 rounded-xl"
                  style={{ background: `${EMERALD}20`, border: `2px solid ${EMERALD}60` }}>
               <span className="w-1.5 h-1.5 rounded-full animate-pulse shrink-0" style={{ background: EMERALD }} />
-              <span className="text-xs font-semibold" style={{ color: '#059669', fontFamily: FONT_BODY }}>Session: {sessionTimer}</span>
+              <span className="whitespace-nowrap text-xs font-semibold tabular-nums" style={{ color: '#059669', fontFamily: FONT_BODY }}><span className="hidden xl:inline">Session: </span>{sessionTimer}</span>
             </div>
           )}
 
@@ -443,7 +418,6 @@ export default function PosTerminal() {
             session={session}
             existingOrder={currentOrder}
             initialOrder={currentOrder}
-            searchQuery={searchQuery}
             onTableClick={() => setShowFloorPopup(true)}
             onOrderComplete={() => { setSelectedTable(null); setCurrentOrder(null); }}
             onOrderUpdate={(order) => setCurrentOrder(order)}
@@ -506,14 +480,14 @@ export default function PosTerminal() {
                 },
                 {
                   label: "Today's Revenue",
-                  value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? `₹${Number(dashStats.revenue ?? dashStats.totalRevenue).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—',
-                  icon: IndianRupee,
+                  value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? formatVND(dashStats.revenue ?? dashStats.totalRevenue) : '—',
+                  icon: Coins,
                   color: '#059669',
                   bg: '#D1FAE5',
                 },
                 {
                   label: 'Avg. Order Value',
-                  value: dashStats?.avgOrderValue != null ? `₹${Number(dashStats.avgOrderValue).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—',
+                  value: dashStats?.avgOrderValue != null ? formatVND(dashStats.avgOrderValue) : '—',
                   icon: TrendingUp,
                   color: '#D97706',
                   bg: '#FEF3C7',
@@ -669,7 +643,7 @@ export default function PosTerminal() {
                       { label: 'Opened At', value: session?.openedAt ? new Date(session.openedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—' },
                       { label: 'Duration', value: sessionTimer || '—' },
                       { label: 'Orders Today', value: dashStats?.totalOrders ?? dashStats?.ordersCount ?? '—' },
-                      { label: 'Revenue Today', value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? `₹${Number(dashStats.revenue ?? dashStats.totalRevenue).toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—' },
+                      { label: 'Revenue Today', value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? formatVND(dashStats.revenue ?? dashStats.totalRevenue) : '—' },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-center justify-between pb-1.5 border-b border-slate-100 last:border-0 last:pb-0">
                         <span className="text-xs font-semibold font-jakarta" style={{ color: '#94A3B8' }}>{label}</span>

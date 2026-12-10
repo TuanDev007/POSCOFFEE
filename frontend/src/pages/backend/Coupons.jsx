@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../../api/client';
+import { formatVND } from '../../utils/currency.js';
 import toast from 'react-hot-toast';
 import { Ticket, Tag, Trash2, X, Plus, Percent, Coins } from 'lucide-react';
 
@@ -140,7 +141,7 @@ export default function Coupons() {
                     <td className="px-5 py-4 font-mono text-[#F472B6] font-bold text-sm">{c.code}</td>
                     <td className="px-5 py-4 text-slate-600 font-semibold text-sm">{c.discountType}</td>
                     <td className="px-5 py-4 text-slate-800 font-extrabold text-sm">
-                      {c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : `₹${c.discountValue}`}
+                      {c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : formatVND(c.discountValue)}
                     </td>
                     <td className="px-5 py-4 text-slate-500 font-semibold text-sm">{c.usageCount}×</td>
                     <td className="px-5 py-4">
@@ -189,10 +190,10 @@ export default function Coupons() {
                       </span>
                     </td>
                     <td className="px-5 py-4 text-slate-500 font-semibold text-xs">
-                      {p.applyTo === 'PRODUCT' ? `Min qty: ${p.minQuantity}` : `Min spend: ₹${p.minOrderAmount}`}
+                      {p.applyTo === 'PRODUCT' ? `Min qty: ${p.minQuantity}` : `Min spend: ${formatVND(p.minOrderAmount)}`}
                     </td>
                     <td className="px-5 py-4 text-slate-800 font-extrabold text-sm">
-                      {p.discountType === 'PERCENTAGE' ? `${p.discountValue}%` : `₹${p.discountValue}`} Off
+                      {p.discountType === 'PERCENTAGE' ? `${p.discountValue}%` : formatVND(p.discountValue)} Off
                     </td>
                     <td className="px-5 py-4">
                       <button
@@ -233,14 +234,14 @@ export default function Coupons() {
               <select value={couponForm.discountType} onChange={e => setCouponForm({ ...couponForm, discountType: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
                 <option value="PERCENTAGE">Percentage (%)</option>
-                <option value="FIXED">Fixed Amount (₹)</option>
+                <option value="FIXED">Fixed Amount (VND)</option>
               </select>
             </div>
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">
-                Value ({couponForm.discountType === 'PERCENTAGE' ? '%' : '₹'}) *
+                Value ({couponForm.discountType === 'PERCENTAGE' ? '%' : 'VND'}) *
               </label>
-              <input required type="number" step="0.01" min="0" value={couponForm.discountValue}
+              <input required type="number" step={couponForm.discountType === 'PERCENTAGE' ? '0.01' : '1'} min="0" value={couponForm.discountValue}
                 onChange={e => setCouponForm({ ...couponForm, discountValue: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
             </div>
@@ -287,8 +288,8 @@ export default function Coupons() {
               </>
             ) : (
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Min Order Amount (₹)</label>
-                <input type="number" step="0.01" min="0" value={promoForm.minOrderAmount} onChange={e => setPromoForm({ ...promoForm, minOrderAmount: e.target.value })}
+                <label className="block text-sm font-bold text-slate-700 mb-1">Min Order Amount (VND)</label>
+                <input type="number" step="1" min="0" placeholder="100000" value={promoForm.minOrderAmount} onChange={e => setPromoForm({ ...promoForm, minOrderAmount: e.target.value })}
                   className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
               </div>
             )}
@@ -297,12 +298,12 @@ export default function Coupons() {
               <select value={promoForm.discountType} onChange={e => setPromoForm({ ...promoForm, discountType: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
                 <option value="PERCENTAGE">Percentage (%)</option>
-                <option value="FIXED">Fixed Amount (₹)</option>
+                <option value="FIXED">Fixed Amount (VND)</option>
               </select>
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Discount Value *</label>
-              <input required type="number" step="0.01" min="0" value={promoForm.discountValue} onChange={e => setPromoForm({ ...promoForm, discountValue: e.target.value })}
+              <label className="block text-sm font-bold text-slate-700 mb-1">Discount Value ({promoForm.discountType === 'PERCENTAGE' ? '%' : 'VND'}) *</label>
+              <input required type="number" step={promoForm.discountType === 'PERCENTAGE' ? '0.01' : '1'} min="0" value={promoForm.discountValue} onChange={e => setPromoForm({ ...promoForm, discountValue: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
             </div>
             <div className="flex gap-3 pt-2">
