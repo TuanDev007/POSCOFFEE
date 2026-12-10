@@ -1189,7 +1189,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
         {/* ── Cart Items ── */}
         {!showPayment && (
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 space-y-1.5" style={{ background: '#FAFAFA' }}>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-2 space-y-1.5" style={{ background: '#FAFAFA' }}>
             {customers.length === 0 && !hideCustomerSuggest && (
               <div 
                 className="border-2 border-dashed rounded-xl p-3 mb-2 flex items-center justify-between gap-2 text-xs font-semibold transition-all duration-200"
@@ -1262,12 +1262,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 );
               })
             )}
-          </div>
-        )}
 
-        {/* ── Promo + Coupon banners ── */}
-        {!showPayment && (
-          <div className="px-3 space-y-1.5 shrink-0">
+            {/* Recommendations and discounts scroll after the order lines. */}
             {suggestions.length > 0 && (
               <div className="rounded-xl p-3" style={{ background: `${AMBER}15`, border: `2px solid ${AMBER}50` }}>
                 <p className="text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5" style={{ color: '#92400E', fontFamily: FONT_H }}>
