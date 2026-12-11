@@ -50,7 +50,7 @@ export default class ErrorBoundary extends Component {
               style={{ background: '#8B5CF6', boxShadow: '3px 3px 0px 0px #1E293B', fontFamily: "'Outfit', system-ui, sans-serif" }}
             >
               <RotateCcw size={15} strokeWidth={2.5} />
-              <span>Reload Page</span>
+              <span>Tải lại trang</span>
             </button>
           </div>
         </div>

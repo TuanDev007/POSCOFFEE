@@ -92,9 +92,9 @@ export default function ClosingSummaryModal({ summary, onClose }) {
   const handleStartNew = async () => {
     try {
       await api.post('/session/open');
-      toast.success('New session started!');
+      toast.success('Đã bắt đầu ca làm việc mới!');
       onClose();
-    } catch { toast.error('Failed to start new session'); }
+    } catch { toast.error('Không thể bắt đầu ca mới'); }
   };
 
   const handleDownloadPDF = () => {
@@ -110,7 +110,7 @@ export default function ClosingSummaryModal({ summary, onClose }) {
       .join('');
 
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>Shift Summary — ${new Date(s.closedAt).toLocaleDateString('en-IN')}</title>
+<title>Shift Summary — ${new Date(s.closedAt).toLocaleDateString('vi-VN')}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:sans-serif;font-size:13px;color:#111;background:#fff;padding:24px;max-width:480px;margin:auto}
@@ -129,24 +129,24 @@ export default function ClosingSummaryModal({ summary, onClose }) {
 </style></head><body>
   <h1>Cafe POS — Shift Summary</h1>
   <div class="sub">
-    ${new Date(s.openedAt).toLocaleString('en-IN')} → ${new Date(s.closedAt).toLocaleString('en-IN')}
+    ${new Date(s.openedAt).toLocaleString('vi-VN')} → ${new Date(s.closedAt).toLocaleString('vi-VN')}
     &nbsp;·&nbsp; Duration: ${s.duration || '—'}
   </div>
   <div class="divider"></div>
   <div class="metrics">
-    <div class="metric"><div class="val">${s.totalOrders}</div><div class="lbl">Total Orders</div></div>
+    <div class="metric"><div class="val">${s.totalOrders}</div><div class="lbl">Tổng số đơn</div></div>
     <div class="metric"><div class="val">${formatVND(s.totalRevenue)}</div><div class="lbl">Revenue</div></div>
-    <div class="metric"><div class="val">${formatVND(s.avgOrderValue)}</div><div class="lbl">Avg Order</div></div>
+    <div class="metric"><div class="val">${formatVND(s.avgOrderValue)}</div><div class="lbl">Đơn trung bình</div></div>
   </div>
   ${s.topProduct ? `<div class="divider"></div>
-  <p><strong>Best Seller:</strong> ${s.topProduct.name} — ${s.topProduct.quantity}× sold (${formatVND(s.topProduct.revenue)})</p>` : ''}
+  <p><strong>Món bán chạy:</strong> ${s.topProduct.name} — ${s.topProduct.quantity}× sold (${formatVND(s.topProduct.revenue)})</p>` : ''}
   ${payRows ? `<div class="divider"></div>
-  <table><thead><tr><th>Payment Method</th><th style="text-align:right">Amount</th></tr></thead>
+  <table><thead><tr><th>Phương thức thanh toán</th><th style="text-align:right">Số tiền</th></tr></thead>
   <tbody>${payRows}</tbody></table>` : ''}
   ${categoryRows ? `<div class="divider"></div>
-  <table><thead><tr><th>Category</th><th style="text-align:right">Revenue</th></tr></thead>
+  <table><thead><tr><th>Danh mục</th><th style="text-align:right">Revenue</th></tr></thead>
   <tbody>${categoryRows}</tbody></table>` : ''}
-  <div class="footer">Printed on ${new Date().toLocaleString('en-IN')} · Cafe POS</div>
+  <div class="footer">Printed on ${new Date().toLocaleString('vi-VN')} · Cafe POS</div>
 </body></html>`;
 
     const old = document.getElementById('__shift_frame__');
@@ -175,13 +175,13 @@ export default function ClosingSummaryModal({ summary, onClose }) {
           <div className="w-16 h-16 bg-emerald-50 border-2 border-emerald-300 rounded-full flex items-center justify-center text-emerald-600 mb-3 animate-bounce">
             <CheckCircle2 size={32} />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 font-outfit">Session Closed</h1>
+          <h1 className="text-2xl font-bold text-slate-800 font-outfit">Ca làm việc đã đóng</h1>
           <p className="text-slate-500 mt-1 text-sm font-medium">
             Session ran for <span className="text-slate-800 font-bold">{summary.duration}</span>
             <span className="mx-2 text-slate-350">·</span>
-            {new Date(summary.openedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            {new Date(summary.openedAt).toLocaleString('vi-VN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
             {' → '}
-            {new Date(summary.closedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+            {new Date(summary.closedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
           </p>
         </div>
 
@@ -191,7 +191,7 @@ export default function ClosingSummaryModal({ summary, onClose }) {
             <div className="bg-amber-50 border-2 border-amber-300 rounded-xl px-4 py-3 flex items-center gap-3">
               <AlertTriangle className="text-amber-500 shrink-0 animate-pulse" size={24} />
               <div className="font-jakarta">
-                <div className="text-amber-800 font-bold text-sm">Draft Orders Abandoned</div>
+                <div className="text-amber-800 font-bold text-sm">Đơn nháp chưa hoàn tất</div>
                 <div className="text-amber-600 text-xs mt-0.5 font-medium">
                   {summary.draftOrdersWarning} draft order{summary.draftOrdersWarning !== 1 ? 's were' : ' was'} not completed when the session closed.
                 </div>
@@ -201,11 +201,11 @@ export default function ClosingSummaryModal({ summary, onClose }) {
 
           {/* Key metrics */}
           <div className="grid grid-cols-2 gap-4">
-            <MetricCard label="Total Orders (Paid)" value={summary.totalOrders} icon={Clipboard} iconBg="bg-blue-50" iconColor="text-blue-600" />
-            <MetricCard label="Total Revenue" value={formatVND(summary.totalRevenue)} icon={Coins} iconBg="bg-emerald-50" iconColor="text-emerald-600" />
-            <MetricCard label="Avg Order Value" value={formatVND(summary.avgOrderValue)} icon={BarChart3} iconBg="bg-amber-50" iconColor="text-amber-600" />
+            <MetricCard label="Tổng đơn đã thanh toán" value={summary.totalOrders} icon={Clipboard} iconBg="bg-blue-50" iconColor="text-blue-600" />
+            <MetricCard label="Tổng doanh thu" value={formatVND(summary.totalRevenue)} icon={Coins} iconBg="bg-emerald-50" iconColor="text-emerald-600" />
+            <MetricCard label="Giá trị đơn trung bình" value={formatVND(summary.avgOrderValue)} icon={BarChart3} iconBg="bg-amber-50" iconColor="text-amber-600" />
             <MetricCard
-              label="Cancelled Orders"
+              label="Đơn đã hủy"
               value={summary.orderStatusBreakdown?.cancelled || 0}
               icon={XCircle}
               iconBg="bg-rose-50"
@@ -218,7 +218,7 @@ export default function ClosingSummaryModal({ summary, onClose }) {
           <div className="border-t-2 border-slate-100 pt-4">
             <h3 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2 font-outfit">
               <CreditCard size={16} className="text-violet-600" />
-              <span>Payment Breakdown</span>
+              <span>Chi tiết thanh toán</span>
             </h3>
             <PaymentBar breakdown={summary.paymentBreakdown} />
           </div>
@@ -232,7 +232,7 @@ export default function ClosingSummaryModal({ summary, onClose }) {
               <div className="flex items-center gap-3">
                 <Trophy className="text-amber-500 animate-pulse" size={28} />
                 <div className="font-jakarta">
-                  <div className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Top Selling Product</div>
+                  <div className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">Món bán chạy nhất</div>
                   <div className="text-slate-800 font-black text-lg mt-0.5 font-outfit">{summary.topProduct.name}</div>
                 </div>
               </div>
@@ -250,21 +250,21 @@ export default function ClosingSummaryModal({ summary, onClose }) {
               className="flex flex-col items-center gap-1.5 bg-white hover:bg-slate-50 border-2 border-slate-800 text-slate-800 py-3 px-4 rounded-xl text-sm font-bold shadow-pop-sm transition"
             >
               <Printer size={20} className="text-slate-500" />
-              <span>Download PDF</span>
+              <span>Tải PDF</span>
             </button>
             <button
               onClick={handleReturnToLogin}
               className="flex flex-col items-center gap-1.5 bg-white hover:bg-slate-50 border-2 border-slate-800 text-slate-800 py-3 px-4 rounded-xl text-sm font-bold shadow-pop-sm transition"
             >
               <LogOut size={20} className="text-slate-500" />
-              <span>Return to Login</span>
+              <span>Quay lại đăng nhập</span>
             </button>
             <button
               onClick={handleStartNew}
               className="flex flex-col items-center gap-1.5 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-3 px-4 rounded-xl text-sm font-bold shadow-pop-sm transition"
             >
               <Play size={20} />
-              <span>New Session</span>
+              <span>Ca làm việc mới</span>
             </button>
           </div>
         </div>

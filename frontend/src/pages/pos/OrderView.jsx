@@ -95,15 +95,15 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
 </style></head><body>
   <h1>☕ Cafe POS</h1>
   <div class="center">Thank you for your visit!</div>
-  <div class="row"><span>Order #</span><span>${o.orderNumber}</span></div>
+  <div class="row"><span>Mã đơn</span><span>${o.orderNumber}</span></div>
   <div class="row"><span>Table</span><span>${o.table?.tableNumber || 'Takeaway'}</span></div>
   ${customerNames ? `<div class="row"><span>Customer(s)</span><span>${customerNames}</span></div>` : ''}
-  <div class="row"><span>Date</span><span>${new Date(o.createdAt).toLocaleString('en-IN')}</span></div>
+  <div class="row"><span>Date</span><span>${new Date(o.createdAt).toLocaleString('vi-VN')}</span></div>
   <div class="divider"></div>
   <table>${lines}</table>
   <div class="divider"></div>
-  <div class="row"><span>Subtotal</span><span>${formatVND(Number(o.subtotal||0))}</span></div>
-  ${discount > 0 ? `<div class="row"><span>Discount</span><span>-${formatVND(discount)}</span></div>` : ''}
+  <div class="row"><span>Tạm tính</span><span>${formatVND(Number(o.subtotal||0))}</span></div>
+  ${discount > 0 ? `<div class="row"><span>Giảm giá</span><span>-${formatVND(discount)}</span></div>` : ''}
   ${taxHtmlLines}
   <div class="total-row"><span>TOTAL</span><span>${formatVND(Number(o.total||0))}</span></div>
   ${paymentRows ? `<table>${paymentRows}</table>` : ''}
@@ -157,7 +157,7 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
           <span>Cafe POS</span>
         </div>
         <div className="flex justify-between text-slate-500">
-          <span>Order #</span><span className="text-slate-800 font-bold">{order.orderNumber}</span>
+          <span>Mã đơn</span><span className="text-slate-800 font-bold">{order.orderNumber}</span>
         </div>
         <div className="flex justify-between text-slate-500">
           <span>Table</span><span className="text-slate-800 font-bold">{order.table?.tableNumber?.toUpperCase() || 'Takeaway'}</span>
@@ -171,7 +171,7 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
           </div>
         )}
         <div className="flex justify-between text-slate-500">
-          <span>Date</span><span className="text-slate-800 font-bold">{new Date(order.createdAt).toLocaleString('en-IN')}</span>
+          <span>Date</span><span className="text-slate-800 font-bold">{new Date(order.createdAt).toLocaleString('vi-VN')}</span>
         </div>
         <div className="border-t border-dashed border-slate-300 my-3" />
         {order.lines?.map(l => {
@@ -192,9 +192,9 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
           );
         })}
         <div className="border-t border-dashed border-slate-300 my-3" />
-        <div className="flex justify-between text-slate-500"><span>Subtotal</span><span className="font-medium text-slate-800">{formatVND(order.subtotal)}</span></div>
+        <div className="flex justify-between text-slate-500"><span>Tạm tính</span><span className="font-medium text-slate-800">{formatVND(order.subtotal)}</span></div>
         {parseFloat(order.discountAmount) > 0 && (
-          <div className="flex justify-between text-emerald-600 font-medium"><span>Discount</span><span>−{formatVND(order.discountAmount)}</span></div>
+          <div className="flex justify-between text-emerald-600 font-medium"><span>Giảm giá</span><span>−{formatVND(order.discountAmount)}</span></div>
         )}
         {(() => {
           const linesBreakdown = {};
@@ -298,16 +298,16 @@ function CouponModal({ onApply, onClose }) {
   };
 
   return (
-    <Modal title="Apply Coupon" onClose={onClose}>
+    <Modal title="Áp dụng mã giảm giá" onClose={onClose}>
       <form onSubmit={handleApply} className="space-y-4 font-jakarta">
         <input required value={code} onChange={e => setCode(e.target.value.toUpperCase())}
           placeholder="Enter coupon code (e.g. SAVE20)"
           className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2.5 font-mono uppercase focus:outline-none focus:border-slate-800 transition" />
         {err && <div className="text-rose-600 text-sm bg-rose-50 border-2 border-rose-200 rounded-xl px-3 py-2">{err}</div>}
         <div className="flex gap-4 font-outfit">
-          <button type="button" onClick={onClose} className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2.5 rounded-xl font-bold transition shadow-pop-sm">Cancel</button>
+          <button type="button" onClick={onClose} className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2.5 rounded-xl font-bold transition shadow-pop-sm">Hủy</button>
           <button type="submit" disabled={loading} className="flex-1 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-2.5 rounded-xl font-bold disabled:opacity-50 transition shadow-pop-sm">
-            {loading ? 'Checking…' : 'Apply Coupon'}
+            {loading ? 'Checking…' : 'Áp dụng mã giảm giá'}
           </button>
         </div>
       </form>
@@ -347,7 +347,7 @@ function CustomerModal({ onAssign, onClose }) {
     try {
       const c = await api.post('/customers', newForm);
       onAssign(c);
-    } catch { toast.error('Failed to create customer'); }
+    } catch { toast.error('Không thể tạo khách hàng'); }
   };
 
   return (
@@ -365,7 +365,7 @@ function CustomerModal({ onAssign, onClose }) {
       {tab === 'search' && (
         <div className="space-y-3 font-jakarta">
           <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Search by name, email or phone…"
+            placeholder="Tìm theo tên, email hoặc số điện thoại…"
             className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-slate-800 transition" />
           <div className="space-y-1 max-h-48 overflow-y-auto">
             {customers.map(c => (
@@ -393,7 +393,7 @@ function CustomerModal({ onAssign, onClose }) {
             placeholder="Phone"
             className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-slate-800 transition" />
           <div className="flex gap-4 pt-2 font-outfit">
-            <button type="button" onClick={onClose} className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2 rounded-xl font-bold transition shadow-pop-sm">Cancel</button>
+            <button type="button" onClick={onClose} className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2 rounded-xl font-bold transition shadow-pop-sm">Hủy</button>
             <button type="submit" className="flex-1 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-2 rounded-xl font-bold transition shadow-pop-sm">Create & Assign</button>
           </div>
         </form>
@@ -876,7 +876,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
   /* ────── send to kitchen ────── */
   const handleSendKitchen = async () => {
-    if (!cartItems.length) return toast.error('Cart is empty');
+    if (!cartItems.length) return toast.error('Chưa có món trong đơn');
     clearTimeout(saveTimerRef.current);
     setKitchenLoading(true);
     try {
@@ -908,18 +908,18 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       currentOrderRef.current = updatedOrder;
       setCurrentOrder(updatedOrder);
       onOrderUpdateRef.current?.(updatedOrder);
-      toast.success('Order sent to kitchen!', {
+      toast.success('Đã gửi đơn đến bếp!', {
         icon: <ChefHat size={18} className="text-blue-400" />
       });
-    } catch (err) { toast.error(err?.error || err?.message || 'Failed to send to kitchen'); }
+    } catch (err) { toast.error(err?.error || err?.message || 'Không thể gửi đơn đến bếp'); }
     finally { setKitchenLoading(false); }
   };
 
   /* ────── payment ────── */
   const handlePay = async () => {
-    if (!cartItems.length) return toast.error('Cart is empty');
-    if (!isSplit && !payMethod) return toast.error('Select a payment method');
-    if (!isSplit && invalidCash) return toast.error('Enter a whole amount in VND');
+    if (!cartItems.length) return toast.error('Chưa có món trong đơn');
+    if (!isSplit && !payMethod) return toast.error('Vui lòng chọn phương thức thanh toán');
+    if (!isSplit && invalidCash) return toast.error('Vui lòng nhập số tiền nguyên (VND)');
     clearTimeout(saveTimerRef.current);
     setPayLoading(true);
     try {
@@ -963,7 +963,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         style: { background: '#064e3b', color: '#a7f3d0', border: '1px solid #059669' },
         icon: <Coins size={18} className="text-yellow-400" />,
       });
-    } catch (err) { toast.error(err?.error || 'Payment failed'); }
+    } catch (err) { toast.error(err?.error || 'Thanh toán thất bại'); }
     finally { setPayLoading(false); }
   };
 
@@ -1033,7 +1033,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             <input
               value={localSearch}
               onChange={e => setLocalSearch(e.target.value)}
-              placeholder="Search products…"
+              placeholder="Tìm món…"
               className="w-full text-sm rounded-xl pl-9 pr-9 py-2.5 focus:outline-none transition"
               style={{ background: '#F8FAFC', border: `2px solid ${BORDER}`, color: FG }}
               onFocus={e => { e.target.style.borderColor = ACCENT; e.target.style.boxShadow = `4px 4px 0px 0px ${ACCENT}`; }}
@@ -1144,7 +1144,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 <Search size={28} style={{ color: MUTED }} />
               </div>
               <div className="text-sm font-semibold" style={{ color: MUTED }}>
-                {localSearch ? `No products matching "${localSearch}"` : 'No products in this category'}
+                {localSearch ? `No products matching "${localSearch}"` : 'Không có món trong danh mục này'}
               </div>
             </div>
           )}
@@ -1211,7 +1211,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                       </span>
                     )}
                   </span>
-                ) : <span>New Order</span>}
+                ) : <span>Đơn hàng mới</span>}
               </div>
               <div className="flex items-center gap-2 mt-0.5 flex-wrap" style={{ color: MUTED, fontSize: 12 }}>
                 {table ? (
@@ -1280,8 +1280,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   <ShoppingCart size={28} style={{ color: BORDER }} />
                 </div>
                 <div>
-                  <div className="font-bold text-sm" style={{ color: MUTED, fontFamily: FONT_H }}>Cart is empty</div>
-                  <div className="text-xs mt-0.5" style={{ color: '#CBD5E1' }}>Tap a product to add it</div>
+                  <div className="font-bold text-sm" style={{ color: MUTED, fontFamily: FONT_H }}>Chưa có món trong đơn</div>
+                  <div className="text-xs mt-0.5" style={{ color: '#CBD5E1' }}>Chạm vào món để thêm vào đơn</div>
                 </div>
               </div>
             ) : (
@@ -1360,11 +1360,11 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           <div className="px-3 pb-2 shrink-0">
             <div className="rounded-xl p-3 space-y-1.5 border-2" style={{ background: WHITE, borderColor: BORDER, boxShadow: '4px 4px 0px 0px #E2E8F0' }}>
               <div className="flex justify-between text-sm" style={{ color: MUTED }}>
-                <span>Subtotal</span><span style={{ color: FG, fontWeight: 600 }}>{formatVND(subtotal)}</span>
+                <span>Tạm tính</span><span style={{ color: FG, fontWeight: 600 }}>{formatVND(subtotal)}</span>
               </div>
               {totalDiscount > 0 && (
                 <div className="flex justify-between text-sm">
-                  <span style={{ color: MUTED }}>Discount</span>
+                  <span style={{ color: MUTED }}>Giảm giá</span>
                   <span style={{ color: '#059669', fontWeight: 700 }}>-{formatVND(totalDiscount)}</span>
                 </div>
               )}
@@ -1462,7 +1462,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3 pt-3">
               {!isSplit ? (
                 <>
-                  <div className="text-xs font-black uppercase tracking-wider mb-2" style={{ color: MUTED, fontFamily: FONT_H }}>Payment Method</div>
+                  <div className="text-xs font-black uppercase tracking-wider mb-2" style={{ color: MUTED, fontFamily: FONT_H }}>Phương thức thanh toán</div>
                   {paymentMethods.map(m => (
                     <button key={m.id} onClick={() => setPayMethod(m.name)}
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 border-2"

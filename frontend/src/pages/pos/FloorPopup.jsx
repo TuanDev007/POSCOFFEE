@@ -28,7 +28,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
           setSelectedFloorId(floorsRes[0].id);
         }
       } catch (e) {
-        toast.error('Failed to load floor data');
+        toast.error('Không thể tải dữ liệu tầng');
       } finally {
         setLoading(false);
       }
@@ -55,7 +55,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
 
   const renderVisualFloorPlan = () => {
     if (loading) {
-      return <div className="flex items-center justify-center h-64 text-slate-500 font-jakarta">Loading table layout…</div>;
+      return <div className="flex items-center justify-center h-64 text-slate-500 font-jakarta">Đang tải sơ đồ bàn…</div>;
     }
 
     if (floors.length === 0) {
@@ -64,8 +64,8 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
           <div className="flex justify-center mb-3">
             <Armchair size={48} className="text-slate-300" />
           </div>
-          <p className="font-bold text-slate-700">No floors configured yet.</p>
-          <p className="text-xs mt-1">Go to Backend → Floor & Tables to design layouts.</p>
+          <p className="font-bold text-slate-700">Chưa thiết lập tầng nào.</p>
+          <p className="text-xs mt-1">Vào Quản trị → Tầng và bàn để thiết kế sơ đồ.</p>
         </div>
       );
     }
@@ -145,7 +145,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
                       : 'text-violet-750 bg-violet-100/60 border-violet-200'
                   }`}>
                     {formatVND(order.total)} •{' '}
-                    {order.status === 'READY' ? 'Ready' : order.status === 'SENT_TO_KITCHEN' ? 'Kitchen' : 'Draft'}
+                    {order.status === 'READY' ? 'Ready' : order.status === 'SENT_TO_KITCHEN' ? 'Kitchen' : 'Bản nháp'}
                   </div>
                 )}
               </button>
@@ -168,7 +168,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b-2 border-slate-100 shrink-0 bg-white">
           <div>
-            <h2 className="text-xl font-bold text-slate-800 font-outfit">Select Table / Floor View</h2>
+            <h2 className="text-xl font-bold text-slate-800 font-outfit">Chọn bàn / sơ đồ tầng</h2>
             <p className="text-xs text-slate-500 mt-0.5 font-jakarta">
               {occupied} occupied · {totalTables - occupied} available · {totalTables} total
             </p>
@@ -184,14 +184,14 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
         <div className="px-6 py-4 border-t-2 border-slate-100 shrink-0 bg-white rounded-b-2xl">
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <p className="text-xs text-slate-500 font-jakarta">For walk-in or takeaway orders without a table</p>
+              <p className="text-xs text-slate-500 font-jakarta">Dành cho khách mua trực tiếp hoặc mang đi, không cần bàn</p>
             </div>
             <button
               onClick={onNoTable}
               className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition shadow-pop-sm"
             >
               <ShoppingBag size={14} className="text-white" />
-              <span className="font-outfit">No Table (Takeaway)</span>
+              <span className="font-outfit">Không chọn bàn (mang đi)</span>
             </button>
           </div>
         </div>
@@ -208,7 +208,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b-2 border-slate-100 shrink-0">
           <div>
-            <h2 className="text-xl font-bold text-slate-800 font-outfit">Select Table</h2>
+            <h2 className="text-xl font-bold text-slate-800 font-outfit">Chọn bàn</h2>
             <p className="text-xs text-slate-500 mt-0.5 font-jakarta">
               {occupied} occupied · {totalTables - occupied} available · {totalTables} total
             </p>
@@ -228,7 +228,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
         <div className="px-6 py-4 border-t-2 border-slate-100 shrink-0 bg-white rounded-b-2xl">
           <div className="flex items-center gap-3">
             <div className="flex-1">
-              <p className="text-xs text-slate-500 font-jakarta">For walk-in or takeaway orders without a table</p>
+              <p className="text-xs text-slate-500 font-jakarta">Dành cho khách mua trực tiếp hoặc mang đi, không cần bàn</p>
             </div>
             <button
               onClick={onNoTable}
@@ -236,7 +236,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
               style={{ boxShadow: 'var(--pop-shadow-sm)' }}
             >
               <ShoppingBag size={14} className="text-white" />
-              <span className="font-outfit">No Table (Takeaway)</span>
+              <span className="font-outfit">Không chọn bàn (mang đi)</span>
             </button>
           </div>
         </div>

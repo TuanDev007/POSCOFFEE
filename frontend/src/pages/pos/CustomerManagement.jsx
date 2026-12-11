@@ -34,7 +34,7 @@ export default function CustomerManagement() {
       try {
         const data = await api.get(`/customers${search ? `?search=${search}` : ''}`);
         setCustomers(data || []);
-      } catch { toast.error('Failed to load customers'); }
+      } catch { toast.error('Không thể tải danh sách khách hàng'); }
       finally { setLoading(false); }
     }, 300);
     return () => clearTimeout(t);
@@ -42,7 +42,7 @@ export default function CustomerManagement() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return toast.error('Name is required');
+    if (!form.name.trim()) return toast.error('Vui lòng nhập tên');
     setSaving(true);
     try {
       const c = await api.post('/customers', form);
@@ -51,7 +51,7 @@ export default function CustomerManagement() {
       setShowForm(false);
       toast.success(`${c.name} added!`);
     } catch (err) {
-      toast.error(err?.error || 'Failed to create customer');
+      toast.error(err?.error || 'Không thể tạo khách hàng');
     } finally { setSaving(false); }
   };
 
@@ -81,7 +81,7 @@ export default function CustomerManagement() {
             : { background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}` }}
         >
           {showForm ? <X size={15} strokeWidth={2.5} /> : <Plus size={15} strokeWidth={2.5} />}
-          {showForm ? 'Close' : 'Add Customer'}
+          {showForm ? 'Close' : 'Thêm khách hàng'}
         </button>
       </div>
 
@@ -129,7 +129,7 @@ export default function CustomerManagement() {
           <Search size={14} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: MUTED }} />
           <input
             value={search} onChange={e => setSearch(e.target.value)}
-            placeholder="Search by name, email or phone…"
+            placeholder="Tìm theo tên, email hoặc số điện thoại…"
             className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl focus:outline-none transition"
             style={{ background: '#F8FAFC', border: `2px solid ${BORDER}`, color: FG, fontFamily: FONT_B }}
             onFocus={e => { e.target.style.borderColor = ACCENT; e.target.style.boxShadow = `4px 4px 0px 0px ${ACCENT}`; }}
@@ -156,7 +156,7 @@ export default function CustomerManagement() {
               <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>
                 {search ? `No customers matching "${search}"` : 'No customers yet'}
               </div>
-              {!search && <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Add your first customer using the button above.</div>}
+              {!search && <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Thêm khách hàng đầu tiên bằng nút phía trên.</div>}
             </div>
           </div>
         ) : (
@@ -208,7 +208,7 @@ export default function CustomerManagement() {
                             <span className="font-semibold" style={{ color: FG }}>
                               {o.orderNumber}
                               <span className="ml-2 font-normal" style={{ color: MUTED }}>
-                                {new Date(o.createdAt).toLocaleDateString('en-IN')}
+                                {new Date(o.createdAt).toLocaleDateString('vi-VN')}
                               </span>
                             </span>
                             <span className="font-black" style={{ color: ACCENT }}>{formatVND(o.total)}</span>

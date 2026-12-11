@@ -97,7 +97,7 @@ export default function Coupons() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <Ticket size={24} className="text-[#F472B6]" />
-          <h1 className="text-2xl font-black text-slate-800 font-outfit">Coupons & Promotions</h1>
+          <h1 className="text-2xl font-black text-slate-800 font-outfit">Mã giảm giá và khuyến mãi</h1>
         </div>
         <button
           onClick={() => setModal(tab === 'coupons' ? 'addCoupon' : 'addPromo')}
@@ -130,7 +130,7 @@ export default function Coupons() {
             <table className="w-full min-w-[600px] border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                  {['Code', 'Type', 'Value', 'Used', 'Active', 'Actions'].map(h => (
+                  {['Code', 'Type', 'Value', 'Used', 'Đang hoạt động', 'Thao tác'].map(h => (
                     <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                   ))}
                 </tr>
@@ -164,7 +164,7 @@ export default function Coupons() {
                 ))}
               </tbody>
             </table>
-            {coupons.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">No coupons yet.</div>}
+            {coupons.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Chưa có mã giảm giá nào.</div>}
           </div>
         </div>
       )}
@@ -175,7 +175,7 @@ export default function Coupons() {
             <table className="w-full min-w-[650px] border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                  {['Name', 'Applies To', 'Condition', 'Discount', 'Active', 'Actions'].map(h => (
+                  {['Name', 'Áp dụng cho', 'Condition', 'Giảm giá', 'Đang hoạt động', 'Thao tác'].map(h => (
                     <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                   ))}
                 </tr>
@@ -215,7 +215,7 @@ export default function Coupons() {
                 ))}
               </tbody>
             </table>
-            {promos.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">No promotions yet.</div>}
+            {promos.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Chưa có khuyến mãi nào.</div>}
           </div>
         </div>
       )}
@@ -224,17 +224,17 @@ export default function Coupons() {
         <Modal title="Add Coupon Code" onClose={() => setModal(null)}>
           <form onSubmit={addCoupon} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Coupon Code *</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Mã giảm giá *</label>
               <input required value={couponForm.code} onChange={e => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-mono uppercase font-semibold"
-                placeholder="e.g. SAVE20" />
+                placeholder="Ví dụ: GIAM20" />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Discount Type</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Loại giảm giá</label>
               <select value={couponForm.discountType} onChange={e => setCouponForm({ ...couponForm, discountType: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
-                <option value="PERCENTAGE">Percentage (%)</option>
-                <option value="FIXED">Fixed Amount (VND)</option>
+                <option value="PERCENTAGE">Theo phần trăm (%)</option>
+                <option value="FIXED">Số tiền cố định (VND)</option>
               </select>
             </div>
             <div>
@@ -246,8 +246,8 @@ export default function Coupons() {
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
             </div>
             <div className="flex gap-3 pt-2">
-              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Cancel</button>
-              <button type="submit" className="flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Add Coupon</button>
+              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
+              <button type="submit" className="flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Thêm mã giảm giá</button>
             </div>
           </form>
         </Modal>
@@ -257,17 +257,17 @@ export default function Coupons() {
         <Modal title="Add Promotion" onClose={() => setModal(null)}>
           <form onSubmit={addPromo} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Promotion Name *</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Tên khuyến mãi *</label>
               <input required value={promoForm.name} onChange={e => setPromoForm({ ...promoForm, name: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold"
-                placeholder="e.g. Buy 2 get discount" />
+                placeholder="Ví dụ: Mua 2 giảm giá" />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Applies To</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Áp dụng cho</label>
               <select value={promoForm.applyTo} onChange={e => setPromoForm({ ...promoForm, applyTo: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
-                <option value="ORDER">Entire Order</option>
-                <option value="PRODUCT">Specific Product</option>
+                <option value="ORDER">Toàn bộ đơn hàng</option>
+                <option value="PRODUCT">Món cụ thể</option>
               </select>
             </div>
             {promoForm.applyTo === 'PRODUCT' ? (
@@ -276,29 +276,29 @@ export default function Coupons() {
                   <label className="block text-sm font-bold text-slate-700 mb-1">Product</label>
                   <select value={promoForm.productId} onChange={e => setPromoForm({ ...promoForm, productId: e.target.value })}
                     className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
-                    <option value="">Select product</option>
+                    <option value="">Chọn món</option>
                     {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1">Min Quantity</label>
+                  <label className="block text-sm font-bold text-slate-700 mb-1">Số lượng tối thiểu</label>
                   <input type="number" min="1" value={promoForm.minQuantity} onChange={e => setPromoForm({ ...promoForm, minQuantity: e.target.value })}
                     className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
                 </div>
               </>
             ) : (
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Min Order Amount (VND)</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">Giá trị đơn tối thiểu (VND)</label>
                 <input type="number" step="1" min="0" placeholder="100000" value={promoForm.minOrderAmount} onChange={e => setPromoForm({ ...promoForm, minOrderAmount: e.target.value })}
                   className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
               </div>
             )}
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Discount Type</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Loại giảm giá</label>
               <select value={promoForm.discountType} onChange={e => setPromoForm({ ...promoForm, discountType: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
-                <option value="PERCENTAGE">Percentage (%)</option>
-                <option value="FIXED">Fixed Amount (VND)</option>
+                <option value="PERCENTAGE">Theo phần trăm (%)</option>
+                <option value="FIXED">Số tiền cố định (VND)</option>
               </select>
             </div>
             <div>
@@ -307,7 +307,7 @@ export default function Coupons() {
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
             </div>
             <div className="flex gap-3 pt-2">
-              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Cancel</button>
+              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
               <button type="submit" className="flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Add Promotion</button>
             </div>
           </form>

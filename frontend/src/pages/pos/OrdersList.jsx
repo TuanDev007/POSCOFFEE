@@ -25,11 +25,11 @@ const FONT_H = "'Outfit', system-ui, sans-serif";
 const FONT_B = "'Plus Jakarta Sans', system-ui, sans-serif";
 
 const STATUS_CONFIG = {
-  PAID:             { color: '#059669', bg: `${EMERALD}20`, border: `${EMERALD}60`, label: 'Paid',      accent: EMERALD },
+  PAID:             { color: '#059669', bg: `${EMERALD}20`, border: `${EMERALD}60`, label: 'Đã thanh toán',      accent: EMERALD },
   READY:            { color: '#7C3AED', bg: '#EDE9FE',      border: '#C4B5FD',      label: 'Ready ✓',  accent: '#8B5CF6' },
   SENT_TO_KITCHEN:  { color: '#2563EB', bg: '#EFF6FF',      border: '#BFDBFE',      label: 'Kitchen',   accent: '#60A5FA' },
-  DRAFT:            { color: MUTED,     bg: '#F8FAFC',      border: BORDER,         label: 'Draft',     accent: MUTED },
-  CANCELLED:        { color: '#DC2626', bg: '#FEF2F2',      border: '#FECACA',      label: 'Cancelled', accent: '#F87171' },
+  DRAFT:            { color: MUTED,     bg: '#F8FAFC',      border: BORDER,         label: 'Bản nháp',     accent: MUTED },
+  CANCELLED:        { color: '#DC2626', bg: '#FEF2F2',      border: '#FECACA',      label: 'Đã hủy', accent: '#F87171' },
 };
 
 export default function OrdersList({ session }) {
@@ -47,7 +47,7 @@ export default function OrdersList({ session }) {
       const data = await api.get(`/orders?sessionId=${session.id}`);
       setOrders(data || []);
     } catch {
-      toast.error('Failed to load orders');
+      toast.error('Không thể tải danh sách đơn hàng');
     } finally {
       setLoading(false);
     }
@@ -60,10 +60,10 @@ export default function OrdersList({ session }) {
     setCancelLoading(true);
     try {
       await api.put(`/orders/${cancelTarget}/cancel`);
-      toast.success('Order cancelled');
+      toast.success('Đã hủy đơn hàng');
       fetchOrders();
     } catch {
-      toast.error('Failed to cancel order');
+      toast.error('Không thể hủy đơn hàng');
     } finally {
       setCancelLoading(false);
       setCancelTarget(null);
@@ -114,10 +114,10 @@ export default function OrdersList({ session }) {
       <div className="px-5 py-4 shrink-0 flex items-center justify-between"
            style={{ borderBottom: `2px solid ${BORDER}`, background: WHITE }}>
         <div>
-          <h2 className="font-black text-xl" style={{ color: FG, fontFamily: FONT_H }}>Orders</h2>
+          <h2 className="font-black text-xl" style={{ color: FG, fontFamily: FONT_H }}>Đơn hàng</h2>
           <p className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>
             {session
-              ? `Session started ${new Date(session.openedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
+              ? `Session started ${new Date(session.openedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
               : 'No active session'}
           </p>
         </div>
@@ -140,9 +140,9 @@ export default function OrdersList({ session }) {
           {[
             { label: 'Ready',    status: 'READY',           icon: BellRing },
             { label: 'Kitchen',  status: 'SENT_TO_KITCHEN', icon: ChefHat },
-            { label: 'Draft',    status: 'DRAFT',           icon: ShoppingCart },
-            { label: 'Paid',     status: 'PAID',            icon: CheckCircle2 },
-            { label: 'Cancelled',status: 'CANCELLED',       icon: XCircle },
+            { label: 'Bản nháp',    status: 'DRAFT',           icon: ShoppingCart },
+            { label: 'Đã thanh toán',     status: 'PAID',            icon: CheckCircle2 },
+            { label: 'Đã hủy',status: 'CANCELLED',       icon: XCircle },
           ].map(({ label, status, icon: Icon }) => {
             const count = orders.filter(o => o.status === status).length;
             const cfg = STATUS_CONFIG[status];
@@ -175,8 +175,8 @@ export default function OrdersList({ session }) {
               <ClipboardList size={36} style={{ color: BORDER }} />
             </div>
             <div>
-              <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>No orders this session yet</div>
-              <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Go to POS Order and start taking orders!</div>
+              <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>Ca này chưa có đơn hàng nào</div>
+              <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Vào màn hình bán hàng để bắt đầu nhận đơn!</div>
             </div>
           </div>
         ) : (
@@ -234,7 +234,7 @@ export default function OrdersList({ session }) {
 
                     {/* Time */}
                     <div className="text-xs shrink-0 font-semibold hidden sm:block" style={{ color: MUTED }}>
-                      {new Date(order.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(order.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                     </div>
 
                     {/* Expand arrow */}
@@ -276,11 +276,11 @@ export default function OrdersList({ session }) {
                       {/* Totals */}
                       <div className="space-y-1 text-xs pt-2" style={{ borderTop: `2px solid ${BORDER}` }}>
                         <div className="flex justify-between font-semibold" style={{ color: MUTED }}>
-                          <span>Subtotal</span><span style={{ color: FG }}>{formatVND(order.subtotal)}</span>
+                          <span>Tạm tính</span><span style={{ color: FG }}>{formatVND(order.subtotal)}</span>
                         </div>
                         {parseFloat(order.discountAmount) > 0 && (
                           <div className="flex justify-between font-bold" style={{ color: '#059669' }}>
-                            <span>Discount</span><span>−{formatVND(order.discountAmount)}</span>
+                            <span>Giảm giá</span><span>−{formatVND(order.discountAmount)}</span>
                           </div>
                         )}
                         {(() => {

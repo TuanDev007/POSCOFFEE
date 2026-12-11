@@ -46,7 +46,7 @@ export default function CartQuantity({ name, quantity, price, onChange }) {
         </span>
         <button type="button" className="cart-add-one" aria-label={`Add one ${name}`} onClick={() => onChange(1)}><Plus size={17} /></button>
       </div>
-      <div className="cart-line-amount" aria-hidden="true"><small>Line total</small><strong>{formatVND(shown)}</strong></div>
+      <div className="cart-line-amount" aria-hidden="true"><small>Thành tiền</small><strong>{formatVND(shown)}</strong></div>
       <span className="sr-only" role="status">{name}, quantity {quantity}, line total {formatVND(amount)}</span>
     </div>
   );

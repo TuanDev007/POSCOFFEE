@@ -18,8 +18,8 @@ export default function Signup() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (form.password.length < 8) return toast.error('Password must be at least 8 characters');
-    if (!form.businessName.trim()) return toast.error('Cafe / Hotel name is required');
+    if (form.password.length < 8) return toast.error('Mật khẩu phải có ít nhất 8 ký tự');
+    if (!form.businessName.trim()) return toast.error('Vui lòng nhập tên quán cà phê hoặc khách sạn');
     setLoading(true);
     try {
       const res = await api.post('/auth/signup', form);
@@ -29,7 +29,7 @@ export default function Signup() {
       if (res.user.role === 'ADMIN') navigate('/backend', { replace: true });
       else navigate('/pos', { replace: true });
     } catch (err) {
-      toast.error(err.error || 'Signup failed');
+      toast.error(err.error || 'Đăng ký thất bại');
     } finally { setLoading(false); }
   };
 
@@ -70,7 +70,7 @@ export default function Signup() {
             <h1 className="text-3xl font-bold" style={{ fontFamily: "'Outfit', system-ui, sans-serif", color: 'var(--brand-fg)' }}>
               Cafe POS
             </h1>
-            <p className="mt-1 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>Create your admin account</p>
+            <p className="mt-1 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>Tạo tài khoản quản trị</p>
           </div>
 
           {/* Form */}
@@ -123,7 +123,7 @@ export default function Signup() {
                 <Lock size={16} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--brand-muted-fg)' }} />
                 <input type="password" required value={form.password}
                   onChange={e => setForm({ ...form, password: e.target.value })}
-                  className="input-brand pl-10" placeholder="Min 8 characters" />
+                  className="input-brand pl-10" placeholder="Tối thiểu 8 ký tự" />
               </div>
             </div>
 
@@ -144,10 +144,10 @@ export default function Signup() {
                     className="btn-candy w-full text-base disabled:opacity-60"
                     style={loading ? { cursor: 'not-allowed' } : {}}>
               {loading ? (
-                <span>Creating account…</span>
+                <span>Đang tạo tài khoản…</span>
               ) : (
                 <>
-                  <span>Create Account</span>
+                  <span>Tạo tài khoản</span>
                   <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center">
                     <ArrowRight size={14} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
                   </span>
@@ -158,7 +158,7 @@ export default function Signup() {
 
           <p className="text-center mt-5 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>
             Already have an account?{' '}
-            <Link to="/login" className="font-bold" style={{ color: 'var(--brand-accent)' }}>Sign in</Link>
+            <Link to="/login" className="font-bold" style={{ color: 'var(--brand-accent)' }}>Đăng nhập</Link>
           </p>
         </div>
       </div>

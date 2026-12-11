@@ -106,7 +106,7 @@ export default function PosTerminal() {
         let s = await api.get('/session/current');
         if (!s) s = await api.post('/session/open');
         setSession(s);
-      } catch { toast.error('Could not open session'); }
+      } catch { toast.error('Không thể mở ca làm việc'); }
       finally { setSessionLoading(false); }
     };
     init();
@@ -205,7 +205,7 @@ export default function PosTerminal() {
           <Coffee size={28} strokeWidth={2.5} color="#fff" />
         </div>
         <LoadingSpinner size="lg" />
-        <p className="text-sm font-semibold" style={{ color: MUTED_FG, fontFamily: FONT_BODY }}>Opening POS session…</p>
+        <p className="text-sm font-semibold" style={{ color: MUTED_FG, fontFamily: FONT_BODY }}>Đang mở ca bán hàng…</p>
       </div>
     );
   }
@@ -228,7 +228,7 @@ export default function PosTerminal() {
           </div>
           <div>
             <div className="font-bold leading-none" style={{ fontFamily: FONT_HEADING, color: FG, fontSize: 16 }}>Cafe POS</div>
-            <div className="text-[9px] font-semibold uppercase tracking-wider" style={{ color: MUTED_FG }}>Terminal</div>
+            <div className="text-[9px] font-semibold uppercase tracking-wider" style={{ color: MUTED_FG }}>Quầy bán hàng</div>
           </div>
         </button>
 
@@ -267,7 +267,7 @@ export default function PosTerminal() {
               : { background: '#F8FAFC', border: `2px solid ${BORDER}`, color: MUTED_FG }}
           >
             <LayoutGrid size={14} strokeWidth={2.5} />
-            <span>{selectedTable ? `Table ${selectedTable.tableNumber?.toUpperCase() || ''}` : 'No Table'}</span>
+            <span>{selectedTable ? `Table ${selectedTable.tableNumber?.toUpperCase() || ''}` : 'Không chọn bàn'}</span>
           </button>
 
           {/* Session timer */}
@@ -305,13 +305,13 @@ export default function PosTerminal() {
                   <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl py-2 overflow-hidden"
                        style={{ background: '#fff', border: `2px solid ${BORDER}`, boxShadow: '6px 6px 0px 0px #E2E8F0' }}>
                     <div className="px-4 py-2 border-b" style={{ borderColor: BORDER }}>
-                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: MUTED_FG }}>Navigation</p>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: MUTED_FG }}>Điều hướng</p>
                     </div>
                     {[
                       { path: '/backend',           label: 'Dashboard',      Icon: LayoutDashboard, color: ACCENT },
-                      { path: '/backend/products',   label: 'Products',       Icon: UtensilsCrossed, color: PINK },
-                      { path: '/backend/categories', label: 'Categories',     Icon: Tag,             color: AMBER },
-                      { path: '/backend/tables',     label: 'Floor & Tables', Icon: LayoutGrid,      color: ACCENT },
+                      { path: '/backend/products',   label: 'Món',       Icon: UtensilsCrossed, color: PINK },
+                      { path: '/backend/categories', label: 'Danh mục',     Icon: Tag,             color: AMBER },
+                      { path: '/backend/tables',     label: 'Tầng và bàn', Icon: LayoutGrid,      color: ACCENT },
                       { path: '/backend/coupons',    label: 'Coupons',        Icon: Ticket,          color: PINK },
                       { path: '/backend/reports',    label: 'Reports',        Icon: BarChart3,       color: EMERALD },
                     ].map(({ path, label, Icon: NavIcon, color }) => (
@@ -464,14 +464,14 @@ export default function PosTerminal() {
                     Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, {user?.name?.split(' ')[0] || 'Barista'}
                   </h2>
                   <p className="text-xs text-slate-500 font-semibold mt-0.5 font-jakarta">
-                    {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                    {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
                   </p>
                 </div>
               </div>
               {session && (
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-[#1E293B] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-black text-emerald-600 font-outfit">SESSION OPEN</span>
+                  <span className="text-xs font-black text-emerald-600 font-outfit">CA ĐANG MỞ</span>
                   {sessionTimer && <span className="text-xs text-slate-500 font-semibold font-jakarta">· {sessionTimer}</span>}
                 </div>
               )}
@@ -532,7 +532,7 @@ export default function PosTerminal() {
               <div className="lg:col-span-2 flex flex-col gap-4">
 
                 {/* Label */}
-                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>New Order</p>
+                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Đơn hàng mới</p>
 
                 {/* 2 hero cards side by side */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1" style={{ minHeight: 0 }}>
@@ -558,11 +558,11 @@ export default function PosTerminal() {
                         <div className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[#1E293B] mb-4 bg-white" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                           <LayoutGrid size={18} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
                         </div>
-                        <h3 className="text-lg font-black text-white font-outfit">Dine-In Orders</h3>
-                        <p className="text-xs mt-1 leading-relaxed text-violet-100 font-jakarta">Select a table from the floor map and take orders for seated guests.</p>
+                        <h3 className="text-lg font-black text-white font-outfit">Đơn tại bàn</h3>
+                        <p className="text-xs mt-1 leading-relaxed text-violet-100 font-jakarta">Chọn bàn trên sơ đồ và ghi món cho khách dùng tại chỗ.</p>
                       </div>
                       <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[#1E293B] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
-                        <span>Open Floor Map</span>
+                        <span>Mở sơ đồ bàn</span>
                         <ChevronRight size={13} strokeWidth={3} />
                       </div>
                     </div>
@@ -587,11 +587,11 @@ export default function PosTerminal() {
                         <div className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[#1E293B] mb-4 bg-white" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                           <ShoppingBag size={18} strokeWidth={2.5} style={{ color: 'var(--brand-quaternary)' }} />
                         </div>
-                        <h3 className="text-lg font-black text-slate-800 font-outfit">Takeaway / Walk-In</h3>
-                        <p className="text-xs mt-1 leading-relaxed text-[#064E3B] font-jakarta">Bill walk-in or phone orders instantly — no table needed.</p>
+                        <h3 className="text-lg font-black text-slate-800 font-outfit">Mang đi / khách mua trực tiếp</h3>
+                        <p className="text-xs mt-1 leading-relaxed text-[#064E3B] font-jakarta">Tạo đơn tại quầy hoặc qua điện thoại — không cần chọn bàn.</p>
                       </div>
                       <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[#1E293B] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
-                        <span>Start Billing</span>
+                        <span>Bắt đầu lên đơn</span>
                         <ChevronRight size={13} strokeWidth={3} />
                       </div>
                     </div>
@@ -599,7 +599,7 @@ export default function PosTerminal() {
                 </div>
 
                 {/* Label */}
-                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Management</p>
+                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Quản lý</p>
 
                 {/* 3 utility cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -628,7 +628,7 @@ export default function PosTerminal() {
 
               {/* RIGHT: Session Info Panel (1/3 width) */}
               <div className="flex flex-col gap-4">
-                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Session Info</p>
+                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Thông tin ca</p>
 
                 {/* Session card */}
                 <div className="bg-white rounded-2xl overflow-hidden flex-1 border-2 border-[#1E293B] flex flex-col" style={{ boxShadow: 'var(--pop-shadow)' }}>
@@ -639,7 +639,7 @@ export default function PosTerminal() {
                         <Activity size={14} strokeWidth={2.5} color="#fff" />
                       </div>
                       <div>
-                        <p className="text-sm font-extrabold text-slate-800 font-outfit">Current Session</p>
+                        <p className="text-sm font-extrabold text-slate-800 font-outfit">Ca làm việc hiện tại</p>
                         <p className="text-[10px] font-semibold font-jakarta" style={{ color: '#64748B' }}>POS Terminal · {user?.role}</p>
                       </div>
                     </div>
@@ -649,7 +649,7 @@ export default function PosTerminal() {
                   <div className="px-5 py-4 space-y-3 flex-1 overflow-y-auto">
                     {[
                       { label: 'Operator', value: user?.name || '—' },
-                      { label: 'Opened At', value: session?.openedAt ? new Date(session.openedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—' },
+                      { label: 'Opened At', value: session?.openedAt ? new Date(session.openedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—' },
                       { label: 'Duration', value: sessionTimer || '—' },
                       { label: 'Orders Today', value: dashStats?.totalOrders ?? dashStats?.ordersCount ?? '—' },
                       { label: 'Revenue Today', value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? formatVND(dashStats.revenue ?? dashStats.totalRevenue) : '—' },
@@ -665,7 +665,7 @@ export default function PosTerminal() {
                   <div className="px-5 pb-4">
                     <div className="w-full rounded-xl py-2 flex items-center justify-center gap-2 border-2 border-[#1E293B] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-xs font-black text-emerald-600 font-outfit">SESSION ACTIVE</span>
+                      <span className="text-xs font-black text-emerald-600 font-outfit">CA ĐANG HOẠT ĐỘNG</span>
                     </div>
                   </div>
 

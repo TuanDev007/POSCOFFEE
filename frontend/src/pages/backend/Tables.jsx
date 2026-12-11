@@ -72,10 +72,10 @@ export default function Tables() {
       await api.post('/floors', { name: floorName });
       setFloorName('');
       setShowAddFloorModal(false);
-      toast.success('Floor added');
+      toast.success('Đã thêm tầng');
       load();
     } catch {
-      toast.error('Failed to add floor');
+      toast.error('Không thể thêm tầng');
     }
   };
 
@@ -83,12 +83,12 @@ export default function Tables() {
     if (!window.confirm('Delete this floor? All tables on it will be hidden.')) return;
     try {
       await api.delete(`/floors/${id}`);
-      toast.success('Floor deleted');
+      toast.success('Đã xóa tầng');
       setSelectedFloor(null);
       setSelectedTableId(null);
       load();
     } catch {
-      toast.error('Failed to delete floor');
+      toast.error('Không thể xóa tầng');
     }
   };
 
@@ -109,10 +109,10 @@ export default function Tables() {
         y
       });
       setNewTableForm({ tableNumber: '', seats: 4, shape: 'square' });
-      toast.success('Table added');
+      toast.success('Đã thêm bàn');
       load();
     } catch (error) {
-      toast.error(error.error || 'Failed to add table');
+      toast.error(error.error || 'Không thể thêm bàn');
     }
   };
 
@@ -121,9 +121,9 @@ export default function Tables() {
       // Optimistic state update
       setTables(prev => prev.map(t => t.id === tableId ? { ...t, ...fields } : t));
       await api.put(`/tables/${tableId}`, fields);
-      toast.success('Table updated');
+      toast.success('Đã cập nhật bàn');
     } catch (error) {
-      toast.error('Failed to update table');
+      toast.error('Không thể cập nhật bàn');
       load();
     }
   };
@@ -132,11 +132,11 @@ export default function Tables() {
     if (!window.confirm('Remove this table?')) return;
     try {
       await api.delete(`/tables/${id}`);
-      toast.success('Table removed');
+      toast.success('Đã xóa bàn');
       setSelectedTableId(null);
       load();
     } catch {
-      toast.error('Failed to delete table');
+      toast.error('Không thể xóa bàn');
     }
   };
 
@@ -228,7 +228,7 @@ export default function Tables() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <LayoutGrid size={24} className="text-[#8B5CF6]" />
-          <h1 className="text-2xl font-black text-slate-800 font-outfit">Floor Plan Designer</h1>
+          <h1 className="text-2xl font-black text-slate-800 font-outfit">Thiết kế sơ đồ tầng</h1>
         </div>
         <button
           onClick={() => setShowAddFloorModal(true)}
@@ -241,7 +241,7 @@ export default function Tables() {
       <div className="flex flex-col lg:flex-row gap-6 items-stretch flex-1">
         {/* Floors Sidebar */}
         <div className="w-full lg:w-48 shrink-0">
-          <div className="text-xs text-slate-500 uppercase font-bold mb-3 px-1 font-jakarta">Floors</div>
+          <div className="text-xs text-slate-500 uppercase font-bold mb-3 px-1 font-jakarta">Tầng</div>
           <div className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0">
             {floors.map(f => (
               <div
@@ -265,7 +265,7 @@ export default function Tables() {
                 </button>
               </div>
             ))}
-            {floors.length === 0 && <div className="text-slate-400 text-xs px-1 font-semibold font-jakarta">No floors yet</div>}
+            {floors.length === 0 && <div className="text-slate-400 text-xs px-1 font-semibold font-jakarta">Chưa có tầng nào</div>}
           </div>
         </div>
 
@@ -278,7 +278,7 @@ export default function Tables() {
                 <div className="flex items-center justify-between mb-3">
                   <div className="text-slate-500 text-xs md:text-sm font-semibold flex items-center gap-1.5 font-jakarta">
                     <Move size={14} className="text-slate-400" />
-                    <span>Drag tables to move. Tap table to customize properties.</span>
+                    <span>Kéo bàn để di chuyển. Chạm bàn để chỉnh thông tin.</span>
                   </div>
                   <div className="text-xs font-bold text-slate-400 uppercase font-jakarta">Canvas 24x16</div>
                 </div>
@@ -346,7 +346,7 @@ export default function Tables() {
                   {filteredTables.length === 0 && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8 bg-[#FFFDF5]/40 pointer-events-none">
                       <HelpCircle size={32} className="text-slate-300 mb-2" />
-                      <span className="font-bold text-slate-400 text-sm font-jakarta">No tables on this floor plan.</span>
+                      <span className="font-bold text-slate-400 text-sm font-jakarta">Chưa có bàn trên sơ đồ tầng này.</span>
                       <span className="text-xs text-slate-400 mt-1 font-jakarta">Add a table using the editor sidebar on the right!</span>
                     </div>
                   )}
@@ -369,7 +369,7 @@ export default function Tables() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Table Number *</label>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Số bàn *</label>
                       <input
                         type="text"
                         value={selectedTable.tableNumber}
@@ -380,7 +380,7 @@ export default function Tables() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Seating Capacity</label>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Sức chứa</label>
                       <input
                         type="number"
                         min="1"
@@ -391,7 +391,7 @@ export default function Tables() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 uppercase mb-2 font-jakarta">Shape & Grid Size</label>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-2 font-jakarta">Hình dạng và kích thước lưới</label>
                       <div className="grid grid-cols-2 gap-2">
                         {[
                           { id: 'square', label: 'Square (2x2)', color: 'bg-[#FBBF24]' },
@@ -437,12 +437,12 @@ export default function Tables() {
                   /* Create/Add New Table Form */
                   <form onSubmit={addTable} className="space-y-4">
                     <div className="border-b border-slate-100 pb-3">
-                      <h3 className="font-outfit font-black text-slate-800 text-base">Add New Table</h3>
+                      <h3 className="font-outfit font-black text-slate-800 text-base">Thêm bàn mới</h3>
                       <p className="text-[11px] text-slate-400 font-jakarta mt-0.5">Places table in first empty spot.</p>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Table Number *</label>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Số bàn *</label>
                       <input
                         required
                         type="text"
@@ -454,7 +454,7 @@ export default function Tables() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Seating Capacity</label>
+                      <label className="block text-xs font-bold text-slate-500 uppercase mb-1 font-jakarta">Sức chứa</label>
                       <input
                         type="number"
                         min="1"
@@ -513,7 +513,7 @@ export default function Tables() {
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-md shadow-pop-lg animate-popIn">
             <div className="flex items-center justify-between p-5 border-b-2 border-slate-100">
-              <h2 className="text-lg font-bold text-slate-800 font-outfit">Add Floor</h2>
+              <h2 className="text-lg font-bold text-slate-800 font-outfit">Thêm tầng</h2>
               <button onClick={() => setShowAddFloorModal(false)} className="text-slate-400 hover:text-slate-800 transition">
                 <X size={20} />
               </button>
@@ -521,7 +521,7 @@ export default function Tables() {
             <div className="p-5">
               <form onSubmit={addFloor} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-bold text-slate-700 mb-1 font-jakarta">Floor Name *</label>
+                  <label className="block text-sm font-bold text-slate-700 mb-1 font-jakarta">Tên tầng *</label>
                   <input
                     required
                     value={floorName}

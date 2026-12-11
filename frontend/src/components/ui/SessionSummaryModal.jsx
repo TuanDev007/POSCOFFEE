@@ -11,7 +11,7 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
       .join('');
     const topProduct = summary.topProducts?.[0];
     const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>Shift Summary</title>
+<title>Báo cáo ca làm việc</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:sans-serif;font-size:13px;color:#111;background:#fff;padding:24px;max-width:480px;margin:auto}
@@ -30,19 +30,19 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
 </style></head><body>
   <h1>Cafe POS — Shift Summary</h1>
   <div class="sub">
-    Session: ${session?.openedAt ? new Date(session.openedAt).toLocaleString('en-IN') : ''} → ${new Date().toLocaleString('en-IN')}
+    Session: ${session?.openedAt ? new Date(session.openedAt).toLocaleString('vi-VN') : ''} → ${new Date().toLocaleString('vi-VN')}
   </div>
   <div class="divider"></div>
   <div class="metrics">
-    <div class="metric"><div class="val">${summary.totalOrders}</div><div class="lbl">Total Orders</div></div>
+    <div class="metric"><div class="val">${summary.totalOrders}</div><div class="lbl">Tổng số đơn</div></div>
     <div class="metric"><div class="val">${formatVND(summary.revenue)}</div><div class="lbl">Revenue</div></div>
-    <div class="metric"><div class="val">${formatVND(summary.avgOrderValue)}</div><div class="lbl">Avg Order</div></div>
+    <div class="metric"><div class="val">${formatVND(summary.avgOrderValue)}</div><div class="lbl">Đơn trung bình</div></div>
   </div>
-  ${topProduct ? `<div class="divider"></div><p><strong>Best Seller:</strong> ${topProduct.name} — ${topProduct.qty}× sold (${formatVND(topProduct.revenue)})</p>` : ''}
+  ${topProduct ? `<div class="divider"></div><p><strong>Món bán chạy:</strong> ${topProduct.name} — ${topProduct.qty}× sold (${formatVND(topProduct.revenue)})</p>` : ''}
   ${categoryRows ? `<div class="divider"></div>
-  <table><thead><tr><th>Category</th><th style="text-align:right">Revenue</th></tr></thead>
+  <table><thead><tr><th>Danh mục</th><th style="text-align:right">Revenue</th></tr></thead>
   <tbody>${categoryRows}</tbody></table>` : ''}
-  <div class="footer">Printed on ${new Date().toLocaleString('en-IN')} · Cafe POS</div>
+  <div class="footer">Printed on ${new Date().toLocaleString('vi-VN')} · Cafe POS</div>
 </body></html>`;
 
     const old = document.getElementById('__session_frame__');
@@ -67,14 +67,14 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
         {/* Header */}
         <div className="text-center p-6 bg-white border-2 border-slate-800 rounded-xl flex flex-col items-center" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
           <CheckCircle2 size={48} className="text-emerald-500 mb-3 animate-bounce" />
-          <h2 className="text-xl font-bold text-slate-800 font-outfit">Great work today!</h2>
+          <h2 className="text-xl font-bold text-slate-800 font-outfit">Hôm nay bạn đã làm rất tốt!</h2>
           <p className="text-slate-500 text-sm mt-1 font-jakarta">
             Session opened: {session?.openedAt
-              ? new Date(session.openedAt).toLocaleString('en-IN')
+              ? new Date(session.openedAt).toLocaleString('vi-VN')
               : 'N/A'}
           </p>
           <p className="text-slate-500 text-sm font-jakarta">
-            Session closed: {new Date().toLocaleString('en-IN')}
+            Session closed: {new Date().toLocaleString('vi-VN')}
           </p>
         </div>
 
@@ -84,19 +84,19 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
             <div className="text-3xl font-black text-amber-500 font-outfit">
               {summary.totalOrders}
             </div>
-            <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Total Orders</div>
+            <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Tổng số đơn</div>
           </div>
           <div className="bg-white border-2 border-slate-800 rounded-xl p-4 text-center" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
             <div className="break-words text-xl font-black text-emerald-500 font-outfit">
               {formatVND(summary.revenue)}
             </div>
-            <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Total Revenue</div>
+            <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Tổng doanh thu</div>
           </div>
           <div className="bg-white border-2 border-slate-800 rounded-xl p-4 text-center" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
             <div className="break-words text-xl font-black text-violet-500 font-outfit">
               {formatVND(summary.avgOrderValue)}
             </div>
-            <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Avg Order</div>
+            <div className="text-slate-500 text-xs font-bold mt-1 font-jakarta">Đơn trung bình</div>
           </div>
         </div>
 
@@ -121,7 +121,7 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
         {/* Top Categories */}
         {summary.topCategories?.length > 0 && (
           <div className="bg-white border-2 border-slate-800 rounded-xl p-4" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
-            <h3 className="text-slate-800 font-bold mb-3 font-outfit">Sales by Category</h3>
+            <h3 className="text-slate-800 font-bold mb-3 font-outfit">Doanh thu theo danh mục</h3>
             <div className="space-y-2">
               {summary.topCategories.slice(0, 4).map((cat) => (
                 <div key={cat.name} className="flex items-center gap-3">
@@ -147,7 +147,7 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
             style={{ boxShadow: 'var(--pop-shadow-sm)' }}
           >
             <Printer size={16} />
-            <span className="font-outfit">Print Summary</span>
+            <span className="font-outfit">In báo cáo ca</span>
           </button>
           <button
             onClick={onClose}
@@ -155,7 +155,7 @@ export default function SessionSummaryModal({ isOpen, onClose, summary, session 
             style={{ boxShadow: 'var(--pop-shadow-sm)' }}
           >
             <LogOut size={16} />
-            <span className="font-outfit">Done — Logout</span>
+            <span className="font-outfit">Hoàn tất — Đăng xuất</span>
           </button>
         </div>
       </div>

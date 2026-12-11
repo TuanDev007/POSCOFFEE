@@ -13,25 +13,25 @@ const STAGES = ['TO_COOK', 'PREPARING', 'COMPLETED'];
 
 const STAGE_META = {
   TO_COOK: {
-    label: 'To Cook',
+    label: 'Chờ chế biến',
     color: '#F43F5E',
     bg: 'bg-rose-500',
     border: 'border-rose-200',
     ring: 'ring-rose-500',
-    next: 'Preparing',
+    next: 'Đang chế biến',
     icon: Flame,
   },
   PREPARING: {
-    label: 'Preparing',
+    label: 'Đang chế biến',
     color: '#EAB308',
     bg: 'bg-amber-500',
     border: 'border-amber-200',
     ring: 'ring-amber-500',
-    next: 'Completed',
+    next: 'Hoàn tất',
     icon: Clock,
   },
   COMPLETED: {
-    label: 'Completed',
+    label: 'Hoàn tất',
     color: '#10B981',
     bg: 'bg-emerald-500',
     border: 'border-emerald-200',
@@ -126,17 +126,17 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
               {timer.minutes < 10 ? (
                 <>
                   <Check size={12} className="text-emerald-500" />
-                  <span className="text-emerald-600">On time</span>
+                  <span className="text-emerald-600">Đúng giờ</span>
                 </>
               ) : timer.minutes < 15 ? (
                 <>
                   <AlertTriangle size={12} className="text-amber-500" />
-                  <span className="text-amber-600">Getting late</span>
+                  <span className="text-amber-600">Sắp trễ</span>
                 </>
               ) : (
                 <>
                   <AlertCircle size={12} className="text-rose-500 animate-pulse" />
-                  <span className="text-rose-600 font-extrabold animate-pulse">Urgent!</span>
+                  <span className="text-rose-600 font-extrabold animate-pulse">Khẩn cấp!</span>
                 </>
               )}
             </div>
@@ -156,7 +156,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
       
       {/* Progress stats */}
       <div className="px-4 py-1.5 bg-slate-50/20 border-b border-slate-100 flex justify-between items-center text-[11px] font-bold text-slate-500 font-outfit">
-        <span>ITEMS PREPARED</span>
+        <span>MÓN ĐÃ CHUẨN BỊ</span>
         <span className="text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
           {completedItems}/{totalItems}
         </span>
@@ -295,9 +295,9 @@ export default function KitchenDisplay() {
       if (!audioRef.current) audioRef.current = new Audio('/notify.mp3');
       audioRef.current.currentTime = 0;
       audioRef.current.play().catch(() => { });
-      toast.success('Sound check! Alert played.');
+      toast.success('Đã phát thử âm báo.');
     } catch {
-      toast.error('Failed to play sound');
+      toast.error('Không thể phát âm thanh');
     }
   };
 
@@ -305,7 +305,7 @@ export default function KitchenDisplay() {
   useEffect(() => {
     api.get('/kds/tickets')
       .then(data => setTickets(data || []))
-      .catch(() => toast.error('Failed to load tickets'))
+      .catch(() => toast.error('Không thể tải phiếu bếp'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -313,7 +313,7 @@ export default function KitchenDisplay() {
   useEffect(() => {
     api.get('/categories')
       .then(data => setCategories(data || []))
-      .catch(() => toast.error('Failed to load categories'));
+      .catch(() => toast.error('Không thể tải danh mục'));
   }, []);
 
   /* ── Socket.IO ── */
@@ -381,7 +381,7 @@ export default function KitchenDisplay() {
 
     socket.on('order-cancelled', ({ orderId }) => {
       setTickets(prev => prev.filter(t => t.orderId !== orderId));
-      toast('Order cancelled', {
+      toast('Đã hủy đơn hàng', {
         icon: <AlertCircle size={18} className="text-rose-400" />,
         duration: 3000,
         style: { background: '#1F2937', color: '#fff', border: '1px solid #374151' }
@@ -396,7 +396,7 @@ export default function KitchenDisplay() {
     try {
       const updated = await api.put(`/kds/tickets/${ticketId}/stage`, { stage });
       setTickets(prev => prev.map(t => t.id === ticketId ? { ...t, ...updated } : t));
-    } catch { toast.error('Failed to update stage'); }
+    } catch { toast.error('Không thể cập nhật trạng thái'); }
   };
 
   /* ── Item done toggle ── */
@@ -415,7 +415,7 @@ export default function KitchenDisplay() {
           },
         };
       }));
-    } catch { toast.error('Failed to toggle item status'); }
+    } catch { toast.error('Không thể cập nhật trạng thái món'); }
   };
 
   const toCookTickets = tickets.filter(t => t.stage === 'TO_COOK' && !t._paid);
@@ -484,10 +484,10 @@ export default function KitchenDisplay() {
         {/* Clock */}
         <div className="ml-auto text-right">
           <div className="text-slate-800 font-mono text-lg font-bold font-outfit">
-            {clock.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+            {clock.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
           </div>
           <div className="text-slate-500 text-xs mt-0.5">
-            {clock.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+            {clock.toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'short' })}
           </div>
         </div>
       </header>
@@ -498,7 +498,7 @@ export default function KitchenDisplay() {
           type="text"
           value={searchTerm}
           onChange={e => setSearchTerm(e.target.value)}
-          placeholder="Search by product name..."
+          placeholder="Tìm theo tên món…"
           className="flex-1 bg-white border-2 border-slate-800 text-slate-800
                      rounded-xl px-4 py-2 text-sm focus:outline-none
                      focus:border-violet-600 focus:shadow-[2px_2px_0px_0px_rgba(139,92,246,1)] transition-all font-medium"
@@ -510,7 +510,7 @@ export default function KitchenDisplay() {
                      rounded-xl px-3 py-2 text-sm focus:outline-none
                      focus:border-violet-600 focus:shadow-[2px_2px_0px_0px_rgba(139,92,246,1)] transition-all font-bold"
         >
-          <option value="">All Categories</option>
+          <option value="">Tất cả danh mục</option>
           {categories.map(cat => (
             <option key={cat.id} value={cat.name}>{cat.name}</option>
           ))}
@@ -532,7 +532,7 @@ export default function KitchenDisplay() {
             <div className="flex justify-center mb-3">
               <Loader2 size={40} className="animate-spin text-slate-400" />
             </div>
-            <div className="font-bold">Loading kitchen orders…</div>
+            <div className="font-bold">Đang tải đơn bếp…</div>
           </div>
         </div>
       ) : (
@@ -593,8 +593,8 @@ export default function KitchenDisplay() {
             <div className="flex justify-center mb-4 text-emerald-500">
               <Utensils size={48} />
             </div>
-            <div className="text-emerald-600 text-2xl font-black font-outfit">Kitchen is clear!</div>
-            <div className="text-slate-500 mt-2 font-medium">No active orders. Waiting for new orders…</div>
+            <div className="text-emerald-600 text-2xl font-black font-outfit">Bếp chưa có đơn mới</div>
+            <div className="text-slate-500 mt-2 font-medium">Chưa có đơn đang xử lý. Đang chờ đơn mới…</div>
           </div>
         </div>
       )}

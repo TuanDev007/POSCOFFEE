@@ -61,7 +61,7 @@ export default function PaymentMethods() {
       <div className="mb-6 flex items-center gap-2">
         <CreditCard size={24} className="text-[#34D399]" />
         <div>
-          <h1 className="text-2xl font-black text-slate-800 font-outfit leading-none">Payment Methods</h1>
+          <h1 className="text-2xl font-black text-slate-800 font-outfit leading-none">Phương thức thanh toán</h1>
           <p className="text-slate-500 text-sm mt-1.5 font-medium">Configure accepted payment methods for your POS terminal</p>
         </div>
       </div>
@@ -90,7 +90,7 @@ export default function PaymentMethods() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-slate-500 uppercase">{isEnabled ? 'Enabled' : 'Disabled'}</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase">{isEnabled ? 'Đang bật' : 'Đang tắt'}</span>
                   {isAvailable && <Toggle checked={isEnabled} label={meta.label} onChange={() => update(method.id, 'isEnabled', !isEnabled)} />}
                 </div>
               </div>
@@ -102,7 +102,7 @@ export default function PaymentMethods() {
                   className="bg-[#34D399] hover:bg-[#28b380] text-slate-900 border-2 border-slate-800 px-5 py-2.5 rounded-xl text-sm font-bold shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all disabled:opacity-50 flex items-center gap-1.5"
                 >
                   <Check size={16} strokeWidth={2.5} />
-                  <span>{saving[method.id] ? 'Saving...' : 'Save Settings'}</span>
+                  <span>{saving[method.id] ? 'Đang lưu…' : 'Lưu cài đặt'}</span>
                 </button>
               </div>}
             </div>

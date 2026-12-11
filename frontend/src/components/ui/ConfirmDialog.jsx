@@ -7,7 +7,7 @@ export default function ConfirmDialog({
   onConfirm,
   title = 'Are you sure?',
   message = 'This action cannot be undone.',
-  confirmLabel = 'Delete',
+  confirmLabel = 'Xóa',
   confirmClass = 'bg-rose-500 hover:bg-rose-600',
   loading = false,
   icon = <AlertTriangle size={24} className="text-rose-500" />,

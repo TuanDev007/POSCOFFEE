@@ -37,10 +37,10 @@ function StatCard({ label, value, icon: Icon, accent, shadow }) {
 }
 
 const STATUS_MAP = {
-  DRAFT:            { label: 'Draft',       color: '#94A3B8', icon: Clock },
-  SENT_TO_KITCHEN:  { label: 'In Kitchen',  color: '#FBBF24', icon: ChefHat },
-  PAID:             { label: 'Paid',        color: '#34D399', icon: CheckCircle2 },
-  CANCELLED:        { label: 'Cancelled',   color: '#F87171', icon: XCircle },
+  DRAFT:            { label: 'Bản nháp',       color: '#94A3B8', icon: Clock },
+  SENT_TO_KITCHEN:  { label: 'Đang ở bếp',  color: '#FBBF24', icon: ChefHat },
+  PAID:             { label: 'Đã thanh toán',        color: '#34D399', icon: CheckCircle2 },
+  CANCELLED:        { label: 'Đã hủy',   color: '#F87171', icon: XCircle },
 };
 
 export default function Dashboard() {
@@ -83,7 +83,7 @@ export default function Dashboard() {
       <div className="text-center">
         <div className="w-12 h-12 border-4 rounded-full mx-auto mb-3 animate-spin"
              style={{ borderColor: 'var(--brand-accent)', borderTopColor: 'transparent' }} />
-        <p className="text-sm font-medium">Loading dashboard…</p>
+        <p className="text-sm font-medium">Đang tải bảng điều khiển…</p>
       </div>
     </div>
   );
@@ -147,7 +147,7 @@ export default function Dashboard() {
             {[
               { label: 'Opened By',    value: session.openedBy?.name },
               { label: 'Last Sale',    value: formatVND(session.lastSaleAmount) },
-              { label: 'Total Orders', value: session.totalOrders },
+              { label: 'Tổng số đơn', value: session.totalOrders },
             ].map(({ label, value }) => (
               <div key={label}>
                 <div className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: 'var(--brand-muted-fg)' }}>{label}</div>
@@ -160,10 +160,10 @@ export default function Dashboard() {
 
       {/* ── Quick Stats ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Products"      value={stats.products}   icon={UtensilsCrossed} accent="#8B5CF6" shadow="4px 4px 0px 0px #8B5CF6" />
-        <StatCard label="Categories"    value={stats.categories} icon={Tag}             accent="#F472B6" shadow="4px 4px 0px 0px #F472B6" />
-        <StatCard label="Tables"        value={stats.tables}     icon={LayoutGrid}      accent="#34D399" shadow="4px 4px 0px 0px #34D399" />
-        <StatCard label="Active Coupons"value={stats.coupons}    icon={Ticket}          accent="#FBBF24" shadow="4px 4px 0px 0px #FBBF24" />
+        <StatCard label="Món"      value={stats.products}   icon={UtensilsCrossed} accent="#8B5CF6" shadow="4px 4px 0px 0px #8B5CF6" />
+        <StatCard label="Danh mục"    value={stats.categories} icon={Tag}             accent="#F472B6" shadow="4px 4px 0px 0px #F472B6" />
+        <StatCard label="Bàn"        value={stats.tables}     icon={LayoutGrid}      accent="#34D399" shadow="4px 4px 0px 0px #34D399" />
+        <StatCard label="Mã khuyến mãi đang áp dụng"value={stats.coupons}    icon={Ticket}          accent="#FBBF24" shadow="4px 4px 0px 0px #FBBF24" />
       </div>
 
       {/* ── Recent Orders ── */}
@@ -189,14 +189,14 @@ export default function Dashboard() {
             <div className="w-14 h-14 rounded-2xl border-2 border-[#E2E8F0] flex items-center justify-center mx-auto mb-3">
               <UtensilsCrossed size={24} strokeWidth={2} color="#CBD5E1" />
             </div>
-            <p className="text-sm font-medium">No orders yet</p>
+            <p className="text-sm font-medium">Chưa có đơn hàng nào</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[500px]">
               <thead>
                 <tr className="border-b border-[#E2E8F0]" style={{ background: 'var(--brand-muted)' }}>
-                  {['Order #', 'Table', 'Status', 'Total', 'Time'].map(h => (
+                  {['Mã đơn', 'Table', 'Status', 'Total', 'Time'].map(h => (
                     <th key={h}
                       className="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider"
                       style={{ color: 'var(--brand-muted-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}>
@@ -225,7 +225,7 @@ export default function Dashboard() {
                       </td>
                       <td className="px-6 py-3 text-sm font-bold" style={{ color: 'var(--brand-fg)' }}>{formatVND(o.total)}</td>
                       <td className="px-6 py-3 text-xs" style={{ color: 'var(--brand-muted-fg)' }}>
-                        {new Date(o.createdAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(o.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
                       </td>
                     </tr>
                   );

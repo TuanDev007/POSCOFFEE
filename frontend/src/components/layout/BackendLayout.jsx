@@ -11,12 +11,12 @@ import {
 
 const navItems = [
   { to: '/backend', label: 'Dashboard', icon: LayoutDashboard, end: true, accent: '#8B5CF6' },
-  { to: '/backend/products', label: 'Products', icon: UtensilsCrossed, end: false, accent: '#F472B6' },
-  { to: '/backend/categories', label: 'Categories', icon: Tag, end: false, accent: '#FBBF24' },
-  { to: '/backend/payment-methods', label: 'Payment Methods', icon: CreditCard, end: false, accent: '#34D399' },
-  { to: '/backend/tables', label: 'Floor & Tables', icon: LayoutGrid, end: false, accent: '#8B5CF6' },
+  { to: '/backend/products', label: 'Món', icon: UtensilsCrossed, end: false, accent: '#F472B6' },
+  { to: '/backend/categories', label: 'Danh mục', icon: Tag, end: false, accent: '#FBBF24' },
+  { to: '/backend/payment-methods', label: 'Phương thức thanh toán', icon: CreditCard, end: false, accent: '#34D399' },
+  { to: '/backend/tables', label: 'Tầng và bàn', icon: LayoutGrid, end: false, accent: '#8B5CF6' },
   { to: '/backend/coupons', label: 'Coupons & Promos', icon: Ticket, end: false, accent: '#F472B6' },
-  { to: '/backend/users', label: 'Users', icon: Users, end: false, accent: '#FBBF24' },
+  { to: '/backend/users', label: 'Người dùng', icon: Users, end: false, accent: '#FBBF24' },
   { to: '/backend/reports', label: 'Reports', icon: BarChart3, end: false, accent: '#34D399' },
 ];
 
@@ -30,7 +30,7 @@ export default function BackendLayout() {
       await api.post('/auth/logout');
     } catch { /* ignore network errors on logout */ }
     logout();
-    toast.success('Logged out');
+    toast.success('Đã đăng xuất');
     navigate('/login', { replace: true });
   };
 

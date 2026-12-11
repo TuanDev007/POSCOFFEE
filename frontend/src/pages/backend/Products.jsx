@@ -51,13 +51,13 @@ export default function Products() {
       const payload = { ...form, price: Number(form.price), tax: parseFloat(form.tax), categoryId: newCat ? catForm : form.categoryId };
       if (modal === 'add') await api.post('/products', payload);
       else await api.put(`/products/${selected.id}`, payload);
-      toast.success(modal === 'add' ? 'Product added' : 'Product updated');
+      toast.success(modal === 'add' ? 'Đã thêm món' : 'Đã cập nhật món');
       setModal(null); load();
     } catch (err) { toast.error(err.error || 'Failed'); }
   };
 
   const handleDelete = async () => {
-    try { await api.delete(`/products/${selected.id}`); toast.success('Product removed'); setModal(null); load(); }
+    try { await api.delete(`/products/${selected.id}`); toast.success('Đã xóa món'); setModal(null); load(); }
     catch { toast.error('Failed to delete'); }
   };
 
@@ -68,7 +68,7 @@ export default function Products() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <UtensilsCrossed size={24} className="text-[#F472B6]" />
-          <h1 className="text-2xl font-black text-slate-800 font-outfit">Products</h1>
+          <h1 className="text-2xl font-black text-slate-800 font-outfit">Món</h1>
         </div>
         <button
           onClick={openAdd}
@@ -83,7 +83,7 @@ export default function Products() {
           <table className="w-full min-w-[700px] border-collapse">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                {['Name', 'Category', 'Price', 'Tax', 'Unit', 'KDS', 'Actions'].map(h => (
+                {['Name', 'Danh mục', 'Price', 'Tax', 'Unit', 'KDS', 'Thao tác'].map(h => (
                   <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                 ))}
               </tr>
@@ -139,36 +139,36 @@ export default function Products() {
               ))}
             </tbody>
           </table>
-          {products.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">No products yet. Add one!</div>}
+          {products.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Chưa có món nào. Hãy thêm món đầu tiên!</div>}
         </div>
       </div>
 
       {(modal === 'add' || modal === 'edit') && (
-        <Modal title={modal === 'add' ? 'Add Product' : 'Edit Product'} onClose={() => setModal(null)}>
+        <Modal title={modal === 'add' ? 'Thêm món' : 'Chỉnh sửa món'} onClose={() => setModal(null)}>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Name *</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Tên *</label>
               <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Category *</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Danh mục *</label>
               <select value={newCat ? '__new__' : form.categoryId}
                 onChange={e => { if (e.target.value === '__new__') setNewCat(true); else { setNewCat(false); setForm({ ...form, categoryId: e.target.value }); } }}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                <option value="__new__">+ Create new category</option>
+                <option value="__new__">+ Tạo danh mục mới</option>
               </select>
             </div>
             {newCat && (
               <div className="bg-slate-50 border-2 border-slate-200 rounded-xl p-4 space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-600 mb-1">New Category Name</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Tên danh mục mới</label>
                   <input value={catForm.name} onChange={e => setCatForm({ ...catForm, name: e.target.value })}
                     className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#F472B6] font-semibold" />
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="text-xs font-bold text-slate-600">Color</label>
+                  <label className="text-xs font-bold text-slate-600">Màu sắc</label>
                   <input type="color" value={catForm.color} onChange={e => setCatForm({ ...catForm, color: e.target.value })}
                     className="w-10 h-10 rounded cursor-pointer border-2 border-slate-800 bg-transparent p-0 overflow-hidden" />
                   <div className="w-6 h-6 rounded-full border border-slate-200 shadow-pop-sm" style={{ backgroundColor: catForm.color }} />
@@ -177,30 +177,30 @@ export default function Products() {
             )}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Price (VND) *</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">Giá (VND) *</label>
                 <input required type="number" step="1" min="0" placeholder="30000" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })}
                   className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Tax %</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">Thuế %</label>
                 <input type="number" step="0.01" min="0" value={form.tax} onChange={e => setForm({ ...form, tax: e.target.value })}
                   className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Unit of Measure</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Đơn vị tính</label>
               <select value={form.unitOfMeasure} onChange={e => setForm({ ...form, unitOfMeasure: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
                 {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Description</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Mô tả</label>
               <textarea rows={2} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold resize-none" />
             </div>
             <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-3 rounded-xl">
-              <label className="text-sm font-bold text-slate-700">Show on KDS</label>
+              <label className="text-sm font-bold text-slate-700">Hiển thị trên màn hình bếp</label>
               <button
                 type="button"
                 onClick={() => setForm({ ...form, showOnKds: !form.showOnKds })}
@@ -210,9 +210,9 @@ export default function Products() {
               </button>
             </div>
             <div className="flex gap-3 pt-2">
-              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Cancel</button>
+              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
               <button type="submit" className="flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">
-                {modal === 'add' ? 'Add Product' : 'Save Changes'}
+                {modal === 'add' ? 'Thêm món' : 'Lưu thay đổi'}
               </button>
             </div>
           </form>
@@ -220,11 +220,11 @@ export default function Products() {
       )}
 
       {modal === 'delete' && (
-        <Modal title="Delete Product" onClose={() => setModal(null)}>
+        <Modal title="Xóa món" onClose={() => setModal(null)}>
           <p className="text-slate-600 mb-6 font-semibold">Are you sure you want to deactivate <span className="text-slate-800 font-extrabold">"{selected?.name}"</span>? It will be hidden from the POS.</p>
           <div className="flex gap-3">
-            <button onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Cancel</button>
-            <button onClick={handleDelete} className="flex-1 bg-red-500 hover:bg-red-650 text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Deactivate</button>
+            <button onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
+            <button onClick={handleDelete} className="flex-1 bg-red-500 hover:bg-red-650 text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Ngừng hoạt động</button>
           </div>
         </Modal>
       )}

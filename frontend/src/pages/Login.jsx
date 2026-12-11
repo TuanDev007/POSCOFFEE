@@ -28,7 +28,7 @@ export default function Login() {
       if (res.user.role === 'ADMIN') navigate('/backend', { replace: true });
       else navigate('/pos', { replace: true });
     } catch (err) {
-      toast.error(err.error || 'Login failed');
+      toast.error(err.error || 'Đăng nhập thất bại');
     } finally { setLoading(false); }
   };
 
@@ -78,7 +78,7 @@ export default function Login() {
             >
               Cafe POS
             </h1>
-            <p className="mt-1 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>Sign in to your workspace</p>
+            <p className="mt-1 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>Đăng nhập vào hệ thống</p>
           </div>
 
           {/* Form */}
@@ -125,10 +125,10 @@ export default function Login() {
               style={loading ? { cursor: 'not-allowed' } : {}}
             >
               {loading ? (
-                <span>Signing in…</span>
+                <span>Đang đăng nhập…</span>
               ) : (
                 <>
-                  <span>Sign In</span>
+                  <span>Đăng nhập</span>
                   <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center">
                     <ArrowRight size={14} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
                   </span>
@@ -155,8 +155,8 @@ export default function Login() {
                 Demo Credentials
               </span>
             </div>
-            <p className="text-xs" style={{ color: 'var(--brand-muted-fg)' }}>Admin: <span className="font-semibold" style={{ color: 'var(--brand-fg)' }}>admin@cafe.com / Admin@123</span></p>
-            <p className="text-xs mt-1" style={{ color: 'var(--brand-muted-fg)' }}>Employee: <span className="font-semibold" style={{ color: 'var(--brand-fg)' }}>rahul@cafe.com / Rahul@123</span></p>
+            <p className="text-xs" style={{ color: 'var(--brand-muted-fg)' }}>Quản trị viên: <span className="font-semibold" style={{ color: 'var(--brand-fg)' }}>admin@cafe.com / Admin@123</span></p>
+            <p className="text-xs mt-1" style={{ color: 'var(--brand-muted-fg)' }}>Nhân viên: <span className="font-semibold" style={{ color: 'var(--brand-fg)' }}>rahul@cafe.com / Rahul@123</span></p>
           </div>
         </div>
       </div>

@@ -40,7 +40,7 @@ export default function UsersPage() {
     e.preventDefault();
     try {
       await api.post('/users', addForm);
-      toast.success('User created');
+      toast.success('Đã tạo người dùng');
       setModal(null);
       setAddForm({ name: '', email: '', password: '', role: 'EMPLOYEE' });
       load();
@@ -51,20 +51,20 @@ export default function UsersPage() {
     e.preventDefault();
     try {
       await api.put(`/users/${selected.id}/password`, { password: newPassword });
-      toast.success('Password updated');
+      toast.success('Đã cập nhật mật khẩu');
       setModal(null);
       setNewPassword('');
     } catch (err) { toast.error(err.error || 'Failed'); }
   };
 
   const archiveUser = async (id) => {
-    try { await api.put(`/users/${id}/archive`); toast.success('User archived'); load(); }
+    try { await api.put(`/users/${id}/archive`); toast.success('Đã lưu trữ người dùng'); load(); }
     catch { toast.error('Failed'); }
   };
 
   const deleteUser = async (id) => {
     if (!window.confirm('Permanently delete this user?')) return;
-    try { await api.delete(`/users/${id}`); toast.success('User deleted'); load(); }
+    try { await api.delete(`/users/${id}`); toast.success('Đã xóa người dùng'); load(); }
     catch { toast.error('Failed'); }
   };
 
@@ -75,7 +75,7 @@ export default function UsersPage() {
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <Users size={24} className="text-[#FBBF24]" />
-          <h1 className="text-2xl font-black text-slate-800 font-outfit">Users</h1>
+          <h1 className="text-2xl font-black text-slate-800 font-outfit">Người dùng</h1>
         </div>
         <button
           onClick={() => setModal('add')}
@@ -90,7 +90,7 @@ export default function UsersPage() {
           <table className="w-full min-w-[650px] border-collapse">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                {['Name', 'Email', 'Role', 'Status', 'Created', 'Actions'].map(h => (
+                {['Name', 'Email', 'Vai trò', 'Status', 'Created', 'Thao tác'].map(h => (
                   <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                 ))}
               </tr>
@@ -115,10 +115,10 @@ export default function UsersPage() {
                   </td>
                   <td className="px-5 py-4">
                     <span className={`text-xs px-2.5 py-1 rounded-full font-bold border ${u.isActive ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600' : 'bg-slate-100 border-slate-200 text-slate-400'}`}>
-                      {u.isActive ? 'Active' : 'Archived'}
+                      {u.isActive ? 'Đang hoạt động' : 'Đã lưu trữ'}
                     </span>
                   </td>
-                  <td className="px-5 py-4 text-slate-500 font-semibold text-sm">{new Date(u.createdAt).toLocaleDateString('en-IN')}</td>
+                  <td className="px-5 py-4 text-slate-500 font-semibold text-sm">{new Date(u.createdAt).toLocaleDateString('vi-VN')}</td>
                   <td className="px-5 py-4">
                     <div className="flex gap-2">
                       <button
@@ -149,7 +149,7 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
-          {users.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">No users found.</div>}
+          {users.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Không tìm thấy người dùng nào.</div>}
         </div>
       </div>
 
@@ -157,7 +157,7 @@ export default function UsersPage() {
         <Modal title="Add User" onClose={() => setModal(null)}>
           <form onSubmit={addUser} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Full Name *</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Họ và tên *</label>
               <input required value={addForm.name} onChange={e => setAddForm({ ...addForm, name: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#FBBF24] transition font-semibold" />
             </div>
@@ -167,12 +167,12 @@ export default function UsersPage() {
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#FBBF24] transition font-semibold" />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Password * (min 8 chars)</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Mật khẩu * (tối thiểu 8 ký tự)</label>
               <input required type="password" minLength={8} value={addForm.password} onChange={e => setAddForm({ ...addForm, password: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#FBBF24] transition font-semibold" />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">Role</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Vai trò</label>
               <select value={addForm.role} onChange={e => setAddForm({ ...addForm, role: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#FBBF24] transition font-semibold">
                 <option value="EMPLOYEE">Employee</option>
@@ -180,8 +180,8 @@ export default function UsersPage() {
               </select>
             </div>
             <div className="flex gap-3 pt-2">
-              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Cancel</button>
-              <button type="submit" className="flex-1 bg-[#FBBF24] hover:bg-[#e6ab1a] text-slate-900 border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Create User</button>
+              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
+              <button type="submit" className="flex-1 bg-[#FBBF24] hover:bg-[#e6ab1a] text-slate-900 border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Tạo người dùng</button>
             </div>
           </form>
         </Modal>
@@ -191,13 +191,13 @@ export default function UsersPage() {
         <Modal title={`Change Password — ${selected?.name}`} onClose={() => setModal(null)}>
           <form onSubmit={changePassword} className="space-y-4">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-1">New Password * (min 8 chars)</label>
+              <label className="block text-sm font-bold text-slate-700 mb-1">Mật khẩu mới * (tối thiểu 8 ký tự)</label>
               <input required type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#FBBF24] transition font-semibold" />
             </div>
             <div className="flex gap-3 pt-2">
-              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Cancel</button>
-              <button type="submit" className="flex-1 bg-[#FBBF24] hover:bg-[#e6ab1a] text-slate-900 border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Update Password</button>
+              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
+              <button type="submit" className="flex-1 bg-[#FBBF24] hover:bg-[#e6ab1a] text-slate-900 border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Cập nhật mật khẩu</button>
             </div>
           </form>
         </Modal>
