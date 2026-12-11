@@ -270,7 +270,7 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
                      rounded-xl text-sm font-bold disabled:opacity-50 transition flex items-center justify-center"
           style={{ boxShadow: 'var(--pop-shadow-sm)' }}
         >
-          {sendingEmail ? 'Sending...' : <span className="flex items-center gap-1.5"><Mail size={16} /> Send Receipt</span>}
+          {sendingEmail ? <span>Sending...</span> : <span className="flex items-center gap-1.5"><Mail size={16} /> Send Receipt</span>}
         </button>
       </div>
     </Modal>
@@ -450,6 +450,17 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [kitchenLoading, setKitchenLoading] = useState(false);
   const saveTimerRef = useRef(null);
   const loadedOrderIdRef = useRef(null);
+  const currentOrderRef = useRef(existingOrder);
+  const onOrderUpdateRef = useRef(onOrderUpdate);
+  const lastSavedSignatureRef = useRef(null);
+
+  useEffect(() => {
+    currentOrderRef.current = currentOrder;
+  }, [currentOrder]);
+
+  useEffect(() => {
+    onOrderUpdateRef.current = onOrderUpdate;
+  }, [onOrderUpdate]);
 
   /* ── Split Payment state ── */
   const [isSplit, setIsSplit] = useState(false);
@@ -564,6 +575,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     const orderToLoad = initialOrder || existingOrder;
     if (!orderToLoad) {
       loadedOrderIdRef.current = null;
+      lastSavedSignatureRef.current = null;
+      currentOrderRef.current = null;
       setCurrentOrder(null);
       setCartItems([]);
       setCoupon(null);
@@ -579,49 +592,63 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       return;
     }
     loadedOrderIdRef.current = orderToLoad.id;
+    currentOrderRef.current = orderToLoad;
     setCurrentOrder(orderToLoad);
 
+    let nextItems = [];
+    let nextCustomers = [];
+
     if (orderToLoad.cartItems) {
-      setCartItems(orderToLoad.cartItems);
+      nextItems = orderToLoad.cartItems;
       if (Array.isArray(orderToLoad.customers)) {
-        setCustomers(orderToLoad.customers);
+        nextCustomers = orderToLoad.customers;
       } else if (orderToLoad.customer) {
-        setCustomers([orderToLoad.customer]);
-      } else {
-        setCustomers([]);
+        nextCustomers = [orderToLoad.customer];
       }
       if (orderToLoad.couponCode) {
         api.post('/coupons/validate', { code: orderToLoad.couponCode })
           .then(setCoupon)
           .catch(() => {});
+      } else {
+        setCoupon(null);
       }
     } else if (orderToLoad.lines) {
-      setCartItems(orderToLoad.lines.map(l => ({
+      nextItems = orderToLoad.lines.map(l => ({
         productId: l.productId,
         name: l.product?.name,
         price: parseFloat(l.unitPrice),
         quantity: l.quantity,
         color: l.product?.category?.color,
         tax: parseFloat(l.product?.tax || 0),
-      })));
+      }));
       if (Array.isArray(orderToLoad.customers)) {
-        setCustomers(orderToLoad.customers);
+        nextCustomers = orderToLoad.customers;
       } else if (orderToLoad.customer) {
-        setCustomers([orderToLoad.customer]);
-      } else {
-        setCustomers([]);
+        nextCustomers = [orderToLoad.customer];
       }
       if (orderToLoad.couponCode) {
         api.post('/coupons/validate', { code: orderToLoad.couponCode })
           .then(setCoupon)
           .catch(() => {});
+      } else {
+        setCoupon(null);
       }
     }
-  }, [existingOrder, initialOrder]);
+
+    setCartItems(nextItems);
+    setCustomers(nextCustomers);
+    lastSavedSignatureRef.current = JSON.stringify({
+      lines: nextItems.map(i => ({ productId: i.productId, quantity: i.quantity })),
+      tableId: orderToLoad.tableId ?? table?.id ?? null,
+      customerIds: nextCustomers.map(c => c.id),
+      couponCode: orderToLoad.couponCode || null,
+    });
+  }, [existingOrder, initialOrder, table?.id]);
 
   /* ── Socket.IO connection for real-time status updates ── */
   useEffect(() => {
-    if (!currentOrder?.id) return;
+    const orderId = currentOrder?.id;
+    if (!orderId) return;
     const socketUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
       .replace(/\/api\/?$/, '');
     const socket = io(socketUrl, {
@@ -631,30 +658,28 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     socket.emit('join-kds', user?.organizationId);
 
     socket.on('ticket-updated', (updated) => {
-      if (updated.orderId === currentOrder.id) {
+      if (updated.orderId === orderId && currentOrderRef.current) {
         const nextStatus = updated.order?.status || (updated.stage === 'COMPLETED' ? 'READY' : 'SENT_TO_KITCHEN');
-        setCurrentOrder(prev => {
-          if (!prev) return prev;
-          const nextOrder = { ...prev, status: nextStatus };
-          onOrderUpdate?.(nextOrder);
-          return nextOrder;
-        });
+        if (currentOrderRef.current.status !== nextStatus) {
+          const nextOrder = { ...currentOrderRef.current, status: nextStatus };
+          currentOrderRef.current = nextOrder;
+          setCurrentOrder(nextOrder);
+          onOrderUpdateRef.current?.(nextOrder);
+        }
       }
     });
 
-    socket.on('order-cancelled', ({ orderId }) => {
-      if (orderId === currentOrder.id) {
-        setCurrentOrder(prev => {
-          if (!prev) return prev;
-          const nextOrder = { ...prev, status: 'CANCELLED' };
-          onOrderUpdate?.(nextOrder);
-          return nextOrder;
-        });
+    socket.on('order-cancelled', ({ orderId: cancelledId }) => {
+      if (cancelledId === orderId && currentOrderRef.current) {
+        const nextOrder = { ...currentOrderRef.current, status: 'CANCELLED' };
+        currentOrderRef.current = nextOrder;
+        setCurrentOrder(nextOrder);
+        onOrderUpdateRef.current?.(nextOrder);
       }
     });
 
     return () => { socket.disconnect(); };
-  }, [currentOrder?.id, onOrderUpdate]);
+  }, [currentOrder?.id, user?.organizationId]);
 
   /* ── sync external search ── */
 
@@ -696,7 +721,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     if (cartItems.length === 0) { setSuggestions([]); return; }
     const lastItem = cartItems[cartItems.length - 1];
     api.get(`/products/frequently-together/${lastItem.productId}`)
-      .then(res => setSuggestions(res))
+      .then(res => setSuggestions(Array.isArray(res) ? res : []))
       .catch(() => setSuggestions([]));
   }, [cartItems.length]);
 
@@ -796,24 +821,36 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const removeItem = (idx) => setCartItems(prev => prev.filter((_, i) => i !== idx));
 
   /* ────── save draft ────── */
+  const draftSignature = JSON.stringify({
+    lines: cartItems.map(i => ({ productId: i.productId, quantity: i.quantity })),
+    tableId: table?.id || null,
+    customerIds: customers.map(c => c.id),
+    couponCode: coupon?.code || null,
+  });
+
   const saveDraft = useCallback(async () => {
     if (!session) return;
+    const activeOrder = currentOrderRef.current;
+    // Never create an empty draft order before the cashier adds an item
+    if (!activeOrder && cartItems.length === 0) return;
     // Guard against auto-saving orders that are already paid/cancelled (or not editable)
-    if (currentOrder && currentOrder.status !== 'DRAFT' && currentOrder.status !== 'SENT_TO_KITCHEN' && currentOrder.status !== 'READY') return;
+    if (activeOrder && activeOrder.status !== 'DRAFT' && activeOrder.status !== 'SENT_TO_KITCHEN' && activeOrder.status !== 'READY') return;
+    if (draftSignature === lastSavedSignatureRef.current) return;
 
     try {
       const lines = cartItems.map(i => ({ productId: i.productId, quantity: i.quantity }));
-      if (currentOrder) {
-        if (currentOrder.status === 'DRAFT' || currentOrder.status === 'SENT_TO_KITCHEN' || currentOrder.status === 'READY') {
-          const order = await api.put(`/orders/${currentOrder.id}`, {
-            lines,
-            tableId: table?.id || null,
-            customerIds: customers.map(c => c.id),
-            couponCode: coupon?.code || null,
-          });
-          setCurrentOrder(order);
-          onOrderUpdate?.(order);
-        }
+      if (activeOrder) {
+        const order = await api.put(`/orders/${activeOrder.id}`, {
+          lines,
+          tableId: table?.id || null,
+          customerIds: customers.map(c => c.id),
+          couponCode: coupon?.code || null,
+        });
+        lastSavedSignatureRef.current = draftSignature;
+        loadedOrderIdRef.current = order.id;
+        currentOrderRef.current = order;
+        setCurrentOrder(order);
+        onOrderUpdateRef.current?.(order);
       } else {
         const order = await api.post('/orders', {
           lines, sessionId: session.id,
@@ -821,22 +858,26 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           customerIds: customers.map(c => c.id),
           couponCode: coupon?.code || null,
         });
+        lastSavedSignatureRef.current = draftSignature;
+        loadedOrderIdRef.current = order.id;
+        currentOrderRef.current = order;
         setCurrentOrder(order);
-        onOrderUpdate?.(order);
+        onOrderUpdateRef.current?.(order);
       }
     } catch {}
-  }, [cartItems, session, table, customers, coupon, currentOrder, onOrderUpdate]);
+  }, [cartItems, session, table?.id, customers, coupon?.code, draftSignature]);
 
   /* debounce draft save */
   useEffect(() => {
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(saveDraft, 1500);
     return () => clearTimeout(saveTimerRef.current);
-  }, [cartItems, coupon, customers, saveDraft]);
+  }, [saveDraft]);
 
   /* ────── send to kitchen ────── */
   const handleSendKitchen = async () => {
     if (!cartItems.length) return toast.error('Cart is empty');
+    clearTimeout(saveTimerRef.current);
     setKitchenLoading(true);
     try {
       let order = currentOrder;
@@ -862,8 +903,11 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         onOrderUpdate?.(order);
       }
       const updatedOrder = await api.put(`/orders/${order.id}/send-kitchen`);
+      lastSavedSignatureRef.current = draftSignature;
+      loadedOrderIdRef.current = updatedOrder.id;
+      currentOrderRef.current = updatedOrder;
       setCurrentOrder(updatedOrder);
-      onOrderUpdate?.(updatedOrder);
+      onOrderUpdateRef.current?.(updatedOrder);
       toast.success('Order sent to kitchen!', {
         icon: <ChefHat size={18} className="text-blue-400" />
       });
@@ -876,6 +920,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     if (!cartItems.length) return toast.error('Cart is empty');
     if (!isSplit && !payMethod) return toast.error('Select a payment method');
     if (!isSplit && invalidCash) return toast.error('Enter a whole amount in VND');
+    clearTimeout(saveTimerRef.current);
     setPayLoading(true);
     try {
       let order = currentOrder;
@@ -905,8 +950,11 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         paymentReference: isSplit ? 'Split Billing' : (payMethod === 'CARD' ? cardRef : null),
         payments: isSplit ? payableParts.map(part => paidSplits[part.index]) : null
       });
+      lastSavedSignatureRef.current = draftSignature;
+      loadedOrderIdRef.current = paid.id;
+      currentOrderRef.current = paid;
       setCurrentOrder(paid);
-      onOrderUpdate?.(paid);
+      onOrderUpdateRef.current?.(paid);
       setPaidOrder(paid);
       setShowReceipt(true);
       setShowPayment(false);
@@ -920,6 +968,10 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   };
 
   const handleNewOrder = () => {
+    clearTimeout(saveTimerRef.current);
+    lastSavedSignatureRef.current = null;
+    loadedOrderIdRef.current = null;
+    currentOrderRef.current = null;
     setCartItems([]); setCoupon(null); setCustomers([]);
     setCurrentOrder(null); setPayMethod(null); setCashReceived('');
     setShowReceipt(false); setPaidOrder(null);
@@ -1159,17 +1211,17 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                       </span>
                     )}
                   </span>
-                ) : 'New Order'}
+                ) : <span>New Order</span>}
               </div>
               <div className="flex items-center gap-2 mt-0.5 flex-wrap" style={{ color: MUTED, fontSize: 12 }}>
                 {table ? (
-                  <span className="flex items-center gap-1"><Armchair size={11} /> Table {table.tableNumber.toUpperCase()}</span>
+                  <span className="flex items-center gap-1"><Armchair size={11} /> <span>Table {table.tableNumber?.toUpperCase()}</span></span>
                 ) : (
-                  <span className="flex items-center gap-1"><ShoppingBag size={11} /> Takeaway</span>
+                  <span className="flex items-center gap-1"><ShoppingBag size={11} /> <span>Takeaway</span></span>
                 )}
                 {customers.map(c => (
                   <span key={c.id} className="flex items-center gap-1 bg-violet-50 text-violet-850 border border-violet-200 px-2 py-0.5 rounded-lg text-xs font-bold font-jakarta">
-                    <User size={10} /> {c.name}
+                    <User size={10} /> <span>{c.name}</span>
                     <button 
                       onClick={(e) => { e.stopPropagation(); removeCustomer(c.id); }}
                       className="ml-1 text-violet-400 hover:text-rose-500 font-black text-xs shrink-0 cursor-pointer"
@@ -1182,7 +1234,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               </div>
             </div>
             <div className="px-2.5 py-1 rounded-full text-xs font-bold border-2" style={{ background: `${ACCENT}15`, borderColor: `${ACCENT}40`, color: ACCENT }}>
-              {cartItems.length} item{cartItems.length !== 1 ? 's' : ''}
+              <span>{`${cartItems.length} item${cartItems.length !== 1 ? 's' : ''}`}</span>
             </div>
           </div>
         </div>
@@ -1337,32 +1389,36 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               style={customers.length > 0
                 ? { background: `${ACCENT}15`, color: ACCENT, borderColor: ACCENT, boxShadow: `2px 2px 0px 0px ${FG}` }
                 : { background: WHITE, color: MUTED, borderColor: BORDER }}>
-              <User size={14} strokeWidth={2.5} />{' '}
-              {customers.length === 0
-                ? 'Customer'
-                : customers.length === 1
-                ? customers[0].name.split(' ')[0]
-                : `${customers[0].name.split(' ')[0]} (+${customers.length - 1})`}
+              <User size={14} strokeWidth={2.5} />
+              <span>
+                {customers.length === 0
+                  ? 'Customer'
+                  : customers.length === 1
+                  ? customers[0].name.split(' ')[0]
+                  : `${customers[0].name.split(' ')[0]} (+${customers.length - 1})`}
+              </span>
             </button>
             <button onClick={() => setShowCoupon(true)}
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition-all duration-200 border-2"
               style={coupon
                 ? { background: `${PINK}15`, color: '#9D174D', borderColor: PINK, boxShadow: `2px 2px 0px 0px ${FG}` }
                 : { background: WHITE, color: MUTED, borderColor: BORDER }}>
-              <Ticket size={14} strokeWidth={2.5} /> {coupon ? coupon.code : 'Coupon'}
+              <Ticket size={14} strokeWidth={2.5} />
+              <span>{coupon ? coupon.code : 'Coupon'}</span>
             </button>
             <button onClick={handleSendKitchen} disabled={kitchenLoading || !cartItems.length}
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl text-sm font-black transition-all duration-200 border-2 disabled:opacity-40"
               style={{ background: '#EFF6FF', color: '#1D4ED8', borderColor: '#BFDBFE', boxShadow: `2px 2px 0px 0px ${FG}` }}>
               {kitchenLoading ? <Loader2 size={14} className="animate-spin" /> : <ChefHat size={14} strokeWidth={2.5} />}
-              Kitchen
+              <span>Kitchen</span>
             </button>
             <button onClick={() => {
               setShowPayment(true);
             }} disabled={!cartItems.length}
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl font-black text-sm transition-all duration-200 border-2 disabled:opacity-40"
               style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}` }}>
-              <CreditCard size={14} strokeWidth={2.5} /> Charge {cartItems.length > 0 ? formatVND(total) : ''}
+              <CreditCard size={14} strokeWidth={2.5} />
+              <span>{cartItems.length > 0 ? `Charge ${formatVND(total)}` : 'Charge'}</span>
             </button>
           </div>
         )}
@@ -1604,6 +1660,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                               type="number"
                               inputMode="numeric"
                               min="0" step="1"
+                              value={cashReceived}
                               placeholder={String(activeSplitAmount)}
                               onChange={e => setCashReceived(e.target.value)}
                               className="w-full rounded-xl px-3 py-2 text-sm font-bold focus:outline-none border-2 transition bg-slate-50 border-slate-200 font-mono"

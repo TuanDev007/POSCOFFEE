@@ -87,6 +87,7 @@ export default function OrdersList({ session }) {
         loadOrder: {
           id: order.id,
           orderNumber: order.orderNumber,
+          status: order.status,
           tableId: order.tableId,
           table: order.table,
           customerIds: order.customers?.map(c => c.id) || (order.customerId ? [order.customerId] : []),

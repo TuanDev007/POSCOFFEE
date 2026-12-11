@@ -51,54 +51,70 @@ async function main() {
   console.log('  ✅ Users created');
 
   /* ── 2. CATEGORIES ─────────────────────────────────── */
-  const [hotDrinks, coldDrinks, snacks, mains, desserts] = await Promise.all([
-    prisma.productCategory.upsert({
-      where: { organizationId_name: { organizationId: defaultOrgId, name: 'Hot Drinks' } },
-      update: {},
-      create: { name: 'Hot Drinks', color: '#E53E3E', organizationId: defaultOrgId }
-    }),
-    prisma.productCategory.upsert({
-      where: { organizationId_name: { organizationId: defaultOrgId, name: 'Cold Drinks' } },
-      update: {},
-      create: { name: 'Cold Drinks', color: '#3182CE', organizationId: defaultOrgId }
-    }),
-    prisma.productCategory.upsert({
-      where: { organizationId_name: { organizationId: defaultOrgId, name: 'Snacks' } },
-      update: {},
-      create: { name: 'Snacks', color: '#DD6B20', organizationId: defaultOrgId }
-    }),
-    prisma.productCategory.upsert({
-      where: { organizationId_name: { organizationId: defaultOrgId, name: 'Mains' } },
-      update: {},
-      create: { name: 'Mains', color: '#38A169', organizationId: defaultOrgId }
-    }),
-    prisma.productCategory.upsert({
-      where: { organizationId_name: { organizationId: defaultOrgId, name: 'Desserts' } },
-      update: {},
-      create: { name: 'Desserts', color: '#805AD5', organizationId: defaultOrgId }
-    }),
-  ]);
-  console.log('  ✅ Categories created');
+  const upsertCategory = async (name, color, legacyName) => {
+    const existingNew = await prisma.productCategory.findFirst({ where: { organizationId: defaultOrgId, name } });
+    if (existingNew) {
+      return prisma.productCategory.update({ where: { id: existingNew.id }, data: { color } });
+    }
+    if (legacyName) {
+      const existingLegacy = await prisma.productCategory.findFirst({ where: { organizationId: defaultOrgId, name: legacyName } });
+      if (existingLegacy) {
+        return prisma.productCategory.update({ where: { id: existingLegacy.id }, data: { name, color } });
+      }
+    }
+    return prisma.productCategory.create({ data: { name, color, organizationId: defaultOrgId } });
+  };
+
+  const hotDrinks = await upsertCategory('Đồ uống nóng', '#E53E3E', 'Hot Drinks');
+  const coldDrinks = await upsertCategory('Đồ uống lạnh', '#3182CE', 'Cold Drinks');
+  const teaMatcha = await upsertCategory('Trà & Matcha', '#0D9488');
+  const juices = await upsertCategory('Nước ép & Sinh tố', '#F59E0B');
+  const snacks = await upsertCategory('Ăn vặt & Bánh', '#DD6B20', 'Snacks');
+  const mains = await upsertCategory('Món chính', '#38A169', 'Mains');
+  const desserts = await upsertCategory('Tráng miệng', '#805AD5', 'Desserts');
+  console.log('  ✅ Categories created (7)');
 
   /* ── 3. PRODUCTS ───────────────────────────────────── */
   const productDefs = [
-    // Hot Drinks
-    { name: 'Espresso',        categoryId: hotDrinks.id,  price: 24_000,  unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Rich, concentrated shot of pure espresso coffee.' },
-    { name: 'Cappuccino',      categoryId: hotDrinks.id,  price: 36_000, unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Double shot of espresso topped with a smooth layer of warm, foamy milk.' },
-    { name: 'Masala Chai',     categoryId: hotDrinks.id,  price: 18_000,  unitOfMeasure: 'cup',  tax: 5, showOnKds: true, description: 'Traditional Indian tea brewed with fragrant spices and fresh milk.' },
-    // Cold Drinks
-    { name: 'Cold Coffee',     categoryId: coldDrinks.id, price: 45_000, unitOfMeasure: 'glass', tax: 5, showOnKds: true, description: 'Chilled blended coffee served creamy and topped with chocolate syrup.' },
-    { name: 'Mango Lassi',     categoryId: coldDrinks.id, price: 36_000, unitOfMeasure: 'glass', tax: 5, showOnKds: false, description: 'Sweet, refreshing yogurt shake blended with fresh mango pulp.' },
-    { name: 'Iced Americano',  categoryId: coldDrinks.id, price: 42_000, unitOfMeasure: 'glass', tax: 5, showOnKds: true, description: 'Espresso shots poured over ice and cold water for a crisp start.' },
-    // Snacks
-    { name: 'Veg Sandwich',    categoryId: snacks.id,     price: 39_000, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Fresh toasted bread packed with sliced vegetables and mint chutney.' },
-    { name: 'Cheese Toast',    categoryId: snacks.id,     price: 33_000, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Crispy toasted bread loaded with melted cheddar cheese and herbs.' },
-    // Mains
-    { name: 'Paneer Pasta',    categoryId: mains.id,      price: 66_000, unitOfMeasure: 'plate', tax: 5, showOnKds: true, description: 'Italian penne pasta tossed in a creamy spiced tomato sauce with paneer cubes.' },
-    { name: 'Club Sandwich',   categoryId: mains.id,      price: 54_000, unitOfMeasure: 'piece', tax: 5, showOnKds: true, description: 'Double-decker sandwich with layered vegetables, cheese, and house spread.' },
-    // Desserts
-    { name: 'Chocolate Cake',  categoryId: desserts.id,   price: 42_000, unitOfMeasure: 'slice', tax: 5, showOnKds: true, description: 'Decadent, moist slice of double chocolate cake.' },
-    { name: 'Gulab Jamun',     categoryId: desserts.id,   price: 24_000,  unitOfMeasure: 'plate', tax: 5, showOnKds: false, description: 'Warm, soft milk-solid dumplings soaked in cardamom syrup.' },
+    // Đồ uống nóng
+    { name: 'Espresso',            categoryId: hotDrinks.id,  price: 28_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Cà phê espresso nguyên chất đậm đặc, hương thơm nồng nàn và lớp crema mịn.' },
+    { name: 'Cappuccino',          categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Espresso hai shot kết hợp sữa tươi đánh bọt mịn béo ngậy chuẩn Ý.' },
+    { name: 'Masala Chai',         categoryId: hotDrinks.id,  price: 32_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Trà đen nấu cùng sữa tươi và các loại gia vị thảo mộc Ấn Độ ấm nồng.' },
+    { name: 'Hot Latte',           categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Cà phê espresso hòa quyện sữa tươi đánh nóng mịn màng, vị dịu nhẹ.' },
+    { name: 'Caramel Macchiato',   categoryId: hotDrinks.id,  price: 52_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Espresso thơm nồng cùng sữa nóng đánh bọt và xốt caramel ngọt ngào.' },
+    { name: 'Hot Chocolate',       categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Sô-cô-la nóng nguyên chất sánh mịn phủ lớp bọt kem ca cao béo ngậy.' },
+    // Đồ uống lạnh
+    { name: 'Cold Coffee',         categoryId: coldDrinks.id, price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê xay lạnh sánh mịn, mát lạnh, phủ xốt sô-cô-la thơm béo.' },
+    { name: 'Iced Americano',      categoryId: coldDrinks.id, price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Espresso pha cùng nước lọc và đá viên, vị thanh mát sảng khoái.' },
+    { name: 'Cà phê sữa đá',       categoryId: coldDrinks.id, price: 32_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê phin truyền thống đậm đà hòa quyện sữa đặc béo thơm cùng đá lạnh.' },
+    { name: 'Bạc xỉu',             categoryId: coldDrinks.id, price: 35_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Nhiều sữa tươi và sữa đặc ngọt dịu điểm chút cà phê thơm nhẹ dễ uống.' },
+    { name: 'Cà phê muối',         categoryId: coldDrinks.id, price: 42_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê đậm vị phủ lớp kem muối biển béo mặn hài hòa, hậu vị kéo dài.' },
+    { name: 'Cold Brew Cam Sả',    categoryId: coldDrinks.id, price: 55_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê ủ lạnh 18 giờ thanh mát kết hợp hương cam vàng và sả thơm dịu.' },
+    // Trà & Matcha
+    { name: 'Trà đào cam sả',      categoryId: teaMatcha.id,  price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Trà đen ủ lạnh thanh mát cùng đào miếng giòn ngọt, cam tươi và hương sả.' },
+    { name: 'Trà vải hoa hồng',    categoryId: teaMatcha.id,  price: 48_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Trà ô long dịu nhẹ kết hợp vải thiều mọng nước và hương hoa thanh mát.' },
+    { name: 'Matcha Latte',        categoryId: teaMatcha.id,  price: 52_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bột matcha Nhật Bản nguyên chất đánh mịn cùng sữa tươi và đá viên.' },
+    { name: 'Trà sữa trân châu',   categoryId: teaMatcha.id,  price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Hồng trà đậm vị pha sữa béo thơm kèm trân châu đường đen dẻo dai.' },
+    // Nước ép & Sinh tố
+    { name: 'Mango Lassi',         categoryId: juices.id,     price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Sữa chua xay cùng xoài chín ngọt thanh, mịn màng và giải nhiệt.' },
+    { name: 'Nước ép cam tươi',    categoryId: juices.id,     price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Cam vàng vắt tươi nguyên chất mỗi ngày, giàu vitamin C mát lành.' },
+    { name: 'Sinh tố bơ',          categoryId: juices.id,     price: 48_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bơ sáp dẻo mịn xay cùng sữa tươi và sữa đặc béo ngậy tự nhiên.' },
+    { name: 'Sinh tố dâu tây',     categoryId: juices.id,     price: 50_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Dâu tây tươi xay nhuyễn cùng sữa chua mát lạnh, chua ngọt hài hòa.' },
+    // Ăn vặt & Bánh
+    { name: 'Veg Sandwich',        categoryId: snacks.id,     price: 39_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Bánh mì nướng kẹp rau củ tươi giòn và xốt thảo mộc thanh nhẹ.' },
+    { name: 'Cheese Toast',        categoryId: snacks.id,     price: 35_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Bánh mì nướng giòn rụm phủ phô mai cheddar tan chảy và lá thơm.' },
+    { name: 'Butter Croissant',    categoryId: snacks.id,     price: 38_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh sừng bò nướng vàng giòn ngàn lớp thơm lừng bơ Pháp.' },
+    { name: 'Khoai tây chiên',     categoryId: snacks.id,     price: 35_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Khoai tây chiên giòn rụm bên ngoài, mềm bùi bên trong kèm tương ớt và mayo.' },
+    { name: 'Gà rán popcorn',      categoryId: snacks.id,     price: 49_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Ức gà cắt viên chiên giòn tẩm gia vị vừa miệng, chấm xốt cay ngọt.' },
+    // Món chính
+    { name: 'Paneer Pasta',        categoryId: mains.id,      price: 68_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Mì ống penne sốt cà chua kem béo kiểu Ý kết hợp phô mai tươi đậm vị.' },
+    { name: 'Club Sandwich',       categoryId: mains.id,      price: 58_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Sandwich hai tầng đầy đặn với rau tươi, phô mai và xốt đặc biệt của quán.' },
+    { name: 'Spaghetti Bolognese', categoryId: mains.id,      price: 75_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Mì Ý sợi dai trộn xốt thịt bò bằm cà chua hầm chậm và phô mai Parmesan.' },
+    // Tráng miệng
+    { name: 'Chocolate Cake',      categoryId: desserts.id,   price: 48_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh sô-cô-la hai lớp mềm ẩm, đậm vị ca cao nguyên chất.' },
+    { name: 'Gulab Jamun',         categoryId: desserts.id,   price: 30_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: false, description: 'Bánh sữa chiên vàng mềm mịn ngâm siro thảo quả ngọt dịu ấm áp.' },
+    { name: 'Tiramisu',            categoryId: desserts.id,   price: 55_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh tiramisu mềm mịn thấm đẫm cà phê espresso, kem mascarpone và ca cao.' },
+    { name: 'Berry Cheesecake',    categoryId: desserts.id,   price: 52_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh phô mai lạnh mịn béo phủ lớp mứt quả mọng chua ngọt thanh mát.' },
   ];
 
   const products = {};
@@ -109,12 +125,19 @@ async function main() {
     } else {
       p = await prisma.product.update({
         where: { id: p.id },
-        data: { description: def.description },
+        data: {
+          categoryId: def.categoryId,
+          price: def.price,
+          unitOfMeasure: def.unitOfMeasure,
+          tax: def.tax,
+          showOnKds: def.showOnKds,
+          description: def.description,
+        },
       });
     }
     products[p.name] = p;
   }
-  console.log('  ✅ Products created (12)');
+  console.log('  ✅ Products created/updated (32)');
 
   /* ── 4. PAYMENT METHODS ────────────────────────────── */
   const pmDefs = [
@@ -466,8 +489,8 @@ async function main() {
 
   console.log('\n🎉 Seed complete! Summary:');
   console.log(`   👤 Users:       3 (1 admin, 2 employees)`);
-  console.log(`   🏷️  Categories:  5`);
-  console.log(`   🛍️  Products:    12`);
+  console.log(`   🏷️  Categories:  7`);
+  console.log(`   🛍️  Products:    32`);
   console.log(`   🪑 Tables:      8 (2 floors)`);
   console.log(`   🎫 Coupons:     3`);
   console.log(`   📋 Orders:      8 (4 PAID, 2 KITCHEN, 1 DRAFT, 1 CANCELLED)`);

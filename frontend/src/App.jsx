@@ -14,6 +14,7 @@ import Users from './pages/backend/Users';
 import Reports from './pages/backend/Reports';
 import PosTerminal from './pages/pos/PosTerminal';
 import KitchenDisplay from './pages/kitchen/KitchenDisplay';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 
 
 /* ── Splash shown while localStorage is being read ───────── */
@@ -80,26 +81,28 @@ function GuestGuard({ children }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
-      <Routes>
-        <Route path="/login" element={<GuestGuard><Login /></GuestGuard>} />
-        <Route path="/signup" element={<GuestGuard><Signup /></GuestGuard>} />
-        <Route path="/kitchen" element={<KitchenDisplay />} />
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
+        <Routes>
+          <Route path="/login" element={<GuestGuard><Login /></GuestGuard>} />
+          <Route path="/signup" element={<GuestGuard><Signup /></GuestGuard>} />
+          <Route path="/kitchen" element={<KitchenDisplay />} />
 
-        <Route path="/pos" element={<AuthGuard><PosTerminal /></AuthGuard>} />
-        <Route path="/backend" element={<AdminGuard><BackendLayout /></AdminGuard>}>
-          <Route index element={<Dashboard />} />
-          <Route path="products" element={<Products />} />
-          <Route path="categories" element={<Categories />} />
-          <Route path="payment-methods" element={<PaymentMethods />} />
-          <Route path="tables" element={<Tables />} />
-          <Route path="coupons" element={<Coupons />} />
-          <Route path="users" element={<Users />} />
-          <Route path="reports" element={<Reports />} />
-        </Route>
-        <Route path="/" element={<GuestGuard><Navigate to="/login" replace /></GuestGuard>} />
-      </Routes>
-    </BrowserRouter>
+          <Route path="/pos" element={<AuthGuard><PosTerminal /></AuthGuard>} />
+          <Route path="/backend" element={<AdminGuard><BackendLayout /></AdminGuard>}>
+            <Route index element={<Dashboard />} />
+            <Route path="products" element={<Products />} />
+            <Route path="categories" element={<Categories />} />
+            <Route path="payment-methods" element={<PaymentMethods />} />
+            <Route path="tables" element={<Tables />} />
+            <Route path="coupons" element={<Coupons />} />
+            <Route path="users" element={<Users />} />
+            <Route path="reports" element={<Reports />} />
+          </Route>
+          <Route path="/" element={<GuestGuard><Navigate to="/login" replace /></GuestGuard>} />
+        </Routes>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }

@@ -5,7 +5,7 @@ import { formatVND } from '../../utils/currency.js';
 import toast from 'react-hot-toast';
 import { UtensilsCrossed, Edit3, Trash2, X, Plus, Check } from 'lucide-react';
 
-const UNITS = ['piece', 'cup', 'glass', 'plate', 'bowl', 'bottle', 'kg', 'g', 'ml', 'l'];
+const UNITS = ['ly', 'tách', 'phần', 'miếng', 'đĩa', 'chai', 'piece', 'cup', 'glass', 'plate', 'bowl', 'bottle', 'kg', 'g', 'ml', 'l'];
 
 function Modal({ title, onClose, children }) {
   return (

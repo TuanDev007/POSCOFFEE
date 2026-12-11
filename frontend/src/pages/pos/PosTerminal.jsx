@@ -1,5 +1,5 @@
 import { formatVND } from '../../utils/currency';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
@@ -190,6 +190,12 @@ export default function PosTerminal() {
     setMenuOpen(false);
   };
 
+  const handleOpenFloorPopup = useCallback(() => setShowFloorPopup(true), []);
+  const handleOrderComplete = useCallback(() => {
+    setSelectedTable(null);
+    setCurrentOrder(null);
+  }, []);
+
   /* ── Loading ── */
   if (sessionLoading) {
     return (
@@ -261,7 +267,7 @@ export default function PosTerminal() {
               : { background: '#F8FAFC', border: `2px solid ${BORDER}`, color: MUTED_FG }}
           >
             <LayoutGrid size={14} strokeWidth={2.5} />
-            {selectedTable ? `Table ${selectedTable.tableNumber.toUpperCase()}` : 'No Table'}
+            <span>{selectedTable ? `Table ${selectedTable.tableNumber?.toUpperCase() || ''}` : 'No Table'}</span>
           </button>
 
           {/* Session timer */}
@@ -269,7 +275,10 @@ export default function PosTerminal() {
             <div className="hidden lg:flex items-center gap-1.5 px-2 xl:px-3 py-2 rounded-xl"
                  style={{ background: `${EMERALD}20`, border: `2px solid ${EMERALD}60` }}>
               <span className="w-1.5 h-1.5 rounded-full animate-pulse shrink-0" style={{ background: EMERALD }} />
-              <span className="whitespace-nowrap text-xs font-semibold tabular-nums" style={{ color: '#059669', fontFamily: FONT_BODY }}><span className="hidden xl:inline">Session: </span>{sessionTimer}</span>
+              <span className="whitespace-nowrap text-xs font-semibold tabular-nums" style={{ color: '#059669', fontFamily: FONT_BODY }}>
+                <span className="hidden xl:inline">Session: </span>
+                <span>{sessionTimer}</span>
+              </span>
             </div>
           )}
 
@@ -418,9 +427,9 @@ export default function PosTerminal() {
             session={session}
             existingOrder={currentOrder}
             initialOrder={currentOrder}
-            onTableClick={() => setShowFloorPopup(true)}
-            onOrderComplete={() => { setSelectedTable(null); setCurrentOrder(null); }}
-            onOrderUpdate={(order) => setCurrentOrder(order)}
+            onTableClick={handleOpenFloorPopup}
+            onOrderComplete={handleOrderComplete}
+            onOrderUpdate={setCurrentOrder}
           />
         )}
         {currentView === 'orders-list' && <OrdersList session={session} />}
