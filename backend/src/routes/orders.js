@@ -10,6 +10,7 @@ const calcOrder = async (lines, couponCode, organizationId) => {
   let subtotal = 0;
   let preDiscountTaxAmount = 0;
   const processedLines = [];
+  const quantitiesByProduct = new Map();
   for (const line of lines) {
     const product = await prisma.product.findFirst({
       where: { id: line.productId, organizationId }
@@ -19,9 +20,13 @@ const calcOrder = async (lines, couponCode, organizationId) => {
     subtotal += lineTotal;
     const productTaxRate = parseFloat(product.tax || 0);
     preDiscountTaxAmount += lineTotal * (productTaxRate / 100);
-    processedLines.push({ productId: line.productId, quantity: line.quantity, unitPrice: parseFloat(product.price), lineTotal, discount: 0 });
+    const note = typeof line.note === 'string' ? line.note.trim().slice(0, 160) || null : null;
+    processedLines.push({ productId: line.productId, quantity: line.quantity, unitPrice: parseFloat(product.price), lineTotal, discount: 0, note });
+    const quantity = (quantitiesByProduct.get(line.productId) ?? 0) + Number(line.quantity);
+    quantitiesByProduct.set(line.productId, quantity);
   }
-  const { totalDiscount: promoDiscount } = await applyPromotions(lines, subtotal, organizationId);
+  const promotionLines = Array.from(quantitiesByProduct, ([productId, quantity]) => ({ productId, quantity }));
+  const { totalDiscount: promoDiscount } = await applyPromotions(promotionLines, subtotal, organizationId);
   let couponDiscount = 0;
   if (couponCode) {
     const coupon = await prisma.coupon.findFirst({
@@ -53,7 +58,7 @@ router.get('/', verifyToken, requireEmployee, async (req, res) => {
       const sess = await prisma.posSession.findFirst({
         where: { id: sessionId, organizationId: req.user.organizationId }
       });
-      if (!sess) return res.status(404).json({ error: 'Session not found' });
+      if (!sess) return res.status(404).json({ error: 'Không tìm thấy ca làm việc' });
       where.sessionId = sessionId;
     }
     if (status) where.status = status;
@@ -71,7 +76,7 @@ router.get('/', verifyToken, requireEmployee, async (req, res) => {
       orderBy: { createdAt: 'desc' }
     });
     res.json(orders);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.post('/', verifyToken, requireEmployee, async (req, res) => {
@@ -82,14 +87,14 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
     const session = await prisma.posSession.findFirst({
       where: { id: sessionId, organizationId: req.user.organizationId }
     });
-    if (!session) return res.status(404).json({ error: 'Session not found or access denied' });
+    if (!session) return res.status(404).json({ error: 'Không tìm thấy ca làm việc hoặc bạn không có quyền truy cập' });
 
     // Verify table belongs to organization
     if (tableId) {
       const table = await prisma.table.findFirst({
         where: { id: tableId, organizationId: req.user.organizationId }
       });
-      if (!table) return res.status(404).json({ error: 'Table not found or access denied' });
+      if (!table) return res.status(404).json({ error: 'Không tìm thấy bàn hoặc bạn không có quyền truy cập' });
     }
 
     let customerConnect = [];
@@ -109,7 +114,7 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
         }
       });
       if (dbCustCount !== customerConnect.length) {
-        return res.status(404).json({ error: 'One or more customers not found' });
+        return res.status(404).json({ error: 'Không tìm thấy một hoặc nhiều khách hàng' });
       }
     }
 
@@ -138,7 +143,7 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
     });
     if (tableId) await prisma.table.update({ where: { id: tableId }, data: { currentOrderId: order.id } });
     res.status(201).json(order);
-  } catch (e) { console.error(e); res.status(500).json({ error: e.message || 'Something went wrong' }); }
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.get('/:id', verifyToken, requireEmployee, async (req, res) => {
@@ -147,9 +152,9 @@ router.get('/:id', verifyToken, requireEmployee, async (req, res) => {
       where: { id: req.params.id, organizationId: req.user.organizationId },
       include: { lines: { include: { product: { include: { category: true } } } }, customers: true, table: true, kdsTicket: true, payments: true }
     });
-    if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (!order) return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
     res.json(order);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.put('/:id/send-kitchen', verifyToken, requireEmployee, async (req, res) => {
@@ -157,7 +162,7 @@ router.put('/:id/send-kitchen', verifyToken, requireEmployee, async (req, res) =
     const existing = await prisma.order.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!existing) return res.status(404).json({ error: 'Order not found' });
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
 
     const order = await prisma.order.update({
       where: { id: req.params.id },
@@ -194,24 +199,24 @@ router.put('/:id/send-kitchen', verifyToken, requireEmployee, async (req, res) =
       io.to(roomName).emit('ticket-updated', fullTicket);
     }
     res.json(order);
-  } catch (e) { console.error(e); res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.put('/:id/pay', verifyToken, requireEmployee, async (req, res) => {
   try {
     const { paymentMethod, paymentReference, payments } = req.body;
     if (!paymentMethod && (!payments || payments.length === 0)) {
-      return res.status(404).json({ error: 'Payment method or payments array required' });
+      return res.status(404).json({ error: 'Vui lòng cung cấp phương thức hoặc các khoản thanh toán' });
     }
 
     const existingOrder = await prisma.order.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!existingOrder) return res.status(404).json({ error: 'Order not found' });
+    if (!existingOrder) return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
 
     let paymentRecords = [];
     if (Array.isArray(payments) && payments.length > 0) {
-      if (payments.some(p => !p || !isVND(p.amount))) return res.status(400).json({ error: 'Payments require whole VND amounts' });
+      if (payments.some(p => !p || !isVND(p.amount))) return res.status(400).json({ error: 'Các khoản thanh toán phải là số nguyên đồng' });
       paymentRecords = payments.map(p => ({
         amount: parseFloat(p.amount),
         paymentMethod: p.method,
@@ -226,17 +231,18 @@ router.put('/:id/pay', verifyToken, requireEmployee, async (req, res) => {
     }
 
     if (paymentRecords.some(p => !['CASH', 'CARD'].includes(p.paymentMethod))) {
-      return res.status(400).json({ error: 'Choose a supported VND payment method' });
+      return res.status(400).json({ error: 'Vui lòng chọn phương thức thanh toán hỗ trợ VND' });
     }
     if (paymentRecords.reduce((sum, p) => sum + Number(p.amount), 0) !== Number(existingOrder.total)) {
-      return res.status(400).json({ error: 'Payments must add up to the order total in VND' });
+      return res.status(400).json({ error: 'Tổng các khoản thanh toán phải bằng tổng tiền đơn hàng' });
     }
+    const orderPaymentMethod = paymentMethod || 'SPLIT';
     const order = await prisma.order.update({
       where: { id: req.params.id },
       data: {
         status: 'PAID',
-        paymentMethod: paymentMethod || 'SPLIT',
-        paymentReference: paymentReference || 'Split Payments',
+        paymentMethod: orderPaymentMethod,
+        paymentReference: paymentReference || (orderPaymentMethod === 'SPLIT' ? 'Chia hóa đơn' : null),
         payments: { create: paymentRecords }
       },
       include: { lines: { include: { product: true } }, customers: true, table: true, payments: true }
@@ -250,7 +256,7 @@ router.put('/:id/pay', verifyToken, requireEmployee, async (req, res) => {
     res.json(order);
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: e.message || 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 
@@ -260,9 +266,9 @@ router.put('/:id/cancel', verifyToken, requireEmployee, async (req, res) => {
       where: { id: req.params.id, organizationId: req.user.organizationId },
       include: { kdsTicket: true }
     });
-    if (!existing) return res.status(404).json({ error: 'Order not found' });
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
     if (existing.status === 'READY') {
-      return res.status(400).json({ error: 'Cannot cancel an order that is ready from the kitchen. Please complete the payment.' });
+      return res.status(400).json({ error: 'Món đã sẵn sàng nên không thể hủy đơn. Vui lòng hoàn tất thanh toán.' });
     }
     
     if (existing.kdsTicket) {
@@ -276,7 +282,7 @@ router.put('/:id/cancel', verifyToken, requireEmployee, async (req, res) => {
     io.to(`kds-room-${req.user.organizationId}`).emit('order-cancelled', { orderId: order.id });
 
     res.json(order);
-  } catch (e) { res.status(500).json({ error: e.message || 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
@@ -289,10 +295,10 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
       include: { lines: true }
     });
     if (!existingOrder) {
-      return res.status(404).json({ error: 'Order not found' });
+      return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
     }
     if (existingOrder.status !== 'DRAFT' && existingOrder.status !== 'SENT_TO_KITCHEN' && existingOrder.status !== 'READY') {
-      return res.status(400).json({ error: 'Only draft, kitchen, or ready orders can be updated' });
+      return res.status(400).json({ error: 'Chỉ có thể sửa đơn nháp, đơn đã gửi bếp hoặc đơn đã sẵn sàng' });
     }
 
     // Verify table belongs to organization
@@ -300,7 +306,7 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
       const table = await prisma.table.findFirst({
         where: { id: tableId, organizationId: req.user.organizationId }
       });
-      if (!table) return res.status(404).json({ error: 'Table not found or access denied' });
+      if (!table) return res.status(404).json({ error: 'Không tìm thấy bàn hoặc bạn không có quyền truy cập' });
     }
 
     let customerConnect = [];
@@ -320,7 +326,7 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
         }
       });
       if (dbCustCount !== customerConnect.length) {
-        return res.status(404).json({ error: 'One or more customers not found' });
+        return res.status(404).json({ error: 'Không tìm thấy một hoặc nhiều khách hàng' });
       }
     }
 
@@ -389,14 +395,14 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
     res.json(order);
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: e.message || 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 
 router.post('/:id/send-receipt', verifyToken, requireEmployee, async (req, res) => {
   try {
     const { email } = req.body;
-    if (!email) return res.status(400).json({ error: 'Email address required' });
+    if (!email) return res.status(400).json({ error: 'Vui lòng nhập địa chỉ email' });
 
     const order = await prisma.order.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId },
@@ -406,13 +412,13 @@ router.post('/:id/send-receipt', verifyToken, requireEmployee, async (req, res) 
         customers: true,
       },
     });
-    if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (!order) return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
 
     await sendReceiptEmail(email, order);
-    res.json({ message: `Receipt sent to ${email}` });
+    res.json({ message: `Đã gửi hóa đơn đến ${email}` });
   } catch (e) {
-    console.error('Email error:', e);
-    res.status(500).json({ error: e.message || 'Failed to send email. Check EMAIL_USER and EMAIL_PASS in env variables.' });
+    console.error('Lỗi gửi email:', e);
+    res.status(500).json({ error: 'Không gửi được hóa đơn. Vui lòng kiểm tra cấu hình email.' });
   }
 });
 

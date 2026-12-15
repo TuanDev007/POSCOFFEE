@@ -12,6 +12,7 @@ import {
   Printer, FileSpreadsheet, FileText, AlertTriangle
 } from 'lucide-react';
 
+const REPORT_PERIODS = { today: 'Hôm nay', week: 'Tuần này', month: 'Tháng này', custom: 'Khoảng thời gian tùy chọn' };
 const wholeVND = (value) => Math.round(Number(value || 0));
 
 const StatCard = ({ label, value, icon: Icon, iconBg, iconColor, sub }) => (
@@ -35,7 +36,7 @@ const CustomTooltip = ({ active, payload, label }) => {
     <div className="bg-white border-2 border-slate-800 rounded-xl p-3 text-sm shadow-pop-sm text-slate-800">
       <p className="text-slate-400 mb-1 font-bold">{label}</p>
       {revenue && <p className="text-[#8B5CF6] font-black">{formatVND(revenue.value)}</p>}
-      {orders && <p className="text-blue-500 font-semibold">{orders.value} orders</p>}
+      {orders && <p className="text-blue-500 font-semibold">{orders.value} đơn</p>}
     </div>
   );
 };
@@ -43,19 +44,20 @@ const CustomTooltip = ({ active, payload, label }) => {
 function buildPrintHTML(data, period) {
   const prodRows = (data.topProducts || [])
     .map((p, i) => `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.qty}</td><td>${formatVND(p.revenue)}</td></tr>`)
-    .join('') || '<tr><td colspan="4" class="e">Không có dữ liệu</td></tr>';
+    .join('') || '<tr><td colspan="4" class="e">Chưa có dữ liệu</td></tr>';
   const ordRows = (data.topOrders || [])
     .map(o => `<tr><td>${o.orderNumber}</td><td>${formatVND(o.total)}</td><td>${new Date(o.createdAt).toLocaleString('vi-VN')}</td></tr>`)
-    .join('') || '<tr><td colspan="3" class="e">Không có dữ liệu</td></tr>';
+    .join('') || '<tr><td colspan="3" class="e">Chưa có dữ liệu</td></tr>';
   const catRows = (data.topCategories || [])
     .map(c => `<tr><td>${c.name}</td><td>${formatVND(c.revenue)}</td></tr>`)
-    .join('') || '<tr><td colspan="2" class="e">Không có dữ liệu</td></tr>';
+    .join('') || '<tr><td colspan="2" class="e">Chưa có dữ liệu</td></tr>';
 
   return [
-    '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cafe POS Report</title>',
+    '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Báo cáo Cafe POS</title>',
+    `<link rel="stylesheet" href="${new URL(import.meta.env.BASE_URL + 'fonts/be-vietnam-pro/font.css', document.baseURI)}">`,
     '<style>',
     '*{margin:0;padding:0;box-sizing:border-box}',
-    'body{font-family:Segoe UI,Arial,sans-serif;color:#111;background:#fff;padding:28px;font-size:13px}',
+    'body{font-family:Be Vietnam Pro,system-ui,sans-serif;color:#111;background:#fff;padding:28px;font-size:13px}',
     'h1{font-size:20px;font-weight:800;color:#ea580c;margin-bottom:2px}',
     '.meta{font-size:11px;color:#888;margin-bottom:20px}',
     '.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px}',
@@ -74,23 +76,23 @@ function buildPrintHTML(data, period) {
     'footer{margin-top:24px;font-size:9px;color:#9ca3af;text-align:center;border-top:1px solid #f3f4f6;padding-top:10px}',
     '@media print{body{padding:14px}}',
     '</style></head><body>',
-    '<h1>Cafe POS - Sales Report</h1>',
-    `<div class="meta">Period: <b>${period}</b> &nbsp;|&nbsp; Generated: ${new Date().toLocaleString('vi-VN')}</div>`,
+    '<h1>Cafe POS · Báo cáo bán hàng</h1>',
+    `<div class="meta">Kỳ báo cáo: <b>${REPORT_PERIODS[period]}</b> &nbsp;|&nbsp; Tạo lúc: ${new Date().toLocaleString('vi-VN')}</div>`,
     '<div class="stats">',
-    `<div class="stat"><div class="sl">Tổng số đơn</div><div class="sv">${data.totalOrders}</div><div class="ss">Period: ${period}</div></div>`,
+    `<div class="stat"><div class="sl">Tổng số đơn</div><div class="sv">${data.totalOrders}</div><div class="ss">Kỳ báo cáo: ${REPORT_PERIODS[period]}</div></div>`,
     `<div class="stat"><div class="sl">Tổng doanh thu</div><div class="sv">${formatVND(data.revenue)}</div><div class="ss">Chỉ tính đơn đã thanh toán</div></div>`,
     `<div class="stat"><div class="sl">Giá trị đơn trung bình</div><div class="sv">${formatVND(data.avgOrderValue)}</div></div>`,
-    `<div class="stat"><div class="sl">Top Product</div><div class="sv" style="font-size:13px">${data.topProducts?.[0]?.name||'-'}</div><div class="ss">${data.topProducts?.[0]?data.topProducts[0].qty+' sold':''}</div></div>`,
+    `<div class="stat"><div class="sl">Món bán chạy nhất</div><div class="sv" style="font-size:13px">${data.topProducts?.[0]?.name||'-'}</div><div class="ss">${data.topProducts?.[0]?data.topProducts[0].qty+' món đã bán':''}</div></div>`,
     '</div>',
     '<div class="row">',
     '<div class="box"><div class="bt">Món bán chạy</div>',
-    `<table><thead><tr><th>#</th><th>Product</th><th>Số lượng</th><th>Revenue</th></tr></thead><tbody>${prodRows}</tbody></table></div>`,
-    '<div class="box"><div class="bt">Đơn hàng giá trị cao</div>',
-    `<table><thead><tr><th>Mã đơn</th><th>Số tiền</th><th>Time</th></tr></thead><tbody>${ordRows}</tbody></table></div>`,
+    `<table><thead><tr><th>#</th><th>Sản phẩm</th><th>SL</th><th>Doanh thu</th></tr></thead><tbody>${prodRows}</tbody></table></div>`,
+    '<div class="box"><div class="bt">Đơn có giá trị cao nhất</div>',
+    `<table><thead><tr><th>Mã đơn</th><th>Số tiền</th><th>Thời gian</th></tr></thead><tbody>${ordRows}</tbody></table></div>`,
     '<div class="box"><div class="bt">Doanh thu theo danh mục</div>',
-    `<table><thead><tr><th>Danh mục</th><th>Revenue</th></tr></thead><tbody>${catRows}</tbody></table></div>`,
+    `<table><thead><tr><th>Danh mục</th><th>Doanh thu</th></tr></thead><tbody>${catRows}</tbody></table></div>`,
     '</div>',
-    `<footer>Cafe POS &mdash; Confidential &mdash; ${new Date().toLocaleDateString('vi-VN')}</footer>`,
+    `<footer>Cafe POS &mdash; Nội bộ &mdash; ${new Date().toLocaleDateString('vi-VN')}</footer>`,
     '</body></html>',
   ].join('');
 }
@@ -121,13 +123,13 @@ export default function Reports() {
       if (employeeId) params.set('employeeId', employeeId);
       const res = await api.get(`/reports/dashboard?${params}`);
       setData(res);
-    } catch { toast.error('Failed to load report'); }
+    } catch { toast.error('Không thể tải báo cáo'); }
     finally { setLoading(false); }
   }, [period, employeeId, customFrom, customTo]);
 
   /* ── PDF: hidden iframe (no popup blocker) ──────────── */
   const handleExportPDF = () => {
-    if (!data) return toast.error('No report data to export');
+    if (!data) return toast.error('Chưa có dữ liệu để xuất');
     const old = document.getElementById('__print_frame__');
     if (old) old.remove();
 
@@ -155,42 +157,42 @@ export default function Reports() {
       setTimeout(() => iframe.remove(), 2000);
     }, 800);
 
-    toast.success('Print dialog opening…');
+    toast.success('Đang mở hộp thoại in…');
   };
 
   /* ── Build xlsx workbook from data ── */
   const buildWorkbook = () => {
     const wb = XLSX.utils.book_new();
     const ws1 = XLSX.utils.aoa_to_sheet([
-      ['Cafe POS — Sales Report', '', `Period: ${period}`],
-      ['Generated:', new Date().toLocaleString('vi-VN')],
+      ['Cafe POS · Báo cáo bán hàng', '', `Kỳ báo cáo: ${REPORT_PERIODS[period]}`],
+      ['Tạo lúc:', new Date().toLocaleString('vi-VN')],
       [],
-      ['Metric','Value'],
-      ['Total Orders', data.totalOrders],
-      ['Total Revenue (VND)', wholeVND(data.revenue)],
-      ['Avg Order Value (VND)', wholeVND(data.avgOrderValue)],
-      ['Top Product', data.topProducts?.[0]?.name||'-'],
+      ['Chỉ số','Giá trị'],
+      ['Tổng số đơn', data.totalOrders],
+      ['Tổng doanh thu (VND)', wholeVND(data.revenue)],
+      ['Giá trị đơn trung bình (VND)', wholeVND(data.avgOrderValue)],
+      ['Món bán chạy nhất', data.topProducts?.[0]?.name||'-'],
     ]);
     ws1['!cols']=[{wch:26},{wch:22}];
-    XLSX.utils.book_append_sheet(wb, ws1, 'Summary');
+    XLSX.utils.book_append_sheet(wb, ws1, 'Tổng quan');
     const ws2 = XLSX.utils.aoa_to_sheet([
-      ['#','Product','Qty Sold','Revenue (VND)'],
+      ['#','Sản phẩm','Số lượng bán','Doanh thu (VND)'],
       ...(data.topProducts||[]).map((p,i)=>[i+1,p.name,p.qty,wholeVND(p.revenue)]),
     ]);
     ws2['!cols']=[{wch:4},{wch:28},{wch:10},{wch:16}];
-    XLSX.utils.book_append_sheet(wb, ws2, 'Top Products');
+    XLSX.utils.book_append_sheet(wb, ws2, 'Món bán chạy');
     const ws3 = XLSX.utils.aoa_to_sheet([
-      ['Category','Revenue (VND)'],
+      ['Danh mục','Doanh thu (VND)'],
       ...(data.topCategories||[]).map(c=>[c.name,wholeVND(c.revenue)]),
     ]);
     ws3['!cols']=[{wch:22},{wch:16}];
-    XLSX.utils.book_append_sheet(wb, ws3, 'Categories');
+    XLSX.utils.book_append_sheet(wb, ws3, 'Danh mục');
     const ws4 = XLSX.utils.aoa_to_sheet([
-      ['Order #','Amount (VND)','Date & Time'],
+      ['Mã đơn','Số tiền (VND)','Ngày và giờ'],
       ...(data.topOrders||[]).map(o=>[o.orderNumber,wholeVND(o.total),new Date(o.createdAt).toLocaleString('vi-VN')]),
     ]);
     ws4['!cols']=[{wch:20},{wch:16},{wch:24}];
-    XLSX.utils.book_append_sheet(wb, ws4, 'Orders');
+    XLSX.utils.book_append_sheet(wb, ws4, 'Đơn hàng');
     return wb;
   };
 
@@ -198,16 +200,16 @@ export default function Reports() {
   const buildCSV = () => {
     const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
     return '\uFEFF' + [
-      ['Cafe POS Report',`Period:${period}`,`Generated:${new Date().toLocaleString('vi-VN')}`],
-      [],['SUMMARY'],
+      ['Báo cáo Cafe POS',`Kỳ báo cáo:${REPORT_PERIODS[period]}`,`Tạo lúc:${new Date().toLocaleString('vi-VN')}`],
+      [],['TỔNG QUAN'],
       ['Tổng số đơn',data.totalOrders],
-      ['Total Revenue (VND)',wholeVND(data.revenue)],
-      ['Avg Order Value (VND)',wholeVND(data.avgOrderValue)],
-      [],['TOP PRODUCTS'],['#','Product','Qty Sold','Revenue (VND)'],
+      ['Tổng doanh thu (VND)',wholeVND(data.revenue)],
+      ['Giá trị đơn trung bình (VND)',wholeVND(data.avgOrderValue)],
+      [],['MÓN BÁN CHẠY'],['#','Sản phẩm','Số lượng bán','Doanh thu (VND)'],
       ...(data.topProducts||[]).map((p,i)=>[i+1,p.name,p.qty,wholeVND(p.revenue)]),
-      [],['TOP CATEGORIES'],['Danh mục','Revenue (VND)'],
+      [],['DANH MỤC BÁN CHẠY'],['Danh mục','Doanh thu (VND)'],
       ...(data.topCategories||[]).map(c=>[c.name,wholeVND(c.revenue)]),
-      [],['TOP ORDERS'],['Mã đơn','Amount (VND)','Date & Time'],
+      [],['ĐƠN CÓ GIÁ TRỊ CAO NHẤT'],['Mã đơn','Số tiền (VND)','Ngày và giờ'],
       ...(data.topOrders||[]).map(o=>[o.orderNumber,wholeVND(o.total),new Date(o.createdAt).toLocaleString('vi-VN')]),
     ].map(r=>r.map(q).join(',')).join('\r\n');
   };
@@ -224,12 +226,12 @@ export default function Reports() {
       if ('showSaveFilePicker' in window) {
         const handle = await window.showSaveFilePicker({
           suggestedName: name,
-          types: [{ description:'Excel Workbook', accept:{ 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'] } }],
+          types: [{ description:'Tệp Excel', accept:{ 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'] } }],
         });
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
-        toast.success('Excel file saved!');
+        toast.success('Đã lưu tệp Excel!');
       } else {
         const url = URL.createObjectURL(blob);
         const a   = Object.assign(document.createElement('a'), { href:url, download:name });
@@ -238,7 +240,7 @@ export default function Reports() {
         toast.success('Đã tải tệp Excel!');
       }
     } catch (e) {
-      if (e.name !== 'AbortError') toast.error('Export failed: ' + e.message);
+      if (e.name !== 'AbortError') toast.error('Không thể xuất tệp Excel');
     }
   };
 
@@ -253,12 +255,12 @@ export default function Reports() {
       if ('showSaveFilePicker' in window) {
         const handle = await window.showSaveFilePicker({
           suggestedName: name,
-          types: [{ description:'CSV File', accept:{ 'text/csv':['.csv'] } }],
+          types: [{ description:'Tệp CSV', accept:{ 'text/csv':['.csv'] } }],
         });
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
-        toast.success('CSV file saved!');
+        toast.success('Đã lưu tệp CSV!');
       } else {
         const url = URL.createObjectURL(blob);
         const a   = Object.assign(document.createElement('a'), { href:url, download:name });
@@ -267,7 +269,7 @@ export default function Reports() {
         toast.success('Đã tải tệp CSV!');
       }
     } catch (e) {
-      if (e.name !== 'AbortError') toast.error('Export failed: ' + e.message);
+      if (e.name !== 'AbortError') toast.error('Không thể xuất tệp CSV');
     }
   };
 
@@ -283,31 +285,31 @@ export default function Reports() {
       {/* ── Filters Bar ── */}
       <div className="flex flex-wrap items-end gap-4 mb-6 bg-white border-2 border-slate-800 rounded-2xl p-5 shadow-pop-sm">
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">Khoảng thời gian</label>
+          <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">Kỳ báo cáo</label>
           <select value={period} onChange={e => setPeriod(e.target.value)}
             className="bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#34D399] font-semibold transition">
             <option value="today">Hôm nay</option>
             <option value="week">Tuần này</option>
             <option value="month">Tháng này</option>
-            <option value="custom">Khoảng tùy chọn</option>
+            <option value="custom">Tùy chọn</option>
           </select>
         </div>
         {period === 'custom' && (
           <>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">From</label>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">Từ ngày</label>
               <input type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)}
                 className="bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#34D399] font-semibold transition" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">To</label>
+              <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">Đến ngày</label>
               <input type="date" value={customTo} onChange={e => setCustomTo(e.target.value)}
                 className="bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#34D399] font-semibold transition" />
             </div>
           </>
         )}
         <div>
-          <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">Employee</label>
+          <label className="block text-xs font-bold text-slate-500 uppercase mb-1 px-0.5">Nhân viên</label>
           <select value={employeeId} onChange={e => setEmployeeId(e.target.value)}
             className="bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#34D399] font-semibold transition">
             <option value="">Tất cả nhân viên</option>
@@ -316,20 +318,20 @@ export default function Reports() {
         </div>
         <button onClick={fetchReport} disabled={loading}
           className="bg-[#34D399] hover:bg-[#28b380] text-slate-900 border-2 border-slate-800 px-5 py-2.5 rounded-xl text-sm font-bold shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all disabled:opacity-50">
-          {loading ? 'Loading…' : 'Apply Filters'}
+          {loading ? 'Đang tải…' : 'Áp dụng bộ lọc'}
         </button>
         <div className="flex gap-2 ml-auto">
           <button onClick={handleExportPDF}
             className="bg-rose-500 hover:bg-rose-600 text-white border-2 border-slate-800 px-4 py-2.5 rounded-xl text-sm font-bold shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-2">
-            <Printer size={15} /> Export PDF
+            <Printer size={15} /> Xuất PDF
           </button>
           <button onClick={handleExportXLS}
             className="bg-emerald-500 hover:bg-emerald-600 text-white border-2 border-slate-800 px-4 py-2.5 rounded-xl text-sm font-bold shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-2">
-            <FileSpreadsheet size={15} /> Export XLS
+            <FileSpreadsheet size={15} /> Xuất Excel
           </button>
           <button onClick={handleExportCSV}
             className="bg-sky-500 hover:bg-sky-600 text-white border-2 border-slate-800 px-4 py-2.5 rounded-xl text-sm font-bold shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-2">
-            <FileText size={15} /> Export CSV
+            <FileText size={15} /> Xuất CSV
           </button>
         </div>
       </div>
@@ -342,10 +344,10 @@ export default function Reports() {
         <>
           {/* ── Stat Cards ── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-            <StatCard label="Tổng số đơn"    value={data.totalOrders}        icon={Clipboard} iconBg="bg-blue-50" iconColor="text-blue-500" sub={`Period: ${period}`} />
+            <StatCard label="Tổng số đơn"    value={data.totalOrders}        icon={Clipboard} iconBg="bg-blue-50" iconColor="text-blue-500" sub={`Kỳ báo cáo: ${REPORT_PERIODS[period]}`} />
             <StatCard label="Tổng doanh thu"   value={formatVND(data.revenue)}       icon={Coins} iconBg="bg-green-55" iconColor="text-emerald-500" sub="Chỉ tính đơn đã thanh toán" />
             <StatCard label="Giá trị đơn trung bình" value={formatVND(data.avgOrderValue)} icon={BarChart3} iconBg="bg-orange-50" iconColor="text-amber-500" />
-            <StatCard label="Top Product"     value={topProduct}              icon={Trophy} iconBg="bg-violet-50" iconColor="text-violet-500" sub={data.topProducts?.[0] ? `${data.topProducts[0].qty} sold` : ''} />
+            <StatCard label="Món bán chạy nhất"     value={topProduct}              icon={Trophy} iconBg="bg-violet-50" iconColor="text-violet-500" sub={data.topProducts?.[0] ? `${data.topProducts[0].qty} món đã bán` : ''} />
           </div>
 
           {/* ── Charts ── */}
@@ -353,7 +355,7 @@ export default function Reports() {
             <div className="lg:col-span-3 bg-white border-2 border-slate-800 rounded-2xl p-5 shadow-pop-sm text-slate-800">
               <h2 className="text-slate-800 font-black font-outfit mb-4 flex items-center gap-1.5">
                 <BarChart3 size={18} className="text-[#34D399]" />
-                <span>Xu hướng doanh thu</span>
+                <span>Diễn biến doanh thu</span>
                 <span className="text-slate-400 text-xs font-bold ml-2 font-jakarta">7 ngày qua</span>
               </h2>
               {data.trendData?.length > 0 ? (
@@ -371,10 +373,10 @@ export default function Reports() {
                   </LineChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-48 flex items-center justify-center text-slate-400 font-semibold">Chưa có dữ liệu xu hướng</div>
+                <div className="h-48 flex items-center justify-center text-slate-400 font-semibold">Chưa có dữ liệu theo thời gian</div>
               )}
               <div className="flex gap-4 mt-2 text-xs text-slate-500 font-bold px-1">
-                <span className="flex items-center gap-1.5"><span className="w-4 h-1 bg-orange-500 inline-block rounded" /> Revenue</span>
+                <span className="flex items-center gap-1.5"><span className="w-4 h-1 bg-orange-500 inline-block rounded" /> Doanh thu</span>
                 <span className="flex items-center gap-1.5"><span className="w-4 h-1 bg-blue-500 inline-block rounded" /> Đơn hàng</span>
               </div>
             </div>
@@ -426,9 +428,9 @@ export default function Reports() {
                 <table className="w-full min-w-[320px]">
                   <thead><tr className="text-xs text-slate-500 uppercase border-b-2 border-slate-100 font-bold">
                     <th className="px-4 py-2.5 text-left font-bold">#</th>
-                    <th className="px-4 py-2.5 text-left font-bold">Product</th>
-                    <th className="px-4 py-2.5 text-right font-bold">Số lượng</th>
-                    <th className="px-4 py-2.5 text-right font-bold">Revenue</th>
+                    <th className="px-4 py-2.5 text-left font-bold">Sản phẩm</th>
+                    <th className="px-4 py-2.5 text-right font-bold">SL</th>
+                    <th className="px-4 py-2.5 text-right font-bold">Doanh thu</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {(data.topProducts||[]).map((p,i) => (
@@ -439,7 +441,7 @@ export default function Reports() {
                         <td className="px-4 py-2.5 text-right text-[#8B5CF6] font-black">{formatVND(p.revenue)}</td>
                       </tr>
                     ))}
-                    {!data.topProducts?.length && <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-400 text-xs font-semibold">Không có dữ liệu</td></tr>}
+                    {!data.topProducts?.length && <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-400 text-xs font-semibold">Chưa có dữ liệu</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -448,14 +450,14 @@ export default function Reports() {
             <div className="bg-white border-2 border-slate-800 rounded-2xl overflow-hidden shadow-pop-sm">
               <div className="px-4 py-3 bg-slate-50 border-b-2 border-slate-800 flex items-center gap-2">
                 <CreditCard size={16} className="text-violet-500" />
-                <h3 className="text-slate-800 font-bold font-outfit text-sm">Đơn hàng giá trị cao</h3>
+                <h3 className="text-slate-800 font-bold font-outfit text-sm">Đơn có giá trị cao nhất</h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[300px]">
                   <thead><tr className="text-xs text-slate-500 uppercase border-b-2 border-slate-100 font-bold">
                     <th className="px-4 py-2.5 text-left font-bold">Mã đơn</th>
                     <th className="px-4 py-2.5 text-right font-bold">Số tiền</th>
-                    <th className="px-4 py-2.5 text-right font-bold">Time</th>
+                    <th className="px-4 py-2.5 text-right font-bold">Thời gian</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {(data.topOrders||[]).map((o,i) => (
@@ -467,7 +469,7 @@ export default function Reports() {
                         </td>
                       </tr>
                     ))}
-                    {!data.topOrders?.length && <tr><td colSpan={3} className="px-4 py-6 text-center text-slate-400 text-xs font-semibold">Không có dữ liệu</td></tr>}
+                    {!data.topOrders?.length && <tr><td colSpan={3} className="px-4 py-6 text-center text-slate-400 text-xs font-semibold">Chưa có dữ liệu</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -482,7 +484,7 @@ export default function Reports() {
                 <table className="w-full min-w-[280px]">
                   <thead><tr className="text-xs text-slate-500 uppercase border-b-2 border-slate-100 font-bold">
                     <th className="px-4 py-2.5 text-left font-bold">Danh mục</th>
-                    <th className="px-4 py-2.5 text-right font-bold">Revenue</th>
+                    <th className="px-4 py-2.5 text-right font-bold">Doanh thu</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
                     {(data.topCategories||[]).map((c,i) => (
@@ -497,7 +499,7 @@ export default function Reports() {
                         <td className="px-4 py-2.5 text-right text-emerald-600 font-bold">{formatVND(c.revenue)}</td>
                       </tr>
                     ))}
-                    {!data.topCategories?.length && <tr><td colSpan={2} className="px-4 py-6 text-center text-slate-400 text-xs font-semibold">Không có dữ liệu</td></tr>}
+                    {!data.topCategories?.length && <tr><td colSpan={2} className="px-4 py-6 text-center text-slate-400 text-xs font-semibold">Chưa có dữ liệu</td></tr>}
                   </tbody>
                 </table>
               </div>

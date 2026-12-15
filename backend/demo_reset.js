@@ -17,13 +17,13 @@ const prisma = new PrismaClient();
 const minsAgo = (n) => new Date(Date.now() - n * 60 * 1000);
 
 async function main() {
-  console.log('\n🔄  Demo Reset Starting…\n');
+  console.log('\n🔄  Đang khôi phục dữ liệu mẫu…\n');
 
   /* ── 1. Find the seeded employee (Rahul) ─────────────── */
   const rahul = await prisma.user.findFirst({ where: { email: 'rahul@cafe.com' } });
   const priya = await prisma.user.findFirst({ where: { email: 'priya@cafe.com' } });
   if (!rahul) {
-    console.error('❌  Seed data not found. Run: npx prisma db seed first.');
+    console.error('❌  Chưa có dữ liệu mẫu. Hãy chạy npx prisma db seed trước.');
     process.exit(1);
   }
 
@@ -35,11 +35,11 @@ async function main() {
   await prisma.order.deleteMany({});
   await prisma.posSession.deleteMany({});
   await prisma.customer.deleteMany({});
-  console.log('  ✅  Cleared: sessions, orders, KDS tickets, customers');
+  console.log('  ✅  Đã xóa ca, đơn hàng, phiếu bếp và khách hàng mẫu');
 
   /* ── 3. Reset table occupancy ────────────────────────── */
   await prisma.table.updateMany({ data: { currentOrderId: null } });
-  console.log('  ✅  All tables set to Available');
+  console.log('  ✅  Đã chuyển tất cả bàn sang trạng thái trống');
 
   /* ── 4. Ensure SAVE10 coupon exists ──────────────────── */
   const save10 = await prisma.coupon.findFirst({ where: { code: 'SAVE10', organizationId } });
@@ -47,18 +47,18 @@ async function main() {
     await prisma.coupon.create({
       data: { code: 'SAVE10', discountType: 'PERCENTAGE', discountValue: 10, isActive: true, organizationId },
     });
-    console.log('  ✅  Coupon SAVE10 (10% off) created');
+    console.log('  ✅  Đã tạo mã SAVE10 giảm 10%');
   } else {
     await prisma.coupon.update({ where: { id: save10.id }, data: { isActive: true } });
-    console.log('  ✅  Coupon SAVE10 confirmed active');
+    console.log('  ✅  Đã bật mã SAVE10');
   }
 
   /* ── 5. Ensure Happy Hour promotion exists ───────────── */
-  const promo = await prisma.promotion.findFirst({ where: { name: 'Happy Hour Deal', organizationId } });
+  const promo = await prisma.promotion.findFirst({ where: { name: 'Ưu đãi giờ vàng', organizationId } });
   if (!promo) {
     await prisma.promotion.create({
       data: {
-        name: 'Happy Hour Deal',
+        name: 'Ưu đãi giờ vàng',
         organizationId,
         discountType: 'PERCENTAGE',
         discountValue: 5,
@@ -67,10 +67,10 @@ async function main() {
         isActive: true,
       },
     });
-    console.log('  ✅  Promotion "Happy Hour Deal" (5% off ≥ 150.000 ₫) created');
+    console.log('  ✅  Đã tạo ưu đãi giờ vàng giảm 5% cho đơn từ 150.000 ₫');
   } else {
     await prisma.promotion.update({ where: { id: promo.id }, data: { isActive: true, minOrderAmount: 150_000 } });
-    console.log('  ✅  Promotion "Happy Hour Deal" confirmed active (≥ 150.000 ₫)');
+    console.log('  ✅  Đã bật ưu đãi giờ vàng cho đơn từ 150.000 ₫');
   }
 
   /* ── 6. Enable VND payment methods ──────────────────── */
@@ -78,7 +78,7 @@ async function main() {
     where: { organizationId, name: { in: ['CASH', 'CARD'] } },
     data: { isEnabled: true },
   });
-  console.log('  ✅  Payment methods enabled (CASH, CARD)');
+  console.log('  ✅  Đã bật thanh toán tiền mặt và thẻ');
 
   /* ── 7. Open fresh session (started 2 hours ago) ─────── */
   const session = await prisma.posSession.create({
@@ -89,22 +89,22 @@ async function main() {
       openedAt: minsAgo(120), // looks like a full shift has been running
     },
   });
-  console.log(`  ✅  Session OPEN (started 2h ago) — ID: ${session.id.slice(0, 8)}…`);
+  console.log(`  ✅  Ca mở từ 2 giờ trước, mã: ${session.id.slice(0, 8)}…`);
 
   /* ── 8. Get products for live orders ─────────────────── */
   const getProduct = async (name) => {
     const p = await prisma.product.findFirst({ where: { name, isActive: true } });
-    if (!p) throw new Error(`Product "${name}" not found — run seed first.`);
+    if (!p) throw new Error(`Không tìm thấy món "${name}". Hãy tạo dữ liệu mẫu trước.`);
     return p;
   };
 
   const cappuccino   = await getProduct('Cappuccino');
-  const paneerPasta  = await getProduct('Paneer Pasta');
-  const coldCoffee   = await getProduct('Cold Coffee');
-  const clubSandwich = await getProduct('Club Sandwich');
-  const chocCake     = await getProduct('Chocolate Cake');
+  const paneerPasta  = await getProduct('Mì Ý phô mai paneer');
+  const coldCoffee   = await getProduct('Cà phê sữa lạnh');
+  const clubSandwich = await getProduct('Sandwich nhiều tầng');
+  const chocCake     = await getProduct('Bánh sô cô la');
   const espresso     = await getProduct('Espresso');
-  const vegSandwich  = await getProduct('Veg Sandwich');
+  const vegSandwich  = await getProduct('Sandwich rau củ');
 
   /* ── 10. Get tables ──────────────────────────────────── */
   const t3 = await prisma.table.findFirst({ where: { tableNumber: 'T3' } });
@@ -143,7 +143,7 @@ async function main() {
       totalRevenue: { increment: paidSubtotal + paidTax },
     },
   });
-  console.log('  ✅  PAID order ORD-D01 created (revenue on dashboard)');
+  console.log('  ✅  Đã tạo đơn thanh toán ORD-D01 và ghi nhận doanh thu');
 
   // SENT_TO_KITCHEN: Table T3 — PREPARING (12 min ago) — medium urgency
   const t3Lines = [
@@ -172,7 +172,7 @@ async function main() {
   await prisma.kdsTicket.create({
     data: { orderId: order_t3.id, stage: 'PREPARING', createdAt: minsAgo(10) },
   });
-  console.log('  ✅  KDS ticket ORD-D02: Table T3 — PREPARING (12 min old)');
+  console.log('  ✅  Phiếu bếp ORD-D02: bàn T3 đang chế biến (12 phút)');
 
   // SENT_TO_KITCHEN: Table R2 — TO_COOK (20 min ago) — URGENT 🔴
   const r2Lines = [
@@ -200,7 +200,7 @@ async function main() {
   await prisma.kdsTicket.create({
     data: { orderId: order_r2.id, stage: 'TO_COOK', createdAt: minsAgo(20) },
   });
-  console.log('  ✅  KDS ticket ORD-D03: Table R2 — TO_COOK URGENT 🔴 (20 min old)');
+  console.log('  ✅  Phiếu bếp ORD-D03: bàn R2 cần chế biến gấp 🔴 (20 phút)');
 
   // DRAFT: Table T2 (shows as occupied in floor popup)
   const draftLines = [
@@ -225,29 +225,29 @@ async function main() {
     },
   });
   if (t2) await prisma.table.update({ where: { id: t2.id }, data: { currentOrderId: order_t2.id } });
-  console.log('  ✅  DRAFT order ORD-D04: Table T2 appears occupied in floor popup');
+  console.log('  ✅  Đơn nháp ORD-D04: bàn T2 đang có khách');
 
   /* ── Summary ─────────────────────────────────────────── */
   console.log('\n══════════════════════════════════════════');
-  console.log('  🚀  DEMO READY! Pre-flight checklist:');
+  console.log('  🚀  Dữ liệu mẫu đã sẵn sàng:');
   console.log('══════════════════════════════════════════');
-  console.log('  ✅  Session OPEN (2h running)');
-  console.log('  ✅  KDS has 2 live tickets (T3 PREPARING, R2 URGENT)');
-  console.log('  ✅  Table T2 occupied (Draft), T3 + R2 occupied');
-  console.log('  ✅  Tables T1, T4, T5, R1, R3 available (green)');
-  console.log('  ✅  Coupon SAVE10 active (10% off)');
-  console.log('  ✅  Coupon WELCOME20 active (20% off)');
-  console.log('  ✅  Coupon SAVE50 active (15.000 ₫ flat)');
-  console.log('  ✅  Promotion: 5% off orders ≥ 150.000 ₫');
-  console.log('  ✅  Payment methods: CASH, CARD');
-  console.log('\n  🔑  Login: admin@cafe.com / Admin@123');
-  console.log('  🍳  Kitchen: open /kitchen in separate tab');
-  console.log('\n  💡  60-sec demo order path:');
-  console.log('      Table T1 → Cappuccino×2 + Paneer Pasta → Kitchen');
-  console.log('      → See KDS update live → Pay by cash');
+  console.log('  ✅  Ca đã mở 2 giờ');
+  console.log('  ✅  Bếp có 2 phiếu đang xử lý (T3 đang chế biến, R2 cần làm gấp)');
+  console.log('  ✅  Các bàn T2, T3 và R2 đang có khách');
+  console.log('  ✅  Các bàn T1, T4, T5, R1, R3 đang trống (màu xanh)');
+  console.log('  ✅  Mã SAVE10 đang áp dụng, giảm 10%');
+  console.log('  ✅  Mã WELCOME20 đang áp dụng, giảm 20%');
+  console.log('  ✅  Mã SAVE50 đang áp dụng, giảm 15.000 ₫');
+  console.log('  ✅  Ưu đãi giảm 5% cho đơn từ 150.000 ₫');
+  console.log('  ✅  Phương thức thanh toán: tiền mặt, thẻ');
+  console.log('\n  🔑  Đăng nhập: admin@cafe.com / Admin@123');
+  console.log('  🍳  Mở /kitchen trong thẻ riêng để xem màn hình bếp');
+  console.log('\n  💡  Quy trình đặt món mẫu:');
+  console.log('      Bàn T1 → 2 Cappuccino và mì Ý phô mai paneer → Gửi bếp');
+  console.log('      → Xem cập nhật tại bếp → Thanh toán tiền mặt');
   console.log('══════════════════════════════════════════\n');
 }
 
 main()
-  .catch((e) => { console.error('\n❌ Reset failed:', e.message); process.exit(1); })
+  .catch((e) => { console.error('\n❌ Khôi phục thất bại:', e.message); process.exit(1); })
   .finally(() => prisma.$disconnect());

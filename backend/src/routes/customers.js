@@ -25,13 +25,13 @@ router.get('/', verifyToken, requireEmployee, async (req, res) => {
       orderBy: { name: 'asc' }
     });
     res.json(customers);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.post('/', verifyToken, requireEmployee, async (req, res) => {
   try {
     const { name, email, phone } = req.body;
-    if (!name) return res.status(400).json({ error: 'Name required' });
+    if (!name) return res.status(400).json({ error: 'Vui lòng nhập tên' });
     const customer = await prisma.customer.create({
       data: {
         name,
@@ -40,7 +40,7 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
       }
     });
     res.status(201).json(customer);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
@@ -49,14 +49,14 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
     const existing = await prisma.customer.findUnique({
       where: { id: req.params.id }
     });
-    if (!existing) return res.status(404).json({ error: 'Customer not found' });
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy khách hàng' });
 
     const customer = await prisma.customer.update({
       where: { id: req.params.id },
       data: { name, email, phone }
     });
     res.json(customer);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.delete('/:id', verifyToken, requireEmployee, async (req, res) => {
@@ -64,15 +64,15 @@ router.delete('/:id', verifyToken, requireEmployee, async (req, res) => {
     const existing = await prisma.customer.findUnique({
       where: { id: req.params.id }
     });
-    if (!existing) return res.status(404).json({ error: 'Customer not found' });
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy khách hàng' });
 
     await prisma.customer.delete({ where: { id: req.params.id } });
-    res.json({ message: 'Customer deleted' });
+    res.json({ message: 'Đã xóa khách hàng' });
   } catch (e) {
     if (e.code === 'P2003') {
-      return res.status(400).json({ error: 'Cannot delete customer who has existing orders' });
+      return res.status(400).json({ error: 'Không thể xóa khách hàng đã có đơn hàng' });
     }
-    res.status(500).json({ error: 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 

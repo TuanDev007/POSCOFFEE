@@ -5,32 +5,32 @@
    Each returns null (ok) or an error string.
 ───────────────────────────────────────────────────────── */
 const required = (v) =>
-  v === undefined || v === null || v === '' ? 'This field is required' : null;
+  v === undefined || v === null || v === '' ? 'Trường này là bắt buộc' : null;
 
 const minLength = (n) => (v) =>
-  typeof v === 'string' && v.length < n ? `Minimum ${n} characters` : null;
+  typeof v === 'string' && v.length < n ? `Tối thiểu ${n} ký tự` : null;
 
 const maxLength = (n) => (v) =>
-  typeof v === 'string' && v.length > n ? `Maximum ${n} characters` : null;
+  typeof v === 'string' && v.length > n ? `Tối đa ${n} ký tự` : null;
 
 const isEmail = (v) =>
   typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
     ? null
-    : 'Invalid email address';
+    : 'Địa chỉ email không hợp lệ';
 
 const isPositive = (v) =>
-  Number(v) > 0 ? null : 'Must be greater than 0';
+  Number(v) > 0 ? null : 'Phải lớn hơn 0';
 
 const isNonNegative = (v) =>
-  Number(v) >= 0 ? null : 'Must be 0 or greater';
+  Number(v) >= 0 ? null : 'Phải từ 0 trở lên';
 
 const isEnum = (...vals) => (v) =>
-  vals.includes(v) ? null : `Must be one of: ${vals.join(', ')}`;
+  vals.includes(v) ? null : `Chọn một trong các giá trị sau: ${vals.join(', ')}`;
 
 const isUUID = (v) =>
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
     ? null
-    : 'Invalid ID format';
+    : 'Định dạng mã định danh không hợp lệ';
 
 /* ─────────────────────────────────────────────────────────
    VALIDATE MIDDLEWARE FACTORY
@@ -48,7 +48,7 @@ function validate(rules) {
       }
     }
     if (Object.keys(errors).length > 0) {
-      return res.status(400).json({ error: 'Validation failed', errors });
+      return res.status(400).json({ error: 'Thông tin nhập vào chưa hợp lệ', errors });
     }
     next();
   };
@@ -62,7 +62,7 @@ function validateUUIDParam(paramName = 'id') {
   return (req, res, next) => {
     const val = req.params[paramName];
     if (!val || isUUID(val)) {
-      return res.status(400).json({ error: `Invalid ${paramName} parameter` });
+      return res.status(400).json({ error: `Tham số ${paramName} không hợp lệ` });
     }
     next();
   };

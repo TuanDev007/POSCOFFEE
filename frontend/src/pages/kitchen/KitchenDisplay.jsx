@@ -27,11 +27,11 @@ const STAGE_META = {
     bg: 'bg-amber-500',
     border: 'border-amber-200',
     ring: 'ring-amber-500',
-    next: 'Hoàn tất',
+    next: 'Đã hoàn tất',
     icon: Clock,
   },
   COMPLETED: {
-    label: 'Hoàn tất',
+    label: 'Đã hoàn tất',
     color: '#10B981',
     bg: 'bg-emerald-500',
     border: 'border-emerald-200',
@@ -101,19 +101,19 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
               {isDineIn ? (
                 <span className="flex items-center gap-1 bg-violet-100 border border-violet-300 text-violet-800 text-xs font-black px-2 py-0.5 rounded-lg font-outfit">
                   <Utensils size={10} strokeWidth={3} />
-                  Table {order.table.tableNumber.toUpperCase()}
+                  Bàn {order.table.tableNumber.toUpperCase()}
                 </span>
               ) : (
                 <span className="flex items-center gap-1 bg-orange-100 border border-orange-300 text-orange-800 text-xs font-black px-2 py-0.5 rounded-lg font-outfit">
                   <ShoppingBag size={10} strokeWidth={3} />
-                  Takeaway
+                  Mang đi
                 </span>
               )}
             </div>
             
             {order.customer && (
               <div className="text-xs text-slate-500 font-bold mt-1">
-                For: {order.customer.name}
+                Khách: {order.customer.name}
               </div>
             )}
           </div>
@@ -156,7 +156,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
       
       {/* Progress stats */}
       <div className="px-4 py-1.5 bg-slate-50/20 border-b border-slate-100 flex justify-between items-center text-[11px] font-bold text-slate-500 font-outfit">
-        <span>MÓN ĐÃ CHUẨN BỊ</span>
+        <span>MÓN ĐÃ CHẾ BIẾN</span>
         <span className="text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded">
           {completedItems}/{totalItems}
         </span>
@@ -185,11 +185,12 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
                   </svg>
                 )}
               </div>
-              <span className={`flex-1 text-sm font-bold transition
+              <span className={`min-w-0 flex-1 break-words text-sm font-bold transition
                                ${isDone
                   ? 'line-through text-slate-400 font-medium'
                   : 'text-slate-700'}`}>
                 {line.product?.name || '—'}
+                {line.note && <span className="mt-0.5 block text-xs font-semibold text-amber-800">{line.note}</span>}
               </span>
               <span className={`font-black text-sm font-outfit
                                ${isDone ? 'text-slate-400' : 'text-violet-600'}`}>
@@ -208,7 +209,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
             className="w-full flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-500 text-slate-900 border-2 border-slate-800 py-1.5 px-3 rounded-xl font-black text-xs shadow-pop-sm transition active:scale-95 font-outfit"
           >
             <ChefHat size={14} strokeWidth={2.5} />
-            Start Preparing
+            Bắt đầu chế biến
           </button>
         )}
 
@@ -216,7 +217,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
           <>
             <button
               onClick={() => onStageUpdate(ticket.id, 'TO_COOK')}
-              title="Move back to To Cook"
+              title="Chuyển về chờ chế biến"
               className="flex items-center justify-center bg-white hover:bg-rose-50 text-rose-600 border-2 border-slate-800 p-2 rounded-xl text-xs shadow-pop-sm transition active:scale-95"
             >
               <RotateCcw size={14} strokeWidth={2.5} />
@@ -226,7 +227,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
               className="flex-1 flex items-center justify-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white border-2 border-slate-800 py-1.5 px-3 rounded-xl font-black text-xs shadow-pop-sm transition active:scale-95 font-outfit"
             >
               <Check size={14} strokeWidth={3} />
-              Mark Completed
+              Đánh dấu hoàn tất
             </button>
           </>
         )}
@@ -237,7 +238,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
             className="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-800 py-1.5 px-3 rounded-xl font-black text-xs shadow-pop-sm transition active:scale-95 font-outfit"
           >
             <RotateCcw size={14} strokeWidth={2.5} />
-            Recall to Preparing
+            Chuyển về đang chế biến
           </button>
         )}
       </div>
@@ -295,9 +296,9 @@ export default function KitchenDisplay() {
       if (!audioRef.current) audioRef.current = new Audio('/notify.mp3');
       audioRef.current.currentTime = 0;
       audioRef.current.play().catch(() => { });
-      toast.success('Đã phát thử âm báo.');
+      toast.success('Đã phát âm báo thử.');
     } catch {
-      toast.error('Không thể phát âm thanh');
+      toast.error('Không thể phát âm báo');
     }
   };
 
@@ -333,7 +334,7 @@ export default function KitchenDisplay() {
         return [ticket, ...prev];
       });
       playNotify();
-      toast('New order received!', { icon: <Utensils size={18} className="text-orange-400" />, duration: 3000, style: { background: '#1F2937', color: '#fff', border: '1px solid #374151' } });
+      toast('Đã nhận đơn mới!', { icon: <Utensils size={18} className="text-orange-400" />, duration: 3000, style: { background: '#1F2937', color: '#fff', border: '1px solid #374151' } });
     });
 
     socket.on('ticket-updated', (updated) => {
@@ -381,7 +382,7 @@ export default function KitchenDisplay() {
 
     socket.on('order-cancelled', ({ orderId }) => {
       setTickets(prev => prev.filter(t => t.orderId !== orderId));
-      toast('Đã hủy đơn hàng', {
+      toast('Đơn hàng đã hủy', {
         icon: <AlertCircle size={18} className="text-rose-400" />,
         duration: 3000,
         style: { background: '#1F2937', color: '#fff', border: '1px solid #374151' }
@@ -448,23 +449,23 @@ export default function KitchenDisplay() {
   return (
     <div className="min-h-screen flex flex-col font-jakarta text-slate-800 bg-[#FFFDF5]">
       {/* ── Top Bar ─────────────────────────────────────────── */}
-      <header className="bg-white border-b-2 border-slate-800 px-6 py-3 flex items-center gap-4 shrink-0 shadow-[0_2px_0px_0px_#E2E8F0]">
+      <header className="bg-white border-b-2 border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2 sm:gap-4 shrink-0 shadow-[0_2px_0px_0px_#E2E8F0]">
         {/* Back button */}
         <button
           onClick={() => navigate('/pos')}
           className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 px-3 py-1.5 rounded-xl text-sm font-bold shadow-pop-sm transition font-outfit"
         >
-          ← POS Terminal
+          ← Màn hình bán hàng
         </button>
 
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-2 text-2xl font-black text-slate-800 font-outfit">
             <Coffee size={24} strokeWidth={2.5} className="text-violet-600" />
-            Kitchen Display
+            Màn hình bếp
           </span>
           {totalActive > 0 && (
             <span className="bg-rose-500 border-2 border-slate-800 text-white text-xs font-black px-2.5 py-1 rounded-full animate-pulse shadow-pop-sm">
-              {totalActive} active
+              {totalActive} đơn đang xử lý
             </span>
           )}
         </div>
@@ -472,10 +473,10 @@ export default function KitchenDisplay() {
         {/* Live ticket count badge */}
         <div className="flex items-center gap-3 font-outfit">
           <span className="bg-rose-100 border-2 border-slate-800 text-rose-800 text-xs font-black px-2.5 py-1.5 rounded-xl shadow-pop-sm font-outfit">
-            {toCookTickets.length} to cook
+            {toCookTickets.length} đơn chờ
           </span>
           <span className="bg-amber-100 border-2 border-slate-800 text-amber-800 text-xs font-black px-2.5 py-1.5 rounded-xl shadow-pop-sm font-outfit">
-            {preparingTickets.length} preparing
+            {preparingTickets.length} đơn đang làm
           </span>
         </div>
 
@@ -520,7 +521,7 @@ export default function KitchenDisplay() {
             onClick={() => { setSearchTerm(''); setFilterCategory(''); }}
             className="bg-white hover:bg-slate-50 border-2 border-slate-800 text-slate-800 px-3 py-2 rounded-xl text-sm font-bold shadow-pop-sm transition font-outfit"
           >
-            Clear
+            Xóa bộ lọc
           </button>
         )}
       </div>
@@ -563,7 +564,7 @@ export default function KitchenDisplay() {
                       <div className="flex justify-center mb-2 text-slate-300">
                         <meta.icon size={32} />
                       </div>
-                      <div className="text-sm font-semibold">No {meta.label.toLowerCase()} orders</div>
+                      <div className="text-sm font-semibold">Chưa có đơn</div>
                     </div>
                   )}
                   {stageTickets.map(ticket => (
@@ -583,19 +584,15 @@ export default function KitchenDisplay() {
               </div>
             );
           })}
-        </div>
-      )}
-
-      {/* ── Empty state (all clear) ──────────────────── */}
-      {!loading && totalActive === 0 && filteredTickets(completedTickets).length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none font-jakarta">
-          <div className="text-center">
-            <div className="flex justify-center mb-4 text-emerald-500">
-              <Utensils size={48} />
+          {totalActive === 0 && filteredTickets(completedTickets).length === 0 && (
+            <div className="col-span-full text-center pb-6">
+              <div className="flex justify-center mb-4 text-emerald-500">
+                <Utensils size={48} />
+              </div>
+              <div className="text-emerald-600 text-2xl font-black font-outfit">Bếp đã xử lý hết đơn</div>
+              <div className="text-slate-500 mt-2 font-medium">Đang chờ đơn mới…</div>
             </div>
-            <div className="text-emerald-600 text-2xl font-black font-outfit">Bếp chưa có đơn mới</div>
-            <div className="text-slate-500 mt-2 font-medium">Chưa có đơn đang xử lý. Đang chờ đơn mới…</div>
-          </div>
+          )}
         </div>
       )}
 

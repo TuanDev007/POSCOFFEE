@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { localizeValidation } from './utils/validation.js'
 
 // Guard React DOM mutations when browser auto-translate or extensions wrap Text nodes in <font> tags.
 if (typeof Node === 'function' && Node.prototype) {
@@ -40,7 +41,9 @@ if (typeof Node === 'function' && Node.prototype) {
   };
 }
 
-createRoot(document.getElementById('root')).render(
+const root = document.getElementById('root')
+root.addEventListener('invalid', localizeValidation, true)
+createRoot(root).render(
   <StrictMode>
     <App />
   </StrictMode>,

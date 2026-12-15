@@ -1,5 +1,9 @@
+import SuggestedProducts from '../../components/pos/SuggestedProducts';
+import VoiceOrder from '../../components/pos/VoiceOrder';
+import { changeCartQuantity, serializeCartLines } from '../../components/pos/cartAssistant';
 import CartQuantity from '../../components/pos/CartQuantity';
 import { formatVND } from '../../utils/currency';
+import { paymentLabel, paymentReferenceLabel, printFontStylesheet } from '../../components/pos/labels';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { useAuthStore } from '../../store/authStore';
@@ -26,7 +30,7 @@ function Modal({ title, onClose, children, maxW = 'max-w-md' }) {
       >
         <div className="flex items-center justify-between p-5 border-b-2 border-slate-100 bg-white rounded-t-2xl shrink-0">
           <h3 className="text-slate-800 font-bold text-lg font-outfit">{title}</h3>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
+          <button onClick={onClose} aria-label="Đóng" className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
             <X size={18} />
           </button>
         </div>
@@ -50,13 +54,13 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
       .map(l => {
         const rate = parseFloat(l.product?.tax || 0);
         const lineTax = parseFloat(l.lineTotal || 0) * (rate / 100);
-        const taxText = rate > 0 ? `<br/><span style="font-size:10px;color:#555">${rate}% Tax: ${formatVND(lineTax)}</span>` : '';
+        const taxText = rate > 0 ? `<br/><span style="font-size:10px;color:#555">Thuế ${rate}%: ${formatVND(lineTax)}</span>` : '';
         return `<tr><td>${l.product?.name} &times; ${l.quantity}${taxText}</td><td class="amt">${formatVND(Number(l.lineTotal))}</td></tr>`;
       })
       .join('');
     const discount = parseFloat(o.discountAmount || 0);
     const paymentRows = (o.payments || [])
-      .map(p => `<tr><td style="font-size:11px;color:#555">Paid via ${p.paymentMethod} ${p.paymentReference ? `(${p.paymentReference})` : ''}</td><td class="amt" style="font-size:11px;color:#555">${formatVND(Number(p.amount))}</td></tr>`)
+      .map(p => `<tr><td style="font-size:11px;color:#555">Thanh toán bằng ${paymentLabel(p.paymentMethod)} ${p.paymentReference ? `(${paymentReferenceLabel(p.paymentReference)})` : ''}</td><td class="amt" style="font-size:11px;color:#555">${formatVND(Number(p.amount))}</td></tr>`)
       .join('');
     const customerNames = o.customers?.map(c => c.name).join(', ') || o.customer?.name || '';
 
@@ -75,13 +79,13 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
     const taxHtmlLines = Object.keys(taxBreakdown).sort((a, b) => parseFloat(a) - parseFloat(b)).map(rateStr => {
       const rate = parseFloat(rateStr);
       const amt = taxBreakdown[rateStr] * scale;
-      return `<div class="row"><span>Tax (${rate}%)</span><span>${formatVND(amt)}</span></div>`;
+      return `<div class="row"><span>Thuế (${rate}%)</span><span>${formatVND(amt)}</span></div>`;
     }).join('');
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt ${o.orderNumber}</title>
+    const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><link rel="stylesheet" href="${printFontStylesheet}"><title>Hóa đơn ${o.orderNumber}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Courier New',monospace;font-size:13px;color:#000;background:#fff;width:300px;padding:16px}
+  body{font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:13px;color:#000;background:#fff;width:300px;padding:16px}
   h1{text-align:center;font-size:18px;font-weight:bold;margin-bottom:4px}
   .center{text-align:center;font-size:11px;color:#555;margin-bottom:12px}
   .row{display:flex;justify-content:space-between;margin:3px 0;font-size:12px}
@@ -94,20 +98,20 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
   @media print{@page{size:80mm auto;margin:0}body{width:80mm;padding:8px}}
 </style></head><body>
   <h1>☕ Cafe POS</h1>
-  <div class="center">Thank you for your visit!</div>
+  <div class="center">Cảm ơn quý khách!</div>
   <div class="row"><span>Mã đơn</span><span>${o.orderNumber}</span></div>
-  <div class="row"><span>Table</span><span>${o.table?.tableNumber || 'Takeaway'}</span></div>
-  ${customerNames ? `<div class="row"><span>Customer(s)</span><span>${customerNames}</span></div>` : ''}
-  <div class="row"><span>Date</span><span>${new Date(o.createdAt).toLocaleString('vi-VN')}</span></div>
+  <div class="row"><span>Bàn</span><span>${o.table?.tableNumber || 'Mang đi'}</span></div>
+  ${customerNames ? `<div class="row"><span>Khách hàng</span><span>${customerNames}</span></div>` : ''}
+  <div class="row"><span>Ngày giờ</span><span>${new Date(o.createdAt).toLocaleString('vi-VN')}</span></div>
   <div class="divider"></div>
   <table>${lines}</table>
   <div class="divider"></div>
   <div class="row"><span>Tạm tính</span><span>${formatVND(Number(o.subtotal||0))}</span></div>
   ${discount > 0 ? `<div class="row"><span>Giảm giá</span><span>-${formatVND(discount)}</span></div>` : ''}
   ${taxHtmlLines}
-  <div class="total-row"><span>TOTAL</span><span>${formatVND(Number(o.total||0))}</span></div>
+  <div class="total-row"><span>TỔNG CỘNG</span><span>${formatVND(Number(o.total||0))}</span></div>
   ${paymentRows ? `<table>${paymentRows}</table>` : ''}
-  <div class="footer">Thank you! Visit again 🙏</div>
+  <div class="footer">Cảm ơn quý khách. Hẹn gặp lại!</div>
 </body></html>`;
 
     const old = document.getElementById('__receipt_frame__');
@@ -117,39 +121,43 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
     iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none';
     document.body.appendChild(iframe);
     const doc = iframe.contentDocument || iframe.contentWindow.document;
-    doc.open(); doc.write(html); doc.close();
-    setTimeout(() => {
+    doc.open();
+    doc.write(html);
+    iframe.contentWindow.addEventListener('load', async () => {
+      await doc.fonts.ready;
+      if (!iframe.isConnected) return;
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
       setTimeout(() => iframe.remove(), 3000);
-    }, 500);
+    }, { once: true });
+    doc.close();
   };
 
   const handleSendEmail = async () => {
-    if (!emailInput) return toast.error('Enter an email address');
+    if (!emailInput) return toast.error('Vui lòng nhập địa chỉ email');
     setSendingEmail(true);
     try {
       await api.post(`/orders/${completedOrder.id}/send-receipt`,
         { email: emailInput });
-      toast.success(`Receipt sent to ${emailInput}`);
+      toast.success(`Đã gửi hóa đơn đến ${emailInput}`);
     } catch (err) {
-      toast.error(err.error || 'Failed to send email');
+      toast.error(err.error || 'Không gửi được email');
     } finally { setSendingEmail(false); }
   };
 
   return (
-    <Modal title="Payment Complete" onClose={onClose} maxW="max-w-lg">
+    <Modal title="Đã thanh toán" onClose={onClose} maxW="max-w-lg">
 
       <div className="text-center mb-6">
         <div className="flex justify-center mb-2">
           <CheckCircle2 className="text-emerald-500 animate-bounce" size={48} />
         </div>
-        <div className="text-emerald-600 font-bold text-xl font-outfit">Payment Successful</div>
+        <div className="text-emerald-600 font-bold text-xl font-outfit">Thanh toán thành công</div>
       </div>
 
       {/* Receipt body */}
       <div 
-        className="bg-white border-2 border-slate-800 rounded-xl p-5 space-y-2 text-sm font-mono text-slate-800"
+        className="bg-white border-2 border-slate-800 rounded-xl p-5 space-y-2 text-sm tabular-nums text-slate-800"
         style={{ boxShadow: 'var(--pop-shadow-sm)' }}
       >
         <div className="flex items-center justify-center gap-2 text-slate-800 font-bold text-lg mb-3 font-outfit">
@@ -160,18 +168,18 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
           <span>Mã đơn</span><span className="text-slate-800 font-bold">{order.orderNumber}</span>
         </div>
         <div className="flex justify-between text-slate-500">
-          <span>Table</span><span className="text-slate-800 font-bold">{order.table?.tableNumber?.toUpperCase() || 'Takeaway'}</span>
+          <span>Bàn</span><span className="text-slate-800 font-bold">{order.table?.tableNumber?.toUpperCase() || 'Mang đi'}</span>
         </div>
         {((order.customers && order.customers.length > 0) || order.customer) && (
           <div className="flex justify-between text-slate-500">
-            <span>Customer(s)</span>
+            <span>Khách hàng</span>
             <span className="text-slate-800 font-bold truncate max-w-[180px]">
               {order.customers?.map(c => c.name).join(', ') || order.customer?.name}
             </span>
           </div>
         )}
         <div className="flex justify-between text-slate-500">
-          <span>Date</span><span className="text-slate-800 font-bold">{new Date(order.createdAt).toLocaleString('vi-VN')}</span>
+          <span>Ngày giờ</span><span className="text-slate-800 font-bold">{new Date(order.createdAt).toLocaleString('vi-VN')}</span>
         </div>
         <div className="border-t border-dashed border-slate-300 my-3" />
         {order.lines?.map(l => {
@@ -183,7 +191,7 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
                 <span className="text-slate-600 font-semibold">{l.product?.name} × {l.quantity}</span>
                 {rate > 0 && (
                   <span className="text-[10px] text-emerald-600 font-medium leading-none mt-0.5">
-                    {rate}% Tax ({formatVND(lineTax)})
+                    Thuế {rate}% ({formatVND(lineTax)})
                   </span>
                 )}
               </div>
@@ -213,27 +221,27 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
             const amt = linesBreakdown[rateStr] * scale;
             return (
               <div key={rate} className="flex justify-between text-slate-500">
-                <span>Tax ({rate}%)</span>
+                <span>Thuế ({rate}%)</span>
                 <span className="font-medium text-slate-800">{formatVND(amt)}</span>
               </div>
             );
           });
         })()}
         <div className="flex justify-between text-violet-600 font-bold text-base mt-2">
-          <span>TOTAL</span><span>{formatVND(order.total)}</span>
+          <span>TỔNG CỘNG</span><span>{formatVND(order.total)}</span>
         </div>
         {order.payments && order.payments.length > 0 && (
           <div className="mt-3 space-y-1 pt-2 border-t border-slate-100 text-xs text-slate-550 font-jakarta">
-            <div className="font-bold text-slate-700">Payment Breakdown:</div>
+            <div className="font-bold text-slate-700">Chi tiết thanh toán</div>
             {order.payments.map((p, idx) => (
               <div key={idx} className="flex justify-between">
-                <span>{p.paymentMethod} {p.paymentReference ? `(${p.paymentReference})` : ''}</span>
+                <span>{paymentLabel(p.paymentMethod)} {p.paymentReference ? `(${paymentReferenceLabel(p.paymentReference)})` : ''}</span>
                 <span className="font-bold text-slate-800">{formatVND(p.amount)}</span>
               </div>
             ))}
           </div>
         )}
-        <div className="text-center text-slate-400 text-xs mt-4">Thank you! Visit again 🙏</div>
+        <div className="text-center text-slate-400 text-xs mt-4">Cảm ơn quý khách. Hẹn gặp lại!</div>
       </div>
 
       <div className="flex gap-4 mt-5 no-print font-outfit">
@@ -242,14 +250,14 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
           className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5"
           style={{ boxShadow: 'var(--pop-shadow-sm)' }}
         >
-          <Printer size={16} /> Print
+          <Printer size={16} /> In hóa đơn
         </button>
         <button 
           onClick={onNewOrder} 
           className="flex-1 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-2.5 rounded-xl text-sm font-bold transition flex items-center justify-center gap-1.5"
           style={{ boxShadow: 'var(--pop-shadow-sm)' }}
         >
-          <Plus size={16} /> New Order
+          <Plus size={16} /> Tạo đơn mới
         </button>
       </div>
 
@@ -270,7 +278,7 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
                      rounded-xl text-sm font-bold disabled:opacity-50 transition flex items-center justify-center"
           style={{ boxShadow: 'var(--pop-shadow-sm)' }}
         >
-          {sendingEmail ? <span>Sending...</span> : <span className="flex items-center gap-1.5"><Mail size={16} /> Send Receipt</span>}
+          {sendingEmail ? <span>Đang gửi…</span> : <span className="flex items-center gap-1.5"><Mail size={16} /> Gửi hóa đơn</span>}
         </button>
       </div>
     </Modal>
@@ -291,9 +299,9 @@ function CouponModal({ onApply, onClose }) {
     try {
       const coupon = await api.post('/coupons/validate', { code });
       onApply(coupon);
-      toast.success(`Coupon "${coupon.code}" applied!`);
+      toast.success(`Đã áp dụng mã "${coupon.code}"`);
       onClose();
-    } catch (e) { setErr(e.error || 'Invalid coupon code'); }
+    } catch (e) { setErr(e.error || 'Mã giảm giá không hợp lệ'); }
     finally { setLoading(false); }
   };
 
@@ -301,13 +309,13 @@ function CouponModal({ onApply, onClose }) {
     <Modal title="Áp dụng mã giảm giá" onClose={onClose}>
       <form onSubmit={handleApply} className="space-y-4 font-jakarta">
         <input required value={code} onChange={e => setCode(e.target.value.toUpperCase())}
-          placeholder="Enter coupon code (e.g. SAVE20)"
-          className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2.5 font-mono uppercase focus:outline-none focus:border-slate-800 transition" />
+          placeholder="Nhập mã giảm giá"
+          className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2.5 tabular-nums uppercase focus:outline-none focus:border-slate-800 transition" />
         {err && <div className="text-rose-600 text-sm bg-rose-50 border-2 border-rose-200 rounded-xl px-3 py-2">{err}</div>}
         <div className="flex gap-4 font-outfit">
           <button type="button" onClick={onClose} className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2.5 rounded-xl font-bold transition shadow-pop-sm">Hủy</button>
           <button type="submit" disabled={loading} className="flex-1 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-2.5 rounded-xl font-bold disabled:opacity-50 transition shadow-pop-sm">
-            {loading ? 'Checking…' : 'Áp dụng mã giảm giá'}
+            {loading ? 'Đang kiểm tra…' : 'Áp dụng mã giảm giá'}
           </button>
         </div>
       </form>
@@ -347,17 +355,17 @@ function CustomerModal({ onAssign, onClose }) {
     try {
       const c = await api.post('/customers', newForm);
       onAssign(c);
-    } catch { toast.error('Không thể tạo khách hàng'); }
+    } catch { toast.error('Không tạo được khách hàng'); }
   };
 
   return (
-    <Modal title="Assign Customer" onClose={onClose}>
+    <Modal title="Chọn khách hàng" onClose={onClose}>
       <div className="flex gap-1 bg-slate-100 border-2 border-slate-800 rounded-xl p-1 mb-4 font-outfit">
         {['search', 'new'].map(t => (
           <button key={t} onClick={() => setTab(t)}
             className={`flex-1 py-1.5 rounded-lg text-sm font-bold capitalize transition ${tab === t ? 'bg-violet-600 text-white border border-slate-800' : 'text-slate-600 hover:text-slate-800'}`}
             style={{ boxShadow: tab === t ? 'var(--pop-shadow-sm)' : 'none' }}>
-            {t === 'search' ? 'Search Existing' : 'Create New'}
+            {t === 'search' ? 'Tìm khách hàng' : 'Thêm khách hàng'}
           </button>
         ))}
       </div>
@@ -376,7 +384,7 @@ function CustomerModal({ onAssign, onClose }) {
                 <div className="text-slate-500 text-xs mt-0.5">{c.email || c.phone || '—'}</div>
               </button>
             ))}
-            {search && customers.length === 0 && <div className="text-slate-500 text-sm text-center py-4">No customers found</div>}
+            {search && customers.length === 0 && <div className="text-slate-500 text-sm text-center py-4">Không tìm thấy khách hàng</div>}
           </div>
         </div>
       )}
@@ -384,17 +392,17 @@ function CustomerModal({ onAssign, onClose }) {
       {tab === 'new' && (
         <form onSubmit={createAndAssign} className="space-y-3 font-jakarta">
           <input required value={newForm.name} onChange={e => setNewForm({ ...newForm, name: e.target.value })}
-            placeholder="Full name *"
+            placeholder="Họ và tên *"
             className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-slate-800 transition" />
           <input type="email" value={newForm.email} onChange={e => setNewForm({ ...newForm, email: e.target.value })}
             placeholder="Email"
             className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-slate-800 transition" />
           <input value={newForm.phone} onChange={e => setNewForm({ ...newForm, phone: e.target.value })}
-            placeholder="Phone"
+            placeholder="Số điện thoại"
             className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2 focus:outline-none focus:border-slate-800 transition" />
           <div className="flex gap-4 pt-2 font-outfit">
             <button type="button" onClick={onClose} className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2 rounded-xl font-bold transition shadow-pop-sm">Hủy</button>
-            <button type="submit" className="flex-1 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-2 rounded-xl font-bold transition shadow-pop-sm">Create & Assign</button>
+            <button type="submit" className="flex-1 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-2 rounded-xl font-bold transition shadow-pop-sm">Tạo và chọn</button>
           </div>
         </form>
       )}
@@ -413,7 +421,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [promotions, setPromotions] = useState([]);
   const [activePromos, setActivePromos] = useState([]);
-  const [suggestions, setSuggestions] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
 
   /* ── cart ── */
@@ -440,6 +447,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [showPayment, setShowPayment] = useState(false);
   const [showCoupon, setShowCoupon] = useState(false);
   const [showCustomer, setShowCustomer] = useState(false);
+  const [showVoiceOrder, setShowVoiceOrder] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
   const [hideCustomerSuggest, setHideCustomerSuggest] = useState(false);
   const [paidOrder, setPaidOrder] = useState(null);
@@ -486,7 +494,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     const remainder = total % equalCount;
     return Array.from({ length: equalCount }, (_, index) => ({
       index,
-      name: `Guest ${index + 1}`,
+      name: `Khách ${index + 1}`,
       amount: share + (index < remainder ? 1 : 0)
     }));
   };
@@ -494,7 +502,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const numGuests = Math.max(2, customers.length);
   const getGuestName = (idx) => {
     if (customers[idx]) return customers[idx].name;
-    return `Guest ${idx + 1}`;
+    return `Khách ${idx + 1}`;
   };
 
   const getAssignedGuest = (itemIdx) => {
@@ -566,7 +574,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       setCategories(c || []);
       setPaymentMethods((pm || []).filter(m => m.isEnabled && ['CASH', 'CARD'].includes(m.name)));
       setPromotions(pr || []);
-    }).catch(() => toast.error('Failed to load products'))
+    }).catch(() => toast.error('Không tải được danh sách sản phẩm'))
       .finally(() => setDataLoading(false));
   }, []);
 
@@ -618,6 +626,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         name: l.product?.name,
         price: parseFloat(l.unitPrice),
         quantity: l.quantity,
+        note: l.note ?? '',
         color: l.product?.category?.color,
         tax: parseFloat(l.product?.tax || 0),
       }));
@@ -638,7 +647,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     setCartItems(nextItems);
     setCustomers(nextCustomers);
     lastSavedSignatureRef.current = JSON.stringify({
-      lines: nextItems.map(i => ({ productId: i.productId, quantity: i.quantity })),
+      lines: serializeCartLines(nextItems),
       tableId: orderToLoad.tableId ?? table?.id ?? null,
       customerIds: nextCustomers.map(c => c.id),
       couponCode: orderToLoad.couponCode || null,
@@ -699,8 +708,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       }
 
       if (promo.applyTo === 'PRODUCT') {
-        const cartItem = cartItems.find(i => i.productId === promo.productId);
-        if (cartItem && cartItem.quantity >= promo.minQuantity) {
+        const quantity = cartItems.reduce((total, item) =>
+          total + (item.productId === promo.productId ? Number(item.quantity) : 0), 0);
+        if (quantity > 0 && quantity >= promo.minQuantity) {
           const disc = promo.discountType === 'PERCENTAGE'
             ? (subtotal * parseFloat(promo.discountValue)) / 100
             : parseFloat(promo.discountValue);
@@ -716,14 +726,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     checkPromotions(cartItems);
   }, [cartItems, promotions]);
 
-  /* ── Frequently ordered together suggestions ── */
-  useEffect(() => {
-    if (cartItems.length === 0) { setSuggestions([]); return; }
-    const lastItem = cartItems[cartItems.length - 1];
-    api.get(`/products/frequently-together/${lastItem.productId}`)
-      .then(res => setSuggestions(Array.isArray(res) ? res : []))
-      .catch(() => setSuggestions([]));
-  }, [cartItems.length]);
+
 
   /* ────── computed values ────── */
   const subtotal = cartItems.reduce((s, i) => s + (i.price || i.unitPrice || 0) * i.quantity, 0);
@@ -795,14 +798,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
   /* ────── cart helpers ────── */
   const addToCart = (product) => {
-    setCartItems(prev => {
-      const idx = prev.findIndex(i => i.productId === product.id);
-      if (idx >= 0) {
-        const next = [...prev]; next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 }; return next;
-      }
-      return [...prev, { productId: product.id, name: product.name, price: parseFloat(product.price), quantity: 1, color: product.category?.color, tax: parseFloat(product.tax || 0) }];
-    });
-    toast.success(`${product.name} added`, {
+    setCartItems(prev => changeCartQuantity(prev, product, 1));
+    toast.success(`Đã thêm ${product.name}`, {
       duration: 1500,
       style: { background: '#065f46', color: '#d1fae5', border: '1px solid #047857' },
       icon: <CheckCircle2 size={18} className="text-green-400" />,
@@ -822,7 +819,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
   /* ────── save draft ────── */
   const draftSignature = JSON.stringify({
-    lines: cartItems.map(i => ({ productId: i.productId, quantity: i.quantity })),
+    lines: serializeCartLines(cartItems),
     tableId: table?.id || null,
     customerIds: customers.map(c => c.id),
     couponCode: coupon?.code || null,
@@ -838,7 +835,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     if (draftSignature === lastSavedSignatureRef.current) return;
 
     try {
-      const lines = cartItems.map(i => ({ productId: i.productId, quantity: i.quantity }));
+      const lines = serializeCartLines(cartItems);
       if (activeOrder) {
         const order = await api.put(`/orders/${activeOrder.id}`, {
           lines,
@@ -876,12 +873,12 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
   /* ────── send to kitchen ────── */
   const handleSendKitchen = async () => {
-    if (!cartItems.length) return toast.error('Chưa có món trong đơn');
+    if (!cartItems.length) return toast.error('Giỏ hàng trống');
     clearTimeout(saveTimerRef.current);
     setKitchenLoading(true);
     try {
       let order = currentOrder;
-      const lines = cartItems.map(i => ({ productId: i.productId, quantity: i.quantity }));
+      const lines = serializeCartLines(cartItems);
       if (order) {
         if (order.status === 'DRAFT' || order.status === 'SENT_TO_KITCHEN' || order.status === 'READY') {
           order = await api.put(`/orders/${order.id}`, {
@@ -895,7 +892,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         }
       } else {
         order = await api.post('/orders', {
-          lines: cartItems.map(i => ({ productId: i.productId, quantity: i.quantity })),
+          lines: serializeCartLines(cartItems),
           sessionId: session.id, tableId: table?.id || null,
           customerIds: customers.map(c => c.id), couponCode: coupon?.code || null,
         });
@@ -908,23 +905,23 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       currentOrderRef.current = updatedOrder;
       setCurrentOrder(updatedOrder);
       onOrderUpdateRef.current?.(updatedOrder);
-      toast.success('Đã gửi đơn đến bếp!', {
+      toast.success('Đã gửi đơn xuống bếp', {
         icon: <ChefHat size={18} className="text-blue-400" />
       });
-    } catch (err) { toast.error(err?.error || err?.message || 'Không thể gửi đơn đến bếp'); }
+    } catch (err) { toast.error(err?.error || 'Không gửi được đơn xuống bếp'); }
     finally { setKitchenLoading(false); }
   };
 
   /* ────── payment ────── */
   const handlePay = async () => {
-    if (!cartItems.length) return toast.error('Chưa có món trong đơn');
-    if (!isSplit && !payMethod) return toast.error('Vui lòng chọn phương thức thanh toán');
-    if (!isSplit && invalidCash) return toast.error('Vui lòng nhập số tiền nguyên (VND)');
+    if (!cartItems.length) return toast.error('Giỏ hàng trống');
+    if (!isSplit && !payMethod) return toast.error('Chọn phương thức thanh toán');
+    if (!isSplit && invalidCash) return toast.error('Nhập số tiền nguyên đồng');
     clearTimeout(saveTimerRef.current);
     setPayLoading(true);
     try {
       let order = currentOrder;
-      const lines = cartItems.map(i => ({ productId: i.productId, quantity: i.quantity }));
+      const lines = serializeCartLines(cartItems);
       if (order) {
         if (order.status === 'DRAFT' || order.status === 'SENT_TO_KITCHEN' || order.status === 'READY') {
           order = await api.put(`/orders/${order.id}`, {
@@ -938,7 +935,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         }
       } else {
         order = await api.post('/orders', {
-          lines: cartItems.map(i => ({ productId: i.productId, quantity: i.quantity })),
+          lines: serializeCartLines(cartItems),
           sessionId: session.id, tableId: table?.id || null,
           customerIds: customers.map(c => c.id), couponCode: coupon?.code || null,
         });
@@ -947,7 +944,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       }
       const paid = await api.put(`/orders/${order.id}/pay`, {
         paymentMethod: isSplit ? 'SPLIT' : payMethod,
-        paymentReference: isSplit ? 'Split Billing' : (payMethod === 'CARD' ? cardRef : null),
+        paymentReference: isSplit ? 'Chia hóa đơn' : (payMethod === 'CARD' ? cardRef : null),
         payments: isSplit ? payableParts.map(part => paidSplits[part.index]) : null
       });
       lastSavedSignatureRef.current = draftSignature;
@@ -958,7 +955,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       setPaidOrder(paid);
       setShowReceipt(true);
       setShowPayment(false);
-      toast.success(`Payment of ${formatVND(paid.total)} received!`, {
+      toast.success(`Đã thu ${formatVND(paid.total)}`, {
         duration: 3000,
         style: { background: '#064e3b', color: '#a7f3d0', border: '1px solid #059669' },
         icon: <Coins size={18} className="text-yellow-400" />,
@@ -989,8 +986,12 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const AMBER  = '#FBBF24';
   const EMERALD= '#34D399';
   const PINK   = '#F472B6';
-  const FONT_H = "'Outfit', system-ui, sans-serif";
-  const FONT_B = "'Plus Jakarta Sans', system-ui, sans-serif";
+  const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
+  const FONT_B = "'Be Vietnam Pro', system-ui, sans-serif";
+  const cartQuantities = new Map();
+  for (const item of cartItems) {
+    cartQuantities.set(item.productId, (cartQuantities.get(item.productId) ?? 0) + Number(item.quantity));
+  }
 
   return (
     <div className="pos-layout flex flex-col lg:grid h-full min-h-0 overflow-hidden" style={{ background: BG, fontFamily: FONT_B }}>
@@ -1004,7 +1005,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             className={`flex-1 py-1.5 rounded-lg text-xs font-black transition-all ${mobileTab === 'products' ? 'bg-white text-slate-800 border-2 border-slate-800 shadow-sm' : 'text-slate-500'}`}
             style={{ fontFamily: FONT_H }}
           >
-            Catalog
+            Danh sách món
           </button>
           <button
             type="button"
@@ -1012,7 +1013,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             className={`flex-1 py-1.5 rounded-lg text-xs font-black transition-all flex items-center justify-center gap-1.5 ${mobileTab === 'cart' ? 'bg-white text-slate-800 border-2 border-slate-800 shadow-sm' : 'text-slate-500'}`}
             style={{ fontFamily: FONT_H }}
           >
-            <span>Cart</span>
+            <span>Giỏ hàng</span>
             {cartItems.length > 0 && (
               <span className="bg-[#F472B6] text-slate-900 text-[9px] font-black px-1.5 py-0.5 rounded-full border-2 border-slate-800" style={{ boxShadow: '1px 1px 0px 0px #1E293B' }}>
                 {cartItems.length}
@@ -1028,7 +1029,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
         {/* Category tabs + Local search bar */}
         <div className="shrink-0 px-4 pt-3 pb-2 space-y-2" style={{ background: WHITE, borderBottom: `2px solid ${BORDER}` }}>
-          <div className="relative">
+          <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: MUTED }} />
             <input
               value={localSearch}
@@ -1042,11 +1044,22 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             {localSearch && (
               <button
                 onClick={() => setLocalSearch('')}
+                aria-label="Xóa từ khóa tìm kiếm"
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-650 p-1 hover:bg-slate-200/50 rounded-lg transition"
               >
                 <X size={14} />
               </button>
             )}
+          </div>
+          <button
+            type="button"
+            disabled={dataLoading || !products.length}
+            onClick={() => setShowVoiceOrder(true)}
+            aria-haspopup="dialog"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-violet-200 bg-violet-50 px-2.5 text-xs font-bold text-violet-800 hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:opacity-50 sm:px-3"
+          >
+            <Sparkles size={15} aria-hidden="true" /> Trợ lý gọi món
+          </button>
           </div>
 
           {/* Category tabs */}
@@ -1058,7 +1071,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 ? { background: ACCENT, color: '#fff', border: `2px solid ${FG}`, boxShadow: '2px 2px 0px 0px #1E293B' }
                 : { background: WHITE, color: MUTED, border: `2px solid ${BORDER}` }}
             >
-              All
+              Tất cả
             </button>
             {categories.map(c => (
               <button
@@ -1087,7 +1100,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             <div className="pos-product-grid grid gap-3">
               {visibleProducts.map(p => {
                 const catColor = p.category?.color || '#8B5CF6';
-                const inCart = cartItems.find(i => i.productId === p.id);
+                const cartQuantity = cartQuantities.get(p.id) ?? 0;
+                const inCart = cartQuantity > 0;
                 return (
                   <button
                     key={p.id}
@@ -1102,7 +1116,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     onMouseLeave={e => { e.currentTarget.style.borderColor = inCart ? catColor : BORDER; e.currentTarget.style.boxShadow = inCart ? `4px 4px 0px 0px ${catColor}` : `4px 4px 0px 0px ${BORDER}`; }}
                   >
                     <div className="w-full">
-                      <ProductPhoto name={p.name} className="pos-product-photo w-full mb-2 rounded-lg object-cover" />
+                      <ProductPhoto name={p.name} image={p.photo?.image} className="pos-product-photo w-full mb-2 rounded-lg object-cover" />
                       {/* Category color bar */}
                       <div className="w-full h-1 rounded-full mb-2.5" style={{ background: catColor }} />
                       <div className="product-card-name line-clamp-2 break-words mb-1" style={{ color: FG, fontFamily: FONT_H }}>{p.name}</div>
@@ -1123,7 +1137,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                         className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black text-white border-2 border-white"
                         style={{ background: catColor }}
                       >
-                        {inCart.quantity}
+                        {cartQuantity}
                       </div>
                     )}
                     {/* Add (+) on hover */}
@@ -1144,7 +1158,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 <Search size={28} style={{ color: MUTED }} />
               </div>
               <div className="text-sm font-semibold" style={{ color: MUTED }}>
-                {localSearch ? `No products matching "${localSearch}"` : 'Không có món trong danh mục này'}
+                {localSearch ? `Không tìm thấy món khớp với "${localSearch}"` : 'Danh mục này chưa có món'}
               </div>
             </div>
           )}
@@ -1159,7 +1173,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               >
                 <span className="flex items-center gap-1.5">
                   <ShoppingCart size={15} strokeWidth={2.5} />
-                  View Cart ({cartItems.length} item{cartItems.length !== 1 ? 's' : ''})
+                  Xem giỏ hàng ({cartItems.length} món)
                 </span>
                 <span>{formatVND(total)}</span>
               </button>
@@ -1178,46 +1192,46 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               <div className="font-bold text-base" style={{ color: FG, fontFamily: FONT_H }}>
                 {currentOrder ? (
                   <span className="flex items-center gap-2">
-                    <span style={{ color: MUTED, fontWeight: 500, fontSize: 13 }}>Order</span>
-                    <span style={{ color: ACCENT, fontFamily: 'monospace', fontSize: 15 }}>{currentOrder.orderNumber}</span>
+                    <span style={{ color: MUTED, fontWeight: 500, fontSize: 13 }}>Đơn</span>
+                    <span style={{ color: ACCENT, fontFamily: FONT_H, fontSize: 15 }}>{currentOrder.orderNumber}</span>
                     {currentOrder.status === 'READY' && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border-2"
                         style={{ background: '#EDE9FE', color: '#7C3AED', borderColor: '#C4B5FD' }}>
-                        Ready
+                        Đã xong
                       </span>
                     )}
                     {currentOrder.status === 'SENT_TO_KITCHEN' && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border-2"
                         style={{ background: '#FEF3C7', color: '#D97706', borderColor: '#FCD34D' }}>
-                        Cooking
+                        Đang chế biến
                       </span>
                     )}
                     {currentOrder.status === 'DRAFT' && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border-2"
                         style={{ background: '#F1F5F9', color: '#475569', borderColor: '#CBD5E1' }}>
-                        Draft
+                        Đơn nháp
                       </span>
                     )}
                     {currentOrder.status === 'PAID' && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border-2"
                         style={{ background: '#D1FAE5', color: '#059669', borderColor: '#A7F3D0' }}>
-                        Paid
+                        Đã thanh toán
                       </span>
                     )}
                     {currentOrder.status === 'CANCELLED' && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border-2"
                         style={{ background: '#FEE2E2', color: '#DC2626', borderColor: '#FCA5A5' }}>
-                        Cancelled
+                        Đã hủy
                       </span>
                     )}
                   </span>
-                ) : <span>Đơn hàng mới</span>}
+                ) : <span>Đơn mới</span>}
               </div>
               <div className="flex items-center gap-2 mt-0.5 flex-wrap" style={{ color: MUTED, fontSize: 12 }}>
                 {table ? (
-                  <span className="flex items-center gap-1"><Armchair size={11} /> <span>Table {table.tableNumber?.toUpperCase()}</span></span>
+                  <span className="flex items-center gap-1"><Armchair size={11} /> <span>Bàn {table.tableNumber?.toUpperCase()}</span></span>
                 ) : (
-                  <span className="flex items-center gap-1"><ShoppingBag size={11} /> <span>Takeaway</span></span>
+                  <span className="flex items-center gap-1"><ShoppingBag size={11} /> <span>Mang đi</span></span>
                 )}
                 {customers.map(c => (
                   <span key={c.id} className="flex items-center gap-1 bg-violet-50 text-violet-850 border border-violet-200 px-2 py-0.5 rounded-lg text-xs font-bold font-jakarta">
@@ -1225,7 +1239,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     <button 
                       onClick={(e) => { e.stopPropagation(); removeCustomer(c.id); }}
                       className="ml-1 text-violet-400 hover:text-rose-500 font-black text-xs shrink-0 cursor-pointer"
-                      title="Remove Customer"
+                      title="Bỏ khách hàng khỏi đơn"
                     >
                       ×
                     </button>
@@ -1234,7 +1248,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               </div>
             </div>
             <div className="px-2.5 py-1 rounded-full text-xs font-bold border-2" style={{ background: `${ACCENT}15`, borderColor: `${ACCENT}40`, color: ACCENT }}>
-              <span>{`${cartItems.length} item${cartItems.length !== 1 ? 's' : ''}`}</span>
+              <span>{`${cartItems.length} món`}</span>
             </div>
           </div>
         </div>
@@ -1254,7 +1268,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               >
                 <div className="flex items-center gap-2">
                   <User size={14} className="text-violet-500 shrink-0" />
-                  <span><strong>Suggested:</strong> Assign a customer to track history & loyalty.</span>
+                  <span>Chọn khách hàng để lưu đơn vào lịch sử mua hàng.</span>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button 
@@ -1262,12 +1276,12 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     className="px-2.5 py-1 text-white rounded-lg font-bold transition text-[11px] border border-slate-800"
                     style={{ background: ACCENT, boxShadow: '1.5px 1.5px 0px 0px #1E293B' }}
                   >
-                    Assign
+                    Chọn
                   </button>
                   <button 
                     onClick={() => setHideCustomerSuggest(true)}
                     className="w-5 h-5 rounded flex items-center justify-center text-violet-400 hover:text-violet-750 hover:bg-violet-100 transition shrink-0"
-                    title="Dismiss suggestion"
+                    title="Ẩn gợi ý"
                   >
                     <X size={12} strokeWidth={2.5} />
                   </button>
@@ -1280,31 +1294,32 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   <ShoppingCart size={28} style={{ color: BORDER }} />
                 </div>
                 <div>
-                  <div className="font-bold text-sm" style={{ color: MUTED, fontFamily: FONT_H }}>Chưa có món trong đơn</div>
-                  <div className="text-xs mt-0.5" style={{ color: '#CBD5E1' }}>Chạm vào món để thêm vào đơn</div>
+                  <div className="font-bold text-sm" style={{ color: MUTED, fontFamily: FONT_H }}>Giỏ hàng trống</div>
+                  <div className="text-xs mt-0.5" style={{ color: '#CBD5E1' }}>Chạm vào món để thêm vào giỏ</div>
                 </div>
               </div>
             ) : (
               cartItems.map((item, idx) => {
                 const itemColor = item.color || ACCENT;
                 return (
-                  <div key={item.productId}
+                  <div key={JSON.stringify([item.productId, item.note ?? ''])}
                     className="grid grid-cols-[6px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-3 py-2.5 rounded-xl"
                     style={{ background: WHITE, border: `2px solid ${BORDER}`, boxShadow: `3px 3px 0px 0px ${BORDER}` }}>
                     {/* Color bar */}
                     <div className="w-1.5 h-8 rounded-full shrink-0" style={{ background: itemColor }} />
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-sm truncate" style={{ color: FG, fontFamily: FONT_H }}>{item.name}</div>
+                      {item.note && <p className="mt-0.5 break-words text-xs font-semibold text-amber-800">{item.note}</p>}
                       <div className="text-xs mt-0.5 flex gap-1.5 flex-wrap" style={{ color: MUTED }}>
-                        <span>{formatVND(item.price)} each</span>
+                        <span>{formatVND(item.price)} / phần</span>
                         {parseFloat(item.tax || 0) > 0 && (
                           <span className="text-emerald-600 font-medium">
-                            · {item.tax}% Tax ({formatVND(((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)))})
+                            · Thuế {item.tax}% ({formatVND(((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)))})
                           </span>
                         )}
                       </div>
                     </div>
-                    <button type="button" aria-label={`Remove ${item.name} from cart`} onClick={() => removeItem(idx)}
+                    <button type="button" aria-label={`Xóa ${item.name} khỏi giỏ`} onClick={() => removeItem(idx)}
                       className="w-7 h-7 rounded-lg flex items-center justify-center transition opacity-40 hover:opacity-100"
                       style={{ color: '#EF4444' }}>
                       <X size={14} />
@@ -1316,23 +1331,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             )}
 
             {/* Recommendations and discounts scroll after the order lines. */}
-            {suggestions.length > 0 && (
-              <div className="rounded-xl p-3" style={{ background: `${AMBER}15`, border: `2px solid ${AMBER}50` }}>
-                <p className="text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5" style={{ color: '#92400E', fontFamily: FONT_H }}>
-                  <Sparkles size={11} style={{ color: AMBER }} /> Frequently ordered with this
-                </p>
-                <div className="flex gap-2 flex-wrap">
-                  {suggestions.map(product => (
-                    <button key={product.id} onClick={() => addToCart(product)}
-                      className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg transition-all duration-200 active:scale-95 border-2"
-                      style={{ background: WHITE, color: FG, borderColor: BORDER, boxShadow: '2px 2px 0px 0px #E2E8F0' }}>
-                      <span className="font-semibold">{product.name}</span>
-                      <span className="font-black" style={{ color: ACCENT }}>+{formatVND(product.price)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            <SuggestedProducts items={cartItems} products={products} onAdd={addToCart} />
 
             {activePromos.map((promo, i) => (
               <div key={i} className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm border-2"
@@ -1347,9 +1346,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm mb-1 border-2"
                 style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}40`, color: '#6D28D9' }}>
                 <Ticket size={13} />
-                <span className="flex-1 font-semibold">Coupon: {couponData.code}</span>
+                <span className="flex-1 font-semibold">Mã giảm giá: {couponData.code}</span>
                 <span className="font-black">-{formatVND(couponDiscountAmt)}</span>
-                <button onClick={() => setCouponData(null)} style={{ color: '#EF4444' }}><X size={13} /></button>
+                <button onClick={() => setCouponData(null)} aria-label="Bỏ mã giảm giá" style={{ color: '#EF4444' }}><X size={13} /></button>
               </div>
             )}
           </div>
@@ -1370,11 +1369,11 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               )}
               {taxBreakdown.map(({ rate, amount }) => (
                 <div key={rate} className="flex justify-between text-sm" style={{ color: MUTED }}>
-                  <span>Tax ({rate}%)</span><span style={{ color: FG, fontWeight: 600 }}>{formatVND(amount)}</span>
+                  <span>Thuế ({rate}%)</span><span style={{ color: FG, fontWeight: 600 }}>{formatVND(amount)}</span>
                 </div>
               ))}
               <div className="flex justify-between items-center pt-1.5 mt-1" style={{ borderTop: `2px solid ${BORDER}` }}>
-                <span className="font-black text-base" style={{ color: FG, fontFamily: FONT_H }}>Total</span>
+                <span className="font-black text-base" style={{ color: FG, fontFamily: FONT_H }}>Tổng cộng</span>
                 <span className="font-black text-xl" style={{ color: ACCENT }}>{formatVND(total)}</span>
               </div>
             </div>
@@ -1392,7 +1391,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               <User size={14} strokeWidth={2.5} />
               <span>
                 {customers.length === 0
-                  ? 'Customer'
+                  ? 'Khách hàng'
                   : customers.length === 1
                   ? customers[0].name.split(' ')[0]
                   : `${customers[0].name.split(' ')[0]} (+${customers.length - 1})`}
@@ -1404,13 +1403,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 ? { background: `${PINK}15`, color: '#9D174D', borderColor: PINK, boxShadow: `2px 2px 0px 0px ${FG}` }
                 : { background: WHITE, color: MUTED, borderColor: BORDER }}>
               <Ticket size={14} strokeWidth={2.5} />
-              <span>{coupon ? coupon.code : 'Coupon'}</span>
+              <span>{coupon ? coupon.code : 'Mã giảm giá'}</span>
             </button>
             <button onClick={handleSendKitchen} disabled={kitchenLoading || !cartItems.length}
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl text-sm font-black transition-all duration-200 border-2 disabled:opacity-40"
               style={{ background: '#EFF6FF', color: '#1D4ED8', borderColor: '#BFDBFE', boxShadow: `2px 2px 0px 0px ${FG}` }}>
               {kitchenLoading ? <Loader2 size={14} className="animate-spin" /> : <ChefHat size={14} strokeWidth={2.5} />}
-              <span>Kitchen</span>
+              <span>Gửi bếp</span>
             </button>
             <button onClick={() => {
               setShowPayment(true);
@@ -1418,7 +1417,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl font-black text-sm transition-all duration-200 border-2 disabled:opacity-40"
               style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}` }}>
               <CreditCard size={14} strokeWidth={2.5} />
-              <span>{cartItems.length > 0 ? `Charge ${formatVND(total)}` : 'Charge'}</span>
+              <span>{cartItems.length > 0 ? `Thu tiền ${formatVND(total)}` : 'Thu tiền'}</span>
             </button>
           </div>
         )}
@@ -1428,11 +1427,11 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           <div className="min-h-0 flex-1 flex flex-col overflow-hidden" style={{ background: WHITE }}>
             <div className="flex items-center justify-between px-4 py-3 shrink-0" style={{ borderBottom: `2px solid ${BORDER}` }}>
               <div>
-                <div className="font-black text-base" style={{ color: FG, fontFamily: FONT_H }}>Checkout</div>
+                <div className="font-black text-base" style={{ color: FG, fontFamily: FONT_H }}>Thanh toán</div>
                 <div className="text-3xl font-black mt-0.5" style={{ color: ACCENT, fontFamily: FONT_H }}>{formatVND(total)}</div>
-                {table && <div className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>Table {table.tableNumber.toUpperCase()}</div>}
+                {table && <div className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>Bàn {table.tableNumber.toUpperCase()}</div>}
               </div>
-              <button onClick={() => setShowPayment(false)}
+              <button onClick={() => setShowPayment(false)} aria-label="Đóng thanh toán"
                 className="w-9 h-9 rounded-xl flex items-center justify-center transition border-2"
                 style={{ background: WHITE, color: MUTED, borderColor: BORDER }}>
                 <X size={16} strokeWidth={2.5} />
@@ -1447,7 +1446,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 className={`flex-1 py-2 rounded-xl text-xs font-black border-2 transition ${!isSplit ? 'bg-violet-600 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'}`}
                 style={{ boxShadow: !isSplit ? 'var(--pop-shadow-sm)' : 'none', fontFamily: FONT_H }}
               >
-                Full Bill
+                Trả toàn bộ
               </button>
               <button
                 type="button"
@@ -1455,7 +1454,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 className={`flex-1 py-2 rounded-xl text-xs font-black border-2 transition ${isSplit ? 'bg-violet-600 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'}`}
                 style={{ boxShadow: isSplit ? 'var(--pop-shadow-sm)' : 'none', fontFamily: FONT_H }}
               >
-                Split Bill
+                Chia hóa đơn
               </button>
             </div>
 
@@ -1473,7 +1472,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                         {m.name === 'CASH' ? <Wallet size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} /> : <CreditCard size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} />}
                       </div>
                       <span className="font-bold" style={{ color: FG, fontFamily: FONT_H }}>
-                        {m.name === 'CASH' ? 'Cash' : 'Card / Digital'}
+                        {m.name === 'CASH' ? 'Tiền mặt' : 'Thẻ / Thanh toán điện tử'}
                       </span>
                       {payMethod === m.name && <Check size={18} strokeWidth={3} className="ml-auto" style={{ color: ACCENT }} />}
                     </button>
@@ -1481,17 +1480,17 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
                   {payMethod === 'CASH' && (
                     <div className="rounded-xl p-3 space-y-2 border-2" style={{ background: WHITE, borderColor: BORDER }}>
-                      <label className="block text-xs font-black uppercase tracking-wide" style={{ color: MUTED, fontFamily: FONT_H }}>Cash Received (VND)</label>
-                      <input type="number" inputMode="numeric" min="0" step="1" value={cashReceived} onChange={e => setCashReceived(e.target.value)}
+                      <label className="block text-xs font-black uppercase tracking-wide" style={{ color: MUTED, fontFamily: FONT_H }}>Tiền khách đưa (VND)</label>
+                      <input type="number" aria-label="Tiền khách đưa (VND)" inputMode="numeric" min="0" step="1" value={cashReceived} onChange={e => setCashReceived(e.target.value)}
                         placeholder={String(total)}
-                        className="w-full rounded-xl px-3 py-2.5 text-lg font-mono font-bold focus:outline-none border-2 transition"
+                        className="w-full rounded-xl px-3 py-2.5 text-lg tabular-nums font-bold focus:outline-none border-2 transition"
                         style={{ background: '#F8FAFC', borderColor: BORDER, color: FG }}
                         onFocus={e => { e.target.style.borderColor = ACCENT; e.target.style.boxShadow = `4px 4px 0px 0px ${ACCENT}`; }}
                         onBlur={e => { e.target.style.borderColor = BORDER; e.target.style.boxShadow = 'none'; }} />
                       {cashChange !== null && cashChange >= 0 && (
                         <div className="flex justify-between rounded-xl px-3 py-2 border-2"
                           style={{ background: `${EMERALD}15`, borderColor: `${EMERALD}60` }}>
-                          <span className="text-sm font-bold" style={{ color: '#059669' }}>Change to Return</span>
+                          <span className="text-sm font-bold" style={{ color: '#059669' }}>Tiền thừa</span>
                           <span className="font-black" style={{ color: '#059669' }}>{formatVND(cashChange)}</span>
                         </div>
                       )}
@@ -1500,9 +1499,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
                   {payMethod === 'CARD' && (
                     <div className="rounded-xl p-3 border-2" style={{ background: WHITE, borderColor: BORDER }}>
-                      <label className="block text-xs font-black uppercase tracking-wide mb-2" style={{ color: MUTED, fontFamily: FONT_H }}>Transaction Reference (optional)</label>
-                      <input value={cardRef} onChange={e => setCardRef(e.target.value)} placeholder="e.g. TXN-1234567"
-                        className="w-full rounded-xl px-3 py-2.5 focus:outline-none border-2 transition font-mono"
+                      <label className="block text-xs font-black uppercase tracking-wide mb-2" style={{ color: MUTED, fontFamily: FONT_H }}>Mã giao dịch (không bắt buộc)</label>
+                      <input aria-label="Mã giao dịch (không bắt buộc)" value={cardRef} onChange={e => setCardRef(e.target.value)} placeholder="VD: TXN-1234567"
+                        className="w-full rounded-xl px-3 py-2.5 focus:outline-none border-2 transition tabular-nums"
                         style={{ background: '#F8FAFC', borderColor: BORDER, color: FG }}
                         onFocus={e => { e.target.style.borderColor = ACCENT; e.target.style.boxShadow = `4px 4px 0px 0px ${ACCENT}`; }}
                         onBlur={e => { e.target.style.borderColor = BORDER; e.target.style.boxShadow = 'none'; }} />
@@ -1519,7 +1518,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                       className={`flex-1 py-1.5 rounded-lg text-xs font-black transition ${splitMode === 'equal' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:text-slate-800'}`}
                       style={{ fontFamily: FONT_H }}
                     >
-                      Equal Parts
+                      Chia đều
                     </button>
                     <button
                       type="button"
@@ -1527,35 +1526,37 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                       className={`flex-1 py-1.5 rounded-lg text-xs font-black transition ${splitMode === 'item' ? 'bg-slate-800 text-white' : 'text-slate-600 hover:text-slate-800'}`}
                       style={{ fontFamily: FONT_H }}
                     >
-                      Split by Items
+                      Chia theo món
                     </button>
                   </div>
 
                   {splitMode === 'equal' ? (
                     <div className="flex items-center justify-between p-3 bg-white border-2 border-slate-850 rounded-2xl mb-4" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
-                      <span className="text-xs font-bold text-slate-700">Number of Guests</span>
+                      <span className="text-xs font-bold text-slate-700">Số khách</span>
                       <div className="flex items-center gap-2">
-                        <button type="button" onClick={() => { setEqualCount(c => Math.max(2, c - 1)); setPaidSplits([]); setActiveSplitIdx(null); }} className="w-8 h-8 rounded-lg border-2 border-slate-800 flex items-center justify-center font-black">-</button>
+                        <button type="button" aria-label="Giảm số khách" onClick={() => { setEqualCount(c => Math.max(2, c - 1)); setPaidSplits([]); setActiveSplitIdx(null); }} className="w-8 h-8 rounded-lg border-2 border-slate-800 flex items-center justify-center font-black">-</button>
                         <span className="w-8 text-center font-black text-sm">{equalCount}</span>
-                        <button type="button" onClick={() => { setEqualCount(c => Math.min(10, c + 1)); setPaidSplits([]); setActiveSplitIdx(null); }} className="w-8 h-8 rounded-lg border-2 border-slate-800 bg-slate-800 text-white flex items-center justify-center font-black">+</button>
+                        <button type="button" aria-label="Tăng số khách" onClick={() => { setEqualCount(c => Math.min(10, c + 1)); setPaidSplits([]); setActiveSplitIdx(null); }} className="w-8 h-8 rounded-lg border-2 border-slate-800 bg-slate-800 text-white flex items-center justify-center font-black">+</button>
                       </div>
                     </div>
                   ) : (
                     <div className="space-y-2 mb-4">
-                      <div className="text-xs font-bold text-slate-500 mb-1">Assign Items to Guests:</div>
+                      <div className="text-xs font-bold text-slate-500 mb-1">Chọn khách thanh toán cho từng món</div>
                       {cartItems.map((item, itemIdx) => {
                         const guestIdx = getAssignedGuest(itemIdx);
                         return (
                           <div key={itemIdx} className="flex items-center justify-between p-2.5 bg-white border-2 border-slate-200 rounded-xl text-xs" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
                             <div className="truncate pr-2 font-medium text-slate-800 flex flex-col">
                               <span>{item.name} <span className="text-slate-400">× {item.quantity}</span></span>
+                              {item.note && <span className="text-xs text-amber-800">{item.note}</span>}
                               {parseFloat(item.tax || 0) > 0 && (
                                 <span className="text-[10px] text-emerald-600 font-bold leading-none mt-0.5">
-                                  {item.tax}% Tax ({formatVND(((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)))})
+                                  Thuế {item.tax}% ({formatVND(((item.price * item.quantity) * (parseFloat(item.tax || 0) / 100)))})
                                 </span>
                               )}
                             </div>
                             <select
+                              aria-label={`Khách thanh toán món ${item.name}`}
                               value={guestIdx}
                               onChange={e => {
                                 setItemAssignments(prev => ({ ...prev, [itemIdx]: parseInt(e.target.value) }));
@@ -1590,13 +1591,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                             {payment?.amount === part.amount ? (
                               <div className="flex items-center gap-2">
                                 <span className="px-2.5 py-1 bg-[#D1FAE5] text-emerald-800 border-2 border-emerald-300 rounded-lg text-[10px] font-black uppercase flex items-center gap-1">
-                                  <Check size={11} strokeWidth={3} /> {payment.method}
+                                  <Check size={11} strokeWidth={3} /> {paymentLabel(payment.method)}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => resetSplitPayment(part.index)}
                                   className="w-7 h-7 flex items-center justify-center rounded-lg border-2 border-slate-200 text-rose-500 hover:border-slate-800 transition"
-                                  title="Reset Payment"
+                                  title="Hủy ghi nhận thanh toán" aria-label="Hủy ghi nhận thanh toán"
                                 >
                                   <X size={13} strokeWidth={2.5} />
                                 </button>
@@ -1613,7 +1614,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                                 className="px-3 py-1.5 bg-violet-600 text-white border-2 border-slate-800 rounded-xl text-xs font-black hover:bg-violet-700 transition"
                                 style={{ boxShadow: '2px 2px 0px 0px #1E293B', fontFamily: FONT_H }}
                               >
-                                Pay Share
+                                Thu phần này
                               </button>
                             )}
                           </div>
@@ -1628,7 +1629,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                       <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-sm p-5 space-y-4" style={{ boxShadow: 'var(--pop-shadow-lg)' }}>
                         <div className="flex justify-between items-center pb-2 border-b-2">
                           <div>
-                            <div className="text-[10px] font-black uppercase tracking-wider text-slate-400" style={{ fontFamily: FONT_H }}>Collect Share Payment</div>
+                            <div className="text-[10px] font-black uppercase tracking-wider text-slate-400" style={{ fontFamily: FONT_H }}>Thu tiền phần này</div>
                             <div className="text-base font-black text-slate-850" style={{ fontFamily: FONT_H }}>
                               {activeSplit.name}
                             </div>
@@ -1638,7 +1639,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                           </div>
                         </div>
 
-                        <div className="text-xs font-black uppercase tracking-wider text-slate-500 mb-1" style={{ fontFamily: FONT_H }}>Select Method</div>
+                        <div className="text-xs font-black uppercase tracking-wider text-slate-500 mb-1" style={{ fontFamily: FONT_H }}>Chọn phương thức</div>
                         <div className="grid grid-cols-2 gap-2">
                           {paymentMethods.map(({ name: m }) => (
                             <button
@@ -1648,26 +1649,27 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                               className={`py-2 rounded-xl text-xs font-black border-2 transition ${payMethod === m ? 'bg-violet-600 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200'}`}
                               style={{ boxShadow: payMethod === m ? 'var(--pop-shadow-sm)' : 'none', fontFamily: FONT_H }}
                             >
-                              {m === 'CASH' ? 'Cash' : 'Card'}
+                              {m === 'CASH' ? 'Tiền mặt' : 'Thẻ'}
                             </button>
                           ))}
                         </div>
 
                         {payMethod === 'CASH' && (
                           <div className="space-y-1.5">
-                            <label className="block text-[10px] font-black uppercase tracking-wide text-slate-400" style={{ fontFamily: FONT_H }}>Cash Received (VND)</label>
+                            <label className="block text-[10px] font-black uppercase tracking-wide text-slate-400" style={{ fontFamily: FONT_H }}>Tiền khách đưa (VND)</label>
                             <input
                               type="number"
                               inputMode="numeric"
+                              aria-label="Tiền khách đưa (VND)"
                               min="0" step="1"
                               value={cashReceived}
                               placeholder={String(activeSplitAmount)}
                               onChange={e => setCashReceived(e.target.value)}
-                              className="w-full rounded-xl px-3 py-2 text-sm font-bold focus:outline-none border-2 transition bg-slate-50 border-slate-200 font-mono"
+                              className="w-full rounded-xl px-3 py-2 text-sm font-bold focus:outline-none border-2 transition bg-slate-50 border-slate-200 tabular-nums"
                             />
                             {cashReceived && (
                               <div className="flex justify-between text-xs font-bold text-emerald-600 bg-[#D1FAE5] px-2.5 py-1.5 rounded-lg border-2 border-emerald-350">
-                                <span>Change to Return</span>
+                                <span>Tiền thừa</span>
                                 <span>{formatVND(Math.max(0, Number(cashReceived) - activeSplitAmount))}</span>
                               </div>
                             )}
@@ -1676,12 +1678,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
                         {payMethod === 'CARD' && (
                           <div className="space-y-1.5">
-                            <label className="block text-[10px] font-black uppercase tracking-wide text-slate-400" style={{ fontFamily: FONT_H }}>Transaction Reference</label>
+                            <label className="block text-[10px] font-black uppercase tracking-wide text-slate-400" style={{ fontFamily: FONT_H }}>Mã giao dịch</label>
                             <input
-                              placeholder="e.g. TXN-123456"
+                              aria-label="Mã giao dịch"
+                              placeholder="VD: TXN-123456"
                               value={cardRef}
                               onChange={e => setCardRef(e.target.value)}
-                              className="w-full rounded-xl px-3 py-2 text-sm focus:outline-none border-2 transition bg-slate-50 border-slate-200 font-mono"
+                              className="w-full rounded-xl px-3 py-2 text-sm focus:outline-none border-2 transition bg-slate-50 border-slate-200 tabular-nums"
                             />
                           </div>
                         )}
@@ -1693,7 +1696,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                             onClick={() => { setActiveSplitIdx(null); setPayMethod(null); setCashReceived(''); setCardRef(''); }}
                             className="flex-1 py-2 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 rounded-xl font-bold transition text-xs shadow-pop-sm"
                           >
-                            Cancel
+                            Hủy
                           </button>
                           <button
                             type="button"
@@ -1701,7 +1704,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                             onClick={() => {
                               const reference = payMethod === 'CARD'
                                 ? cardRef
-                                : `Cash Change: ${formatVND(Math.max(0, Number(cashReceived) - activeSplitAmount))}`;
+                                : `Tiền thừa: ${formatVND(Math.max(0, Number(cashReceived) - activeSplitAmount))}`;
                               confirmSplitPayment(payMethod, reference);
                               setPayMethod(null);
                               setCashReceived('');
@@ -1709,7 +1712,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                             }}
                             className="flex-1 py-2 bg-violet-600 text-white border-2 border-slate-800 rounded-xl font-black transition text-xs shadow-pop-sm disabled:opacity-50"
                           >
-                            Confirm Pay
+                            Xác nhận đã thu
                           </button>
                         </div>
                       </div>
@@ -1726,9 +1729,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   className="w-full h-14 rounded-xl font-black text-base transition-all duration-200 disabled:opacity-40 flex items-center justify-center gap-2 border-2"
                   style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `4px 4px 0px 0px ${FG}`, fontFamily: FONT_H }}>
                   {payLoading ? (
-                    <><Loader2 size={18} className="animate-spin" /><span>Processing…</span></>
+                    <><Loader2 size={18} className="animate-spin" /><span>Đang xử lý…</span></>
                   ) : (
-                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Complete Split Payment · {formatVND(total)}</span></>
+                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Hoàn tất thanh toán · {formatVND(total)}</span></>
                   )}
                 </button>
               ) : (
@@ -1736,9 +1739,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   className="w-full h-14 rounded-xl font-black text-base transition-all duration-200 disabled:opacity-40 flex items-center justify-center gap-2 border-2"
                   style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `4px 4px 0px 0px ${FG}`, fontFamily: FONT_H }}>
                   {payLoading ? (
-                    <><Loader2 size={18} className="animate-spin" /><span>Processing…</span></>
+                    <><Loader2 size={18} className="animate-spin" /><span>Đang xử lý…</span></>
                   ) : (
-                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Complete Payment · {formatVND(total)}</span></>
+                    <><CheckCircle2 size={18} strokeWidth={2.5} /><span>Hoàn tất thanh toán · {formatVND(total)}</span></>
                   )}
                 </button>
               )}
@@ -1748,6 +1751,19 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       </div>
 
       {/* ── Modals ── */}
+      {showVoiceOrder && (
+        <VoiceOrder
+          key={table?.id ?? 'takeaway'}
+          table={table?.tableNumber ? `Bàn ${table.tableNumber}` : 'Mang đi'}
+          cart={cartItems}
+          products={products}
+          onClose={() => setShowVoiceOrder(false)}
+          onApply={nextCart => {
+            setCartItems(items => items === cartItems ? nextCart : items);
+            setMobileTab('cart');
+          }}
+        />
+      )}
       {showCoupon && <CouponModal onApply={setCoupon} onClose={() => setShowCoupon(false)} />}
       {showCustomer && (
         <CustomerModal

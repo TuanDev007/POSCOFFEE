@@ -39,6 +39,7 @@ export default function Modal({
             <h2 className="text-slate-800 font-bold text-lg font-outfit">{title}</h2>
             <button
               onClick={onClose}
+              aria-label="Đóng"
               className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition"
             >
               <X size={18} />

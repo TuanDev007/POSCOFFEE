@@ -1,29 +1,41 @@
-import { useState } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useState } from 'react';
+import { Outlet, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import {
   LayoutDashboard, UtensilsCrossed, Tag, CreditCard,
   LayoutGrid, Ticket, Users, BarChart3, LogOut,
-  Coffee, Monitor, ChevronRight, Menu, X
+  Coffee, Monitor, ChevronRight, Menu, Settings, Sparkles, X
 } from 'lucide-react';
 
+const AiCopilot = lazy(() => import('../ai/AiCopilot'));
+
 const navItems = [
-  { to: '/backend', label: 'Dashboard', icon: LayoutDashboard, end: true, accent: '#8B5CF6' },
-  { to: '/backend/products', label: 'Món', icon: UtensilsCrossed, end: false, accent: '#F472B6' },
+  { to: '/backend', label: 'Tổng quan', icon: LayoutDashboard, end: true, accent: '#8B5CF6' },
+  { to: '/backend/products', label: 'Sản phẩm', icon: UtensilsCrossed, end: false, accent: '#F472B6' },
   { to: '/backend/categories', label: 'Danh mục', icon: Tag, end: false, accent: '#FBBF24' },
   { to: '/backend/payment-methods', label: 'Phương thức thanh toán', icon: CreditCard, end: false, accent: '#34D399' },
   { to: '/backend/tables', label: 'Tầng và bàn', icon: LayoutGrid, end: false, accent: '#8B5CF6' },
-  { to: '/backend/coupons', label: 'Coupons & Promos', icon: Ticket, end: false, accent: '#F472B6' },
+  { to: '/backend/coupons', label: 'Mã giảm giá và khuyến mãi', icon: Ticket, end: false, accent: '#F472B6' },
   { to: '/backend/users', label: 'Người dùng', icon: Users, end: false, accent: '#FBBF24' },
-  { to: '/backend/reports', label: 'Reports', icon: BarChart3, end: false, accent: '#34D399' },
+  { to: '/backend/reports', label: 'Báo cáo', icon: BarChart3, end: false, accent: '#34D399' },
+  { to: '/backend/ai-settings', label: 'Cài đặt AI', icon: Settings, end: false, accent: '#8B5CF6' },
 ];
 
 export default function BackendLayout() {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const assistantOpen = params.get('ai') === '1';
+  function toggleAssistant(open) {
+    const next = new URLSearchParams(params);
+    if (open) next.set('ai', '1');
+    else next.delete('ai');
+    setParams(next, { replace: true });
+    setSidebarOpen(false);
+  }
 
   const handleLogout = async () => {
     try {
@@ -55,13 +67,14 @@ export default function BackendLayout() {
         style={{
           borderColor: '#E2E8F0',
           boxShadow: '4px 0px 0px 0px #E2E8F0',
-          fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+          fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
         }}
       >
         {/* Mobile Close Button */}
         <div className="lg:hidden absolute top-5 right-4">
           <button
             onClick={() => setSidebarOpen(false)}
+            aria-label="Đóng trình đơn"
             className="text-slate-400 hover:text-slate-800 p-1.5 rounded-lg hover:bg-slate-50 transition"
           >
             <X size={18} />
@@ -80,13 +93,13 @@ export default function BackendLayout() {
             <div>
               <div
                 className="text-lg font-bold leading-none"
-                style={{ fontFamily: "'Outfit', system-ui, sans-serif", color: 'var(--brand-fg)' }}
+                style={{ fontFamily: "'Be Vietnam Pro', system-ui, sans-serif", color: 'var(--brand-fg)' }}
               >
                 {user?.organizationName || 'Cafe POS'}
               </div>
               <div className="text-[10px] font-semibold uppercase tracking-wider mt-0.5"
                 style={{ color: 'var(--brand-muted-fg)' }}>
-                Admin Console
+                Quản trị
               </div>
             </div>
           </div>
@@ -94,6 +107,12 @@ export default function BackendLayout() {
 
         {/* Nav links */}
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          <button type="button" aria-expanded={assistantOpen} aria-controls="cafe-copilot-panel"
+            onClick={() => toggleAssistant(!assistantOpen)}
+            className="flex min-h-11 w-full items-center gap-3 rounded-xl border-2 border-violet-200 bg-violet-50 px-3 text-sm font-bold text-violet-800 hover:bg-violet-100 focus-visible:outline-violet-600">
+            <Sparkles size={17} strokeWidth={2.5} aria-hidden="true" />
+            Trợ lý AI
+          </button>
           {navItems.map(item => {
             const Icon = item.icon;
             return (
@@ -145,11 +164,11 @@ export default function BackendLayout() {
               {user?.name?.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold truncate" style={{ color: 'var(--brand-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}>
+              <div className="text-xs font-bold truncate" style={{ color: 'var(--brand-fg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}>
                 {user?.name}
               </div>
               <div className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--brand-muted-fg)' }}>
-                {user?.role}
+                {user?.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên'}
               </div>
             </div>
           </div>
@@ -165,24 +184,24 @@ export default function BackendLayout() {
               background: 'var(--brand-tertiary)',
               borderColor: '#1E293B',
               color: 'var(--brand-fg)',
-              fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+              fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
               boxShadow: '2px 2px 0px 0px #1E293B',
             }}
           >
             <Monitor size={14} strokeWidth={2.5} />
-            Open POS Terminal
+            Mở màn hình bán hàng
           </button>
 
           {/* Logout */}
           <button
             onClick={handleLogout}
             className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold border-2 border-transparent transition-all duration-200"
-            style={{ color: '#EF4444', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+            style={{ color: '#EF4444', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}
             onMouseEnter={e => { e.currentTarget.style.background = '#FEF2F2'; e.currentTarget.style.borderColor = '#FECACA'; }}
             onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'transparent'; }}
           >
             <LogOut size={14} strokeWidth={2.5} />
-            Logout
+            Đăng xuất
           </button>
         </div>
       </aside>
@@ -194,6 +213,7 @@ export default function BackendLayout() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
+              aria-label="Mở trình đơn"
               className="p-2 border-2 border-slate-800 rounded-xl bg-white shadow-pop-xs hover:translate-y-[-1px] active:translate-y-[1px] transition-all"
             >
               <Menu size={16} strokeWidth={2.5} className="text-slate-800" />
@@ -202,7 +222,7 @@ export default function BackendLayout() {
               <div className="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-[#1E293B] bg-[#8B5CF6] shadow-pop-xs">
                 <Coffee size={14} strokeWidth={2.5} color="#fff" />
               </div>
-              <span className="text-sm md:text-base font-bold text-slate-800 font-outfit leading-none">{user?.organizationName || 'Cafe POS Admin'}</span>
+              <span className="text-sm md:text-base font-bold text-slate-800 font-outfit leading-none">{user?.organizationName || 'Quản trị Cafe POS'}</span>
             </div>
           </div>
 
@@ -210,7 +230,7 @@ export default function BackendLayout() {
             <button
               onClick={() => navigate('/pos')}
               className="p-2 border-2 border-slate-800 rounded-xl bg-[#FFFDF5] shadow-pop-xs hover:translate-y-[-1px] active:translate-y-[1px] transition-all"
-              title="Open POS Terminal"
+              title="Mở màn hình bán hàng"
             >
               <Monitor size={14} strokeWidth={2.5} className="text-slate-800" />
             </button>
@@ -225,7 +245,7 @@ export default function BackendLayout() {
           className="flex-1 overflow-y-auto"
           style={{
             background: 'var(--brand-bg)',
-            fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif",
+            fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
           }}
         >
           {/* Dot grid header strip */}
@@ -235,7 +255,9 @@ export default function BackendLayout() {
           </div>
         </main>
       </div>
-
+      <Suspense fallback={null}>
+        <AiCopilot key={user?.id} open={assistantOpen} onOpenChange={toggleAssistant} />
+      </Suspense>
     </div>
   );
 }

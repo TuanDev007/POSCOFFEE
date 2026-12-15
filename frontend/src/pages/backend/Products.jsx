@@ -1,11 +1,16 @@
-import { useEffect, useState } from 'react';
+import ProductImageField from '../../components/ui/ProductImageField';
+import { useEffect, useRef, useState } from 'react';
 import api from '../../api/client';
 import ProductPhoto from '../../components/ui/ProductPhoto';
 import { formatVND } from '../../utils/currency.js';
 import toast from 'react-hot-toast';
-import { UtensilsCrossed, Edit3, Trash2, X, Plus, Check } from 'lucide-react';
+import { UtensilsCrossed, Edit3, Trash2, X, Plus, Search } from 'lucide-react';
 
-const UNITS = ['ly', 'tách', 'phần', 'miếng', 'đĩa', 'chai', 'piece', 'cup', 'glass', 'plate', 'bowl', 'bottle', 'kg', 'g', 'ml', 'l'];
+const UNITS = ['cái', 'tách', 'ly', 'đĩa', 'tô', 'chai', 'lát', 'miếng', 'viên', 'phần', 'suất nhỏ', 'kg', 'g', 'ml', 'l'];
+
+function searchText(value) {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+}
 
 function Modal({ title, onClose, children }) {
   return (
@@ -24,13 +29,16 @@ function Modal({ title, onClose, children }) {
 }
 
 export default function Products() {
+  const [query, setQuery] = useState('');
+  const searchInput = useRef(null);
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(null); // null | 'add' | 'edit' | 'delete'
+  const [processingImage, setProcessingImage] = useState(false);
   const [selected, setSelected] = useState(null);
   const [newCat, setNewCat] = useState(false);
-  const [form, setForm] = useState({ name: '', categoryId: '', price: '', unitOfMeasure: 'piece', tax: '5', description: '', showOnKds: true });
+  const [form, setForm] = useState({ name: '', categoryId: '', price: '', unitOfMeasure: 'cái', tax: '5', description: '', showOnKds: true });
   const [catForm, setCatForm] = useState({ name: '', color: '#6B7280' });
 
   const load = async () => {
@@ -40,60 +48,97 @@ export default function Products() {
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const refresh = () => { load().catch(() => toast.error('Không tải lại được danh sách sản phẩm.')); };
+    window.addEventListener('cafe:products-changed', refresh);
+    window.addEventListener('cafe:admin-changed', refresh);
+    return () => {
+      window.removeEventListener('cafe:products-changed', refresh);
+      window.removeEventListener('cafe:admin-changed', refresh);
+    };
+  }, []);
 
-  const openAdd = () => { setForm({ name: '', categoryId: categories[0]?.id || '', price: '', unitOfMeasure: 'piece', tax: '5', description: '', showOnKds: true }); setNewCat(false); setCatForm({ name: '', color: '#6B7280' }); setSelected(null); setModal('add'); };
+  const openAdd = () => { setForm({ name: '', categoryId: categories[0]?.id || '', price: '', unitOfMeasure: 'cái', tax: '5', description: '', showOnKds: true }); setNewCat(false); setCatForm({ name: '', color: '#6B7280' }); setSelected(null); setModal('add'); };
   const openEdit = (p) => { setForm({ name: p.name, categoryId: p.categoryId, price: p.price, unitOfMeasure: p.unitOfMeasure, tax: p.tax, description: p.description || '', showOnKds: p.showOnKds }); setNewCat(false); setSelected(p); setModal('edit'); };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (processingImage) return;
     try {
       const payload = { ...form, price: Number(form.price), tax: parseFloat(form.tax), categoryId: newCat ? catForm : form.categoryId };
       if (modal === 'add') await api.post('/products', payload);
       else await api.put(`/products/${selected.id}`, payload);
-      toast.success(modal === 'add' ? 'Đã thêm món' : 'Đã cập nhật món');
+      toast.success(modal === 'add' ? 'Đã thêm sản phẩm' : 'Đã cập nhật sản phẩm');
       setModal(null); load();
-    } catch (err) { toast.error(err.error || 'Failed'); }
+    } catch (err) { toast.error(err.error || 'Thao tác thất bại'); }
   };
 
   const handleDelete = async () => {
-    try { await api.delete(`/products/${selected.id}`); toast.success('Đã xóa món'); setModal(null); load(); }
-    catch { toast.error('Failed to delete'); }
+    try { await api.delete(`/products/${selected.id}`); toast.success('Đã ngừng bán sản phẩm'); setModal(null); load(); }
+    catch { toast.error('Không thể xóa'); }
   };
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Loading...</div>;
+  const terms = searchText(query).split(/\s+/).filter(Boolean);
+  const filteredProducts = terms.length ? products.filter(product => {
+    const text = searchText(`${product.name} ${product.category?.name ?? ''}`);
+    return terms.every(term => text.includes(term));
+  }) : products;
+
+  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Đang tải…</div>;
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
         <div className="flex items-center gap-2">
           <UtensilsCrossed size={24} className="text-[#F472B6]" />
-          <h1 className="text-2xl font-black text-slate-800 font-outfit">Món</h1>
+          <h1 className="text-2xl font-black text-slate-800 font-outfit">Sản phẩm</h1>
         </div>
         <button
           onClick={openAdd}
           className="bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
         >
-          <Plus size={16} /> Add Product
+          <Plus size={16} /> Thêm sản phẩm
         </button>
       </div>
 
       <div className="bg-white border-2 border-slate-800 rounded-2xl overflow-hidden shadow-pop">
+        <div className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-3 sm:px-5 sm:py-4">
+          <div role="search" className="flex min-w-0 flex-1 basis-64 items-center gap-2 rounded-xl border-2 border-slate-200 bg-slate-50 pl-3 pr-1 text-slate-500 transition-colors focus-within:border-violet-500 focus-within:bg-white focus-within:text-violet-700">
+            <Search size={18} aria-hidden="true" className="shrink-0" />
+            <input ref={searchInput} type="search" value={query}
+              aria-label="Tìm sản phẩm theo tên hoặc danh mục"
+              placeholder="Tìm theo tên hoặc danh mục"
+              onChange={event => setQuery(event.target.value)}
+              onKeyDown={event => { if (event.key === 'Escape') setQuery(''); }}
+              className="h-11 min-w-0 flex-1 bg-transparent text-sm text-slate-800 outline-none [&::-webkit-search-cancel-button]:hidden" />
+            {query && (
+              <button type="button" aria-label="Xóa tìm kiếm"
+                onClick={() => { setQuery(''); searchInput.current.focus(); }}
+                className="grid h-10 w-10 shrink-0 place-items-center rounded-lg hover:bg-violet-50 focus-visible:outline-violet-600">
+                <X size={17} />
+              </button>
+            )}
+          </div>
+          <span role="status" className="text-sm font-semibold text-slate-600 tabular-nums">
+            {terms.length > 0 ? `${filteredProducts.length}/${products.length}` : products.length} sản phẩm
+          </span>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] border-collapse">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                {['Name', 'Danh mục', 'Price', 'Tax', 'Unit', 'KDS', 'Thao tác'].map(h => (
+                {['Tên', 'Danh mục', 'Giá', 'Thuế', 'Đơn vị', 'Màn hình bếp', 'Thao tác'].map(h => (
                   <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {products.map(p => (
+              {filteredProducts.map(p => (
                 <tr key={p.id} className="hover:bg-slate-50/50 transition">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <ProductPhoto name={p.name} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                      <ProductPhoto name={p.name} image={p.photo?.image} className="h-12 w-12 shrink-0 rounded-lg object-cover" />
                       <div>
                         <div className="text-slate-800 font-bold">{p.name}</div>
                         {p.description && (
@@ -116,7 +161,7 @@ export default function Products() {
                   <td className="px-5 py-4 text-slate-600 font-semibold">{p.unitOfMeasure}</td>
                   <td className="px-5 py-4">
                     <span className={`text-xs px-2.5 py-1 rounded-full font-bold border ${p.showOnKds ? 'bg-emerald-500/15 text-emerald-600 border-emerald-500/30' : 'bg-slate-100 text-slate-400 border-slate-200'}`}>
-                      {p.showOnKds ? 'Yes' : 'No'}
+                      {p.showOnKds ? 'Có' : 'Không'}
                     </span>
                   </td>
                   <td className="px-5 py-4">
@@ -125,13 +170,13 @@ export default function Products() {
                         onClick={() => openEdit(p)}
                         className="flex items-center gap-1 text-xs font-bold text-violet-600 hover:text-violet-800 bg-violet-50 hover:bg-violet-100 border border-violet-200 px-2.5 py-1 rounded-lg transition"
                       >
-                        <Edit3 size={12} /> Edit
+                        <Edit3 size={12} /> Sửa
                       </button>
                       <button
                         onClick={() => { setSelected(p); setModal('delete'); }}
                         className="flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-750 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition"
                       >
-                        <Trash2 size={12} /> Delete
+                        <Trash2 size={12} /> Ngừng bán
                       </button>
                     </div>
                   </td>
@@ -139,13 +184,25 @@ export default function Products() {
               ))}
             </tbody>
           </table>
-          {products.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Chưa có món nào. Hãy thêm món đầu tiên!</div>}
         </div>
+        {filteredProducts.length === 0 && (
+          <div className="px-4 py-10 text-center text-sm font-semibold text-slate-600">
+            {products.length ? 'Không tìm thấy sản phẩm phù hợp. Thử tên món hoặc danh mục khác.' : 'Chưa có sản phẩm.'}
+          </div>
+        )}
       </div>
 
       {(modal === 'add' || modal === 'edit') && (
-        <Modal title={modal === 'add' ? 'Thêm món' : 'Chỉnh sửa món'} onClose={() => setModal(null)}>
+        <Modal title={modal === 'add' ? 'Thêm sản phẩm' : 'Sửa sản phẩm'} onClose={() => setModal(null)}>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {modal === 'edit' && (
+              <ProductImageField
+                product={selected}
+                image={form.image}
+                onChange={image => setForm(current => ({ ...current, image }))}
+                onBusy={setProcessingImage}
+              />
+            )}
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Tên *</label>
               <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
@@ -168,7 +225,7 @@ export default function Products() {
                     className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#F472B6] font-semibold" />
                 </div>
                 <div className="flex items-center gap-3">
-                  <label className="text-xs font-bold text-slate-600">Màu sắc</label>
+                  <label className="text-xs font-bold text-slate-600">Màu</label>
                   <input type="color" value={catForm.color} onChange={e => setCatForm({ ...catForm, color: e.target.value })}
                     className="w-10 h-10 rounded cursor-pointer border-2 border-slate-800 bg-transparent p-0 overflow-hidden" />
                   <div className="w-6 h-6 rounded-full border border-slate-200 shadow-pop-sm" style={{ backgroundColor: catForm.color }} />
@@ -182,17 +239,18 @@ export default function Products() {
                   className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
               </div>
               <div>
-                <label className="block text-sm font-bold text-slate-700 mb-1">Thuế %</label>
+                <label className="block text-sm font-bold text-slate-700 mb-1">Thuế (%)</label>
                 <input type="number" step="0.01" min="0" value={form.tax} onChange={e => setForm({ ...form, tax: e.target.value })}
                   className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
               </div>
             </div>
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Đơn vị tính</label>
-              <select value={form.unitOfMeasure} onChange={e => setForm({ ...form, unitOfMeasure: e.target.value })}
-                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
-                {UNITS.map(u => <option key={u} value={u}>{u}</option>)}
-              </select>
+              <input list="product-units" required value={form.unitOfMeasure} onChange={e => setForm({ ...form, unitOfMeasure: e.target.value })}
+                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
+              <datalist id="product-units">
+                {UNITS.map(u => <option key={u} value={u} />)}
+              </datalist>
             </div>
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Mô tả</label>
@@ -211,8 +269,8 @@ export default function Products() {
             </div>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
-              <button type="submit" className="flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">
-                {modal === 'add' ? 'Thêm món' : 'Lưu thay đổi'}
+              <button type="submit" disabled={processingImage} className="disabled:opacity-50 flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">
+                {modal === 'add' ? 'Thêm sản phẩm' : 'Lưu thay đổi'}
               </button>
             </div>
           </form>
@@ -220,11 +278,11 @@ export default function Products() {
       )}
 
       {modal === 'delete' && (
-        <Modal title="Xóa món" onClose={() => setModal(null)}>
-          <p className="text-slate-600 mb-6 font-semibold">Are you sure you want to deactivate <span className="text-slate-800 font-extrabold">"{selected?.name}"</span>? It will be hidden from the POS.</p>
+        <Modal title="Ngừng bán sản phẩm" onClose={() => setModal(null)}>
+          <p className="text-slate-600 mb-6 font-semibold">Bạn có muốn ngừng bán <span className="text-slate-800 font-extrabold">"{selected?.name}"</span>? Sản phẩm sẽ được ẩn khỏi màn hình bán hàng.</p>
           <div className="flex gap-3">
             <button onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
-            <button onClick={handleDelete} className="flex-1 bg-red-500 hover:bg-red-650 text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Ngừng hoạt động</button>
+            <button onClick={handleDelete} className="flex-1 bg-red-500 hover:bg-red-650 text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Ngừng bán</button>
           </div>
         </Modal>
       )}

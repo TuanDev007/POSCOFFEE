@@ -37,17 +37,17 @@ export default function CartQuantity({ name, quantity, price, onChange }) {
 
   return (
     <div className="cart-quantity-row">
-      <div className="cart-quantity" role="group" aria-label={`Quantity for ${name}`} onKeyDown={onKeyDown}>
-        <button type="button" aria-label={`Remove one ${name}`} onClick={() => onChange(-1)}><Minus size={17} /></button>
+      <div className="cart-quantity" role="group" aria-label={`Số lượng ${name}`} onKeyDown={onKeyDown}>
+        <button type="button" aria-label={`Bớt một ${name}`} onClick={() => onChange(-1)}><Minus size={17} /></button>
         <span className="cart-quantity-number" aria-hidden="true">
           {String(quantity).split('').map((digit, index, all) => (
             <span key={all.length - index} className="cart-digit" style={{ transform: `translateY(-${digit}em)` }}>{digits}</span>
           ))}
         </span>
-        <button type="button" className="cart-add-one" aria-label={`Add one ${name}`} onClick={() => onChange(1)}><Plus size={17} /></button>
+        <button type="button" className="cart-add-one" aria-label={`Thêm một ${name}`} onClick={() => onChange(1)}><Plus size={17} /></button>
       </div>
       <div className="cart-line-amount" aria-hidden="true"><small>Thành tiền</small><strong>{formatVND(shown)}</strong></div>
-      <span className="sr-only" role="status">{name}, quantity {quantity}, line total {formatVND(amount)}</span>
+      <span className="sr-only" role="status">{name}, số lượng {quantity}, thành tiền {formatVND(amount)}</span>
     </div>
   );
 }

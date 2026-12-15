@@ -8,7 +8,7 @@ const limiter = rateLimit({
   max: 50,                          // 50 attempts per 15 min (demo-friendly)
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: 'Too many login attempts. Please wait a few minutes and try again.' }
+  message: { error: 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng đợi vài phút rồi thử lại.' }
 });
 
 const signupValidation = validate({

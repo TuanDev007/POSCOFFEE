@@ -20,8 +20,9 @@ export default {
       },
       /* ── Fonts ── */
       fontFamily: {
-        outfit:   ['Outfit', 'system-ui', 'sans-serif'],
-        jakarta:  ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+        sans:     ['Be Vietnam Pro', 'system-ui', 'sans-serif'],
+        outfit:   ['Be Vietnam Pro', 'system-ui', 'sans-serif'],
+        jakarta:  ['Be Vietnam Pro', 'system-ui', 'sans-serif'],
       },
       /* ── Hard "pop" shadows (no blur) ── */
       boxShadow: {

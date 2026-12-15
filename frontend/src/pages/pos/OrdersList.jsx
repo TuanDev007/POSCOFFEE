@@ -1,4 +1,5 @@
 import { formatVND } from '../../utils/currency';
+import { paymentLabel, paymentReferenceLabel } from '../../components/pos/labels';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
@@ -21,14 +22,14 @@ const ACCENT = '#8B5CF6';
 const AMBER  = '#FBBF24';
 const EMERALD= '#34D399';
 const PINK   = '#F472B6';
-const FONT_H = "'Outfit', system-ui, sans-serif";
-const FONT_B = "'Plus Jakarta Sans', system-ui, sans-serif";
+const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
+const FONT_B = "'Be Vietnam Pro', system-ui, sans-serif";
 
 const STATUS_CONFIG = {
   PAID:             { color: '#059669', bg: `${EMERALD}20`, border: `${EMERALD}60`, label: 'Đã thanh toán',      accent: EMERALD },
-  READY:            { color: '#7C3AED', bg: '#EDE9FE',      border: '#C4B5FD',      label: 'Ready ✓',  accent: '#8B5CF6' },
-  SENT_TO_KITCHEN:  { color: '#2563EB', bg: '#EFF6FF',      border: '#BFDBFE',      label: 'Kitchen',   accent: '#60A5FA' },
-  DRAFT:            { color: MUTED,     bg: '#F8FAFC',      border: BORDER,         label: 'Bản nháp',     accent: MUTED },
+  READY:            { color: '#7C3AED', bg: '#EDE9FE',      border: '#C4B5FD',      label: 'Đã xong',  accent: '#8B5CF6' },
+  SENT_TO_KITCHEN:  { color: '#2563EB', bg: '#EFF6FF',      border: '#BFDBFE',      label: 'Đang chế biến',   accent: '#60A5FA' },
+  DRAFT:            { color: MUTED,     bg: '#F8FAFC',      border: BORDER,         label: 'Đơn nháp',     accent: MUTED },
   CANCELLED:        { color: '#DC2626', bg: '#FEF2F2',      border: '#FECACA',      label: 'Đã hủy', accent: '#F87171' },
 };
 
@@ -47,7 +48,7 @@ export default function OrdersList({ session }) {
       const data = await api.get(`/orders?sessionId=${session.id}`);
       setOrders(data || []);
     } catch {
-      toast.error('Không thể tải danh sách đơn hàng');
+      toast.error('Không tải được danh sách đơn hàng');
     } finally {
       setLoading(false);
     }
@@ -63,7 +64,7 @@ export default function OrdersList({ session }) {
       toast.success('Đã hủy đơn hàng');
       fetchOrders();
     } catch {
-      toast.error('Không thể hủy đơn hàng');
+      toast.error('Không hủy được đơn hàng');
     } finally {
       setCancelLoading(false);
       setCancelTarget(null);
@@ -117,8 +118,8 @@ export default function OrdersList({ session }) {
           <h2 className="font-black text-xl" style={{ color: FG, fontFamily: FONT_H }}>Đơn hàng</h2>
           <p className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>
             {session
-              ? `Session started ${new Date(session.openedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
-              : 'No active session'}
+              ? `Đã mở ca lúc ${new Date(session.openedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
+              : 'Chưa mở ca'}
           </p>
         </div>
         <button
@@ -129,7 +130,7 @@ export default function OrdersList({ session }) {
           onMouseLeave={e => { e.currentTarget.style.background = WHITE; e.currentTarget.style.color = MUTED; }}
         >
           <RefreshCw size={14} strokeWidth={2.5} className={loading ? 'animate-spin' : ''} />
-          Refresh
+          Làm mới
         </button>
       </div>
 
@@ -138,9 +139,9 @@ export default function OrdersList({ session }) {
         <div className="px-5 py-3 shrink-0 flex items-center gap-2 flex-wrap"
              style={{ borderBottom: `2px solid ${BORDER}`, background: WHITE }}>
           {[
-            { label: 'Ready',    status: 'READY',           icon: BellRing },
-            { label: 'Kitchen',  status: 'SENT_TO_KITCHEN', icon: ChefHat },
-            { label: 'Bản nháp',    status: 'DRAFT',           icon: ShoppingCart },
+            { label: 'Đã xong',    status: 'READY',           icon: BellRing },
+            { label: 'Đang chế biến',  status: 'SENT_TO_KITCHEN', icon: ChefHat },
+            { label: 'Đơn nháp',    status: 'DRAFT',           icon: ShoppingCart },
             { label: 'Đã thanh toán',     status: 'PAID',            icon: CheckCircle2 },
             { label: 'Đã hủy',status: 'CANCELLED',       icon: XCircle },
           ].map(({ label, status, icon: Icon }) => {
@@ -159,7 +160,7 @@ export default function OrdersList({ session }) {
           <div className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border-2"
                style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}50`, color: '#6D28D9' }}>
             <Coins size={12} strokeWidth={2.5} />
-            Revenue: {formatVND(revenue)}
+            Doanh thu: {formatVND(revenue)}
           </div>
         </div>
       )}
@@ -175,8 +176,8 @@ export default function OrdersList({ session }) {
               <ClipboardList size={36} style={{ color: BORDER }} />
             </div>
             <div>
-              <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>Ca này chưa có đơn hàng nào</div>
-              <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Vào màn hình bán hàng để bắt đầu nhận đơn!</div>
+              <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>Ca này chưa có đơn hàng</div>
+              <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Chọn Tạo đơn để bắt đầu bán hàng.</div>
             </div>
           </div>
         ) : (
@@ -196,7 +197,7 @@ export default function OrdersList({ session }) {
                     onClick={() => setExpanded(isExpanded ? null : order.id)}
                   >
                     {/* Order # */}
-                    <div className="font-black font-mono text-sm shrink-0" style={{ color: ACCENT, minWidth: 100 }}>
+                    <div className="font-black tabular-nums text-sm shrink-0" style={{ color: ACCENT, minWidth: 100 }}>
                       {order.orderNumber}
                     </div>
 
@@ -205,13 +206,13 @@ export default function OrdersList({ session }) {
                       {order.table ? (
                         <><Armchair size={12} strokeWidth={2.5} /> {order.table.tableNumber.toUpperCase()}</>
                       ) : (
-                        <><ShoppingBag size={12} strokeWidth={2.5} /> Takeaway</>
+                        <><ShoppingBag size={12} strokeWidth={2.5} /> Mang đi</>
                       )}
                     </div>
 
                     {/* Items + customer */}
                     <div className="flex-1 text-xs font-semibold" style={{ color: MUTED }}>
-                      {order.lines?.length || 0} item{order.lines?.length !== 1 ? 's' : ''}
+                      {order.lines?.length || 0} món
                       {((order.customers && order.customers.length > 0) || order.customer) && (
                         <span className="ml-2 hidden sm:inline" style={{ color: ACCENT }}>
                           · {order.customers?.map(c => c.name).join(', ') || order.customer?.name}
@@ -262,7 +263,7 @@ export default function OrdersList({ session }) {
                                   <span className="font-semibold" style={{ color: FG }}>{l.product?.name} <span className="text-xs font-normal" style={{ color: MUTED }}>× {l.quantity}</span></span>
                                   {rate > 0 && (
                                     <span className="text-[10px] text-emerald-600 font-medium leading-none mt-0.5">
-                                      {rate}% Tax: {formatVND(lineTax)}
+                                      Thuế {rate}%: {formatVND(lineTax)}
                                     </span>
                                   )}
                                 </div>
@@ -300,14 +301,14 @@ export default function OrdersList({ session }) {
                             const amt = linesBreakdown[rateStr] * scale;
                             return (
                               <div key={rate} className="flex justify-between font-semibold" style={{ color: MUTED }}>
-                                <span>Tax ({rate}%)</span>
+                                <span>Thuế ({rate}%)</span>
                                 <span style={{ color: FG }}>{formatVND(amt)}</span>
                               </div>
                             );
                           });
                         })()}
                         <div className="flex justify-between font-black text-sm pt-1 border-t-2" style={{ color: ACCENT, borderColor: BORDER }}>
-                          <span>Total</span><span>{formatVND(order.total)}</span>
+                          <span>Tổng cộng</span><span>{formatVND(order.total)}</span>
                         </div>
                       </div>
 
@@ -316,7 +317,7 @@ export default function OrdersList({ session }) {
                         <div className="mt-3 flex items-center gap-2 text-xs px-3 py-2 rounded-xl border-2 font-semibold"
                              style={{ background: `${EMERALD}15`, borderColor: `${EMERALD}60`, color: '#059669' }}>
                           <CheckCircle2 size={13} strokeWidth={2.5} />
-                          <span>Paid via {order.paymentMethod}</span>
+                          <span>Thanh toán bằng {paymentLabel(order.paymentMethod)}</span>
                           {order.couponCode && (
                             <span className="ml-2 flex items-center gap-1" style={{ color: ACCENT }}>
                               <Ticket size={11} strokeWidth={2.5} /> {order.couponCode}
@@ -332,14 +333,14 @@ export default function OrdersList({ session }) {
                             className="flex-1 py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-1.5 border-2"
                             style={{ background: '#EDE9FE', borderColor: '#C4B5FD', color: '#7C3AED' }}
                           >
-                            <BellRing size={13} strokeWidth={2.5} /> Kitchen Complete — Proceed to Payment
+                            <BellRing size={13} strokeWidth={2.5} /> Bếp đã hoàn tất. Có thể thu tiền.
                           </div>
                           <button
                             onClick={() => handleEditOrder(order)}
                             className="flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-black transition-all duration-200 border-2"
                             style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}` }}
                           >
-                            <CheckCircle2 size={13} strokeWidth={2.5} /> Pay Now
+                            <CheckCircle2 size={13} strokeWidth={2.5} /> Thu tiền
                           </button>
                         </div>
                       )}
@@ -350,14 +351,14 @@ export default function OrdersList({ session }) {
                             className="flex-1 py-2.5 rounded-xl text-sm font-black transition-all duration-200 flex items-center justify-center gap-1.5 border-2"
                             style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}` }}
                           >
-                            <Edit3 size={13} strokeWidth={2.5} /> Edit Order
+                            <Edit3 size={13} strokeWidth={2.5} /> Sửa đơn
                           </button>
                           <button
                             onClick={() => setCancelTarget(order.id)}
                             className="flex-1 py-2.5 rounded-xl text-sm font-black transition-all duration-200 flex items-center justify-center gap-1.5 border-2"
                             style={{ background: '#FEF2F2', borderColor: '#FECACA', color: '#DC2626', boxShadow: `3px 3px 0px 0px #FECACA` }}
                           >
-                            <Trash2 size={13} strokeWidth={2.5} /> Cancel
+                            <Trash2 size={13} strokeWidth={2.5} /> Hủy đơn
                           </button>
                         </div>
                       )}
@@ -375,9 +376,9 @@ export default function OrdersList({ session }) {
         onClose={() => setCancelTarget(null)}
         onConfirm={handleCancel}
         loading={cancelLoading}
-        title="Cancel Order?"
-        message="This order will be marked as cancelled and cannot be undone."
-        confirmLabel="Cancel Order"
+        title="Hủy đơn hàng?"
+        message="Đơn sẽ chuyển sang trạng thái đã hủy. Thao tác này không thể hoàn tác."
+        confirmLabel="Hủy đơn"
         confirmClass="bg-red-500 hover:bg-red-600"
       />
     </div>

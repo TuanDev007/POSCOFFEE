@@ -34,7 +34,12 @@ export default function UsersPage() {
     finally { setLoading(false); }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const refresh = () => { load().catch(() => toast.error('Không tải được danh sách người dùng.')); };
+    refresh();
+    window.addEventListener('cafe:admin-changed', refresh);
+    return () => window.removeEventListener('cafe:admin-changed', refresh);
+  }, []);
 
   const addUser = async (e) => {
     e.preventDefault();
@@ -44,7 +49,7 @@ export default function UsersPage() {
       setModal(null);
       setAddForm({ name: '', email: '', password: '', role: 'EMPLOYEE' });
       load();
-    } catch (err) { toast.error(err.error || 'Failed'); }
+    } catch (err) { toast.error(err.error || 'Thao tác thất bại'); }
   };
 
   const changePassword = async (e) => {
@@ -54,21 +59,21 @@ export default function UsersPage() {
       toast.success('Đã cập nhật mật khẩu');
       setModal(null);
       setNewPassword('');
-    } catch (err) { toast.error(err.error || 'Failed'); }
+    } catch (err) { toast.error(err.error || 'Thao tác thất bại'); }
   };
 
   const archiveUser = async (id) => {
     try { await api.put(`/users/${id}/archive`); toast.success('Đã lưu trữ người dùng'); load(); }
-    catch { toast.error('Failed'); }
+    catch { toast.error('Thao tác thất bại'); }
   };
 
   const deleteUser = async (id) => {
-    if (!window.confirm('Permanently delete this user?')) return;
+    if (!window.confirm('Xóa vĩnh viễn người dùng này?')) return;
     try { await api.delete(`/users/${id}`); toast.success('Đã xóa người dùng'); load(); }
-    catch { toast.error('Failed'); }
+    catch { toast.error('Thao tác thất bại'); }
   };
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Loading...</div>;
+  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Đang tải…</div>;
 
   return (
     <div>
@@ -81,7 +86,7 @@ export default function UsersPage() {
           onClick={() => setModal('add')}
           className="bg-[#FBBF24] hover:bg-[#e6ab1a] text-slate-900 border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
         >
-          <Plus size={16} /> Add User
+          <Plus size={16} /> Thêm người dùng
         </button>
       </div>
 
@@ -90,7 +95,7 @@ export default function UsersPage() {
           <table className="w-full min-w-[650px] border-collapse">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                {['Name', 'Email', 'Vai trò', 'Status', 'Created', 'Thao tác'].map(h => (
+                {['Tên', 'Email', 'Vai trò', 'Trạng thái', 'Ngày tạo', 'Thao tác'].map(h => (
                   <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                 ))}
               </tr>
@@ -104,13 +109,13 @@ export default function UsersPage() {
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span>{u.name}</span>
-                      {u.id === me?.id && <span className="text-xs bg-slate-100 border border-slate-200 text-slate-500 px-1.5 py-0.5 rounded-md font-bold">(you)</span>}
+                      {u.id === me?.id && <span className="text-xs bg-slate-100 border border-slate-200 text-slate-500 px-1.5 py-0.5 rounded-md font-bold">(bạn)</span>}
                     </div>
                   </td>
                   <td className="px-5 py-4 text-slate-600 font-semibold text-sm">{u.email}</td>
                   <td className="px-5 py-4">
                     <span className={`text-xs px-2.5 py-1 rounded-full font-bold border ${u.role === 'ADMIN' ? 'bg-orange-500/10 border-orange-500/20 text-orange-600' : 'bg-blue-500/10 border-blue-500/20 text-blue-600'}`}>
-                      {u.role}
+                      {u.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên'}
                     </span>
                   </td>
                   <td className="px-5 py-4">
@@ -125,14 +130,14 @@ export default function UsersPage() {
                         onClick={() => { setSelected(u); setNewPassword(''); setModal('password'); }}
                         className="flex items-center gap-1 text-xs font-bold text-violet-600 hover:text-violet-800 bg-violet-50 hover:bg-violet-100 border border-violet-200 px-2.5 py-1 rounded-lg transition"
                       >
-                        <Key size={12} /> Password
+                        <Key size={12} /> Đổi mật khẩu
                       </button>
                       {u.id !== me?.id && u.isActive && (
                         <button
                           onClick={() => archiveUser(u.id)}
                           className="flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-2.5 py-1 rounded-lg transition"
                         >
-                          <Archive size={12} /> Archive
+                          <Archive size={12} /> Lưu trữ
                         </button>
                       )}
                       {u.id !== me?.id && (
@@ -140,7 +145,7 @@ export default function UsersPage() {
                           onClick={() => deleteUser(u.id)}
                           className="flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-750 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition"
                         >
-                          <Trash2 size={12} /> Delete
+                          <Trash2 size={12} /> Xóa
                         </button>
                       )}
                     </div>
@@ -149,12 +154,12 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
-          {users.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Không tìm thấy người dùng nào.</div>}
+          {users.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Không tìm thấy người dùng.</div>}
         </div>
       </div>
 
       {modal === 'add' && (
-        <Modal title="Add User" onClose={() => setModal(null)}>
+        <Modal title="Thêm người dùng" onClose={() => setModal(null)}>
           <form onSubmit={addUser} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Họ và tên *</label>
@@ -175,8 +180,8 @@ export default function UsersPage() {
               <label className="block text-sm font-bold text-slate-700 mb-1">Vai trò</label>
               <select value={addForm.role} onChange={e => setAddForm({ ...addForm, role: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#FBBF24] transition font-semibold">
-                <option value="EMPLOYEE">Employee</option>
-                <option value="ADMIN">Admin</option>
+                <option value="EMPLOYEE">Nhân viên</option>
+                <option value="ADMIN">Quản trị viên</option>
               </select>
             </div>
             <div className="flex gap-3 pt-2">
@@ -188,7 +193,7 @@ export default function UsersPage() {
       )}
 
       {modal === 'password' && (
-        <Modal title={`Change Password — ${selected?.name}`} onClose={() => setModal(null)}>
+        <Modal title={`Đổi mật khẩu · ${selected?.name}`} onClose={() => setModal(null)}>
           <form onSubmit={changePassword} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Mật khẩu mới * (tối thiểu 8 ký tự)</label>

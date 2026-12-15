@@ -24,7 +24,7 @@ export default function Login() {
       const res = await api.post('/auth/login', form);
       setToken(res.accessToken);
       setAuth(res.user, res.accessToken);
-      toast.success(`Welcome back, ${res.user.name}!`);
+      toast.success(`Chào mừng trở lại, ${res.user.name}!`);
       if (res.user.role === 'ADMIN') navigate('/backend', { replace: true });
       else navigate('/pos', { replace: true });
     } catch (err) {
@@ -35,7 +35,7 @@ export default function Login() {
   return (
     <div
       className="min-h-screen relative overflow-hidden flex items-center justify-center p-4"
-      style={{ background: 'var(--brand-bg)', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+      style={{ background: 'var(--brand-bg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}
     >
       {/* ── Dot grid background ── */}
       <div className="absolute inset-0 dot-grid opacity-60" />
@@ -74,11 +74,11 @@ export default function Login() {
             </div>
             <h1
               className="text-3xl font-bold"
-              style={{ fontFamily: "'Outfit', system-ui, sans-serif", color: 'var(--brand-fg)' }}
+              style={{ fontFamily: "'Be Vietnam Pro', system-ui, sans-serif", color: 'var(--brand-fg)' }}
             >
               Cafe POS
             </h1>
-            <p className="mt-1 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>Đăng nhập vào hệ thống</p>
+            <p className="mt-1 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>Đăng nhập vào cửa hàng</p>
           </div>
 
           {/* Form */}
@@ -86,7 +86,7 @@ export default function Login() {
             <div>
               <label
                 className="block text-xs font-bold uppercase tracking-widest mb-2"
-                style={{ color: 'var(--brand-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}
+                style={{ color: 'var(--brand-fg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}
               >
                 Email
               </label>
@@ -104,9 +104,9 @@ export default function Login() {
             <div>
               <label
                 className="block text-xs font-bold uppercase tracking-widest mb-2"
-                style={{ color: 'var(--brand-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}
+                style={{ color: 'var(--brand-fg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}
               >
-                Password
+                Mật khẩu
               </label>
               <div className="relative">
                 <Lock size={16} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--brand-muted-fg)' }} />
@@ -138,9 +138,9 @@ export default function Login() {
           </form>
 
           <p className="text-center mt-5 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>
-            No account?{' '}
+            Chưa có tài khoản?{' '}
             <Link to="/signup" className="font-bold" style={{ color: 'var(--brand-accent)' }}>
-              Sign up
+              Đăng ký
             </Link>
           </p>
 
@@ -151,8 +151,8 @@ export default function Login() {
           >
             <div className="flex items-center gap-2 mb-2">
               <Sparkles size={14} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
-              <span className="text-xs font-bold uppercase tracking-wider" style={{ fontFamily: "'Outfit', system-ui, sans-serif", color: 'var(--brand-fg)' }}>
-                Demo Credentials
+              <span className="text-xs font-bold uppercase tracking-wider" style={{ fontFamily: "'Be Vietnam Pro', system-ui, sans-serif", color: 'var(--brand-fg)' }}>
+                Tài khoản dùng thử
               </span>
             </div>
             <p className="text-xs" style={{ color: 'var(--brand-muted-fg)' }}>Quản trị viên: <span className="font-semibold" style={{ color: 'var(--brand-fg)' }}>admin@cafe.com / Admin@123</span></p>

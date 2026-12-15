@@ -32,7 +32,7 @@ router.get('/tickets', verifyToken, async (req, res) => {
       orderBy: { createdAt: 'asc' }
     });
     res.json(tickets);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.put('/tickets/:id/stage', verifyToken, async (req, res) => {
@@ -41,7 +41,7 @@ router.put('/tickets/:id/stage', verifyToken, async (req, res) => {
     const ticket = await prisma.kdsTicket.findFirst({
       where: { id: req.params.id, order: { organizationId: req.user.organizationId } }
     });
-    if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
+    if (!ticket) return res.status(404).json({ error: 'Không tìm thấy phiếu bếp' });
     
     let nextStage = stage;
     if (!nextStage) {
@@ -71,7 +71,7 @@ router.put('/tickets/:id/stage', verifyToken, async (req, res) => {
     const io = req.app.get('io');
     io.to(`kds-room-${req.user.organizationId}`).emit('ticket-updated', updated);
     res.json(updated);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.put('/tickets/:ticketId/items/:lineId/done', verifyToken, async (req, res) => {
@@ -79,12 +79,12 @@ router.put('/tickets/:ticketId/items/:lineId/done', verifyToken, async (req, res
     const ticket = await prisma.kdsTicket.findFirst({
       where: { id: req.params.ticketId, order: { organizationId: req.user.organizationId } }
     });
-    if (!ticket) return res.status(404).json({ error: 'Ticket not found' });
+    if (!ticket) return res.status(404).json({ error: 'Không tìm thấy phiếu bếp' });
 
     const line = await prisma.orderLine.findFirst({
       where: { id: req.params.lineId, orderId: ticket.orderId }
     });
-    if (!line) return res.status(404).json({ error: 'Order line not found' });
+    if (!line) return res.status(404).json({ error: 'Không tìm thấy món trong đơn' });
 
     const nextStatus = line.kdsStatus === 'DONE' ? 'PENDING' : 'DONE';
     
@@ -100,7 +100,7 @@ router.put('/tickets/:ticketId/items/:lineId/done', verifyToken, async (req, res
       kdsStatus: nextStatus
     });
     res.json(updatedLine);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 module.exports = router;

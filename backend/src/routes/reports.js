@@ -3,6 +3,14 @@ const { PrismaClient } = require('@prisma/client');
 const { verifyToken, requireAdmin, requireEmployee } = require('../middleware/auth');
 const prisma = new PrismaClient();
 
+const periodLabels = {
+  today: 'Hôm nay',
+  week: '7 ngày qua',
+  month: 'Tháng này',
+  custom: 'Khoảng thời gian tùy chọn',
+  all: 'Toàn thời gian',
+};
+
 router.get('/dashboard', verifyToken, requireEmployee, async (req, res) => {
   try {
     const { period, employeeId, sessionId, from, to } = req.query;
@@ -36,7 +44,7 @@ router.get('/dashboard', verifyToken, requireEmployee, async (req, res) => {
         if (!productMap[pName]) productMap[pName] = { name: pName, qty: 0, revenue: 0 };
         productMap[pName].qty += l.quantity;
         productMap[pName].revenue += parseFloat(l.lineTotal);
-        const cName = l.product.category?.name || 'Unknown';
+        const cName = l.product.category?.name || 'Chưa xác định';
         if (!categoryMap[cName]) categoryMap[cName] = { name: cName, revenue: 0, color: l.product.category?.color };
         categoryMap[cName].revenue += parseFloat(l.lineTotal);
       });
@@ -62,7 +70,7 @@ router.get('/dashboard', verifyToken, requireEmployee, async (req, res) => {
           return co >= dayStart && co <= dayEnd;
         });
         trendData.push({
-          date: dayStart.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }),
+          date: dayStart.toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' }),
           revenue: rangeOrders.reduce((s, o) => s + parseFloat(o.total), 0),
           orders: rangeOrders.length
         });
@@ -73,12 +81,12 @@ router.get('/dashboard', verifyToken, requireEmployee, async (req, res) => {
         const dayStart = new Date(d.setHours(0,0,0,0));
         const dayEnd = new Date(d.setHours(23,59,59,999));
         const dayOrders = orders.filter(o => new Date(o.createdAt) >= dayStart && new Date(o.createdAt) <= dayEnd);
-        trendData.push({ date: dayStart.toLocaleDateString('en-IN', { weekday: 'short' }), revenue: dayOrders.reduce((s, o) => s + parseFloat(o.total), 0), orders: dayOrders.length });
+        trendData.push({ date: dayStart.toLocaleDateString('vi-VN', { weekday: 'short' }), revenue: dayOrders.reduce((s, o) => s + parseFloat(o.total), 0), orders: dayOrders.length });
       }
     }
 
     res.json({ totalOrders, revenue, avgOrderValue, topProducts, topCategories, topOrders, trendData });
-  } catch (e) { console.error(e); res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 /* ─── CSV Export — sends file directly from server ──────── */
@@ -116,7 +124,7 @@ router.get('/export-csv', verifyToken, requireEmployee, async (req, res) => {
         if (!productMap[n]) productMap[n] = { name: n, qty: 0, revenue: 0 };
         productMap[n].qty     += l.quantity;
         productMap[n].revenue += parseFloat(l.lineTotal);
-        const c = l.product.category?.name || 'Unknown';
+        const c = l.product.category?.name || 'Chưa xác định';
         if (!categoryMap[c]) categoryMap[c] = { name: c, revenue: 0 };
         categoryMap[c].revenue += parseFloat(l.lineTotal);
       });
@@ -130,25 +138,25 @@ router.get('/export-csv', verifyToken, requireEmployee, async (req, res) => {
     const toFixed = (n) => Number(n || 0).toFixed(0);
 
     const rows = [
-      ['Cafe POS - Sales Report'],
-      ['Period: ' + (period||'all'), 'Generated: ' + new Date().toLocaleString('en-IN')],
+      ['Cafe POS – Báo cáo bán hàng'],
+      ['Kỳ báo cáo: ' + (periodLabels[period] || periodLabels.all), 'Ngày lập: ' + new Date().toLocaleString('vi-VN')],
       [],
-      ['SUMMARY'],
-      ['Total Orders', orders.length],
-      ['Total Revenue (VND)', toFixed(revenue)],
-      ['Avg Order Value (VND)', toFixed(avgOrder)],
+      ['TỔNG QUAN'],
+      ['Tổng số đơn', orders.length],
+      ['Tổng doanh thu (VND)', toFixed(revenue)],
+      ['Giá trị đơn trung bình (VND)', toFixed(avgOrder)],
       [],
-      ['TOP PRODUCTS'],
-      ['#','Product Name','Qty Sold','Revenue (VND)'],
+      ['SẢN PHẨM NỔI BẬT'],
+      ['#','Tên sản phẩm','Số lượng bán','Doanh thu (VND)'],
       ...topProducts.map((p,i) => [i+1, p.name, p.qty, toFixed(p.revenue)]),
       [],
-      ['TOP CATEGORIES'],
-      ['Category','Revenue (VND)'],
+      ['DOANH THU THEO DANH MỤC'],
+      ['Danh mục','Doanh thu (VND)'],
       ...topCategories.map(c => [c.name, toFixed(c.revenue)]),
       [],
-      ['TOP ORDERS'],
-      ['Order Number','Amount (VND)','Date & Time'],
-      ...topOrders.map(o => [o.orderNumber, toFixed(o.total), new Date(o.createdAt).toLocaleString('en-IN')]),
+      ['ĐƠN HÀNG GIÁ TRỊ CAO'],
+      ['Mã đơn hàng','Tổng tiền (VND)','Ngày giờ'],
+      ...topOrders.map(o => [o.orderNumber, toFixed(o.total), new Date(o.createdAt).toLocaleString('vi-VN')]),
     ];
 
     // UTF-8 BOM so Excel opens with correct encoding
@@ -160,7 +168,7 @@ router.get('/export-csv', verifyToken, requireEmployee, async (req, res) => {
     res.send(csv);
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Export failed' });
+    res.status(500).json({ error: 'Không thể xuất báo cáo' });
   }
 });
 
@@ -199,7 +207,7 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
         if (!productMap[n]) productMap[n] = { name: n, qty: 0, revenue: 0 };
         productMap[n].qty += l.quantity;
         productMap[n].revenue += parseFloat(l.lineTotal);
-        const c = l.product.category?.name || 'Unknown';
+        const c = l.product.category?.name || 'Chưa xác định';
         if (!categoryMap[c]) categoryMap[c] = { name: c, revenue: 0 };
         categoryMap[c].revenue += parseFloat(l.lineTotal);
       });
@@ -210,47 +218,47 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
     const topCategories = top(categoryMap, 'revenue');
     const topOrders     = [...orders].sort((a,b) => parseFloat(b.total)-parseFloat(a.total)).slice(0,10);
     const f = n => Math.round(Number(n || 0));
-    const date = new Date().toLocaleString('en-IN');
+    const date = new Date().toLocaleString('vi-VN');
 
     const wb = XLSX.utils.book_new();
 
     // Sheet 1 — Summary
     const wsSummary = XLSX.utils.aoa_to_sheet([
-      ['Cafe POS - Sales Report'],
-      [`Period: ${period||'all'}`, `Generated: ${date}`],
+      ['Cafe POS – Báo cáo bán hàng'],
+      [`Kỳ báo cáo: ${periodLabels[period] || periodLabels.all}`, `Ngày lập: ${date}`],
       [],
-      ['Metric', 'Value'],
-      ['Total Orders', orders.length],
-      ['Total Revenue (VND)', f(revenue)],
-      ['Avg Order Value (VND)', f(avgOrder)],
-      ['Top Product', topProducts[0]?.name || '-'],
+      ['Chỉ số', 'Giá trị'],
+      ['Tổng số đơn', orders.length],
+      ['Tổng doanh thu (VND)', f(revenue)],
+      ['Giá trị đơn trung bình (VND)', f(avgOrder)],
+      ['Sản phẩm dẫn đầu', topProducts[0]?.name || '-'],
     ]);
-    wsSummary['!cols'] = [{wch:28},{wch:22}];
-    XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+    wsSummary['!cols'] = [{wch:36},{wch:28}];
+    XLSX.utils.book_append_sheet(wb, wsSummary, 'Tổng quan');
 
     // Sheet 2 — Products
     const wsP = XLSX.utils.aoa_to_sheet([
-      ['#','Product Name','Qty Sold','Revenue (VND)'],
+      ['#','Tên sản phẩm','Số lượng bán','Doanh thu (VND)'],
       ...topProducts.map((p,i) => [i+1, p.name, p.qty, f(p.revenue)]),
     ]);
-    wsP['!cols'] = [{wch:5},{wch:30},{wch:12},{wch:16}];
-    XLSX.utils.book_append_sheet(wb, wsP, 'Top Products');
+    wsP['!cols'] = [{wch:5},{wch:30},{wch:16},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, wsP, 'Sản phẩm nổi bật');
 
     // Sheet 3 — Categories
     const wsC = XLSX.utils.aoa_to_sheet([
-      ['Category','Revenue (VND)'],
+      ['Danh mục','Doanh thu (VND)'],
       ...topCategories.map(c => [c.name, f(c.revenue)]),
     ]);
     wsC['!cols'] = [{wch:24},{wch:16}];
-    XLSX.utils.book_append_sheet(wb, wsC, 'Categories');
+    XLSX.utils.book_append_sheet(wb, wsC, 'Danh mục');
 
     // Sheet 4 — Orders
     const wsO = XLSX.utils.aoa_to_sheet([
-      ['Order Number','Amount (VND)','Date & Time'],
-      ...topOrders.map(o => [o.orderNumber, f(o.total), new Date(o.createdAt).toLocaleString('en-IN')]),
+      ['Mã đơn hàng','Tổng tiền (VND)','Ngày giờ'],
+      ...topOrders.map(o => [o.orderNumber, f(o.total), new Date(o.createdAt).toLocaleString('vi-VN')]),
     ]);
     wsO['!cols'] = [{wch:20},{wch:16},{wch:24}];
-    XLSX.utils.book_append_sheet(wb, wsO, 'Orders');
+    XLSX.utils.book_append_sheet(wb, wsO, 'Đơn hàng');
 
     const filename = `cafe-pos-${period||'all'}-${new Date().toISOString().slice(0,10)}.xlsx`;
     const buf = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });
@@ -261,7 +269,7 @@ router.get('/export-xlsx', verifyToken, requireEmployee, async (req, res) => {
     res.send(buf);
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Export failed' });
+    res.status(500).json({ error: 'Không thể xuất báo cáo' });
   }
 });
 

@@ -53,6 +53,20 @@ function Test-Http([string]$Url, [string]$Expected) {
     } catch { return $false }
 }
 
+function Stop-BackendForPrismaUpdate {
+    $enginePath = Join-Path $root 'backend\node_modules\.prisma\client\query_engine-windows.dll.node'
+    $listeners = Get-NetTCPConnection -LocalPort 18784 -State Listen -ErrorAction SilentlyContinue
+    foreach ($ownerId in ($listeners.OwningProcess | Sort-Object -Unique)) {
+        if (-not $ownerId) { continue }
+        $server = Get-Process -Id $ownerId -ErrorAction SilentlyContinue
+        if ($server -and $server.ProcessName -eq 'node' -and $server.Modules.FileName -contains $enginePath) {
+            Write-Host 'Restarting the local POS API to update Prisma...'
+            $server.Kill()
+            if (-not $server.WaitForExit(10000)) { throw 'The local POS API did not release Prisma in time.' }
+        }
+    }
+}
+
 function Start-LocalServer([string]$Component, [string[]]$Arguments, [string]$Url, [string]$Expected) {
     if (Test-Http $Url $Expected) { return }
     $folder = Join-Path $root $Component
@@ -147,6 +161,7 @@ try {
             $lockHash = (Get-FileHash 'package-lock.json').Hash
             $stamp = 'node_modules\.setup-lock'
             if (-not (Test-Path $stamp) -or (Get-Content $stamp -Raw).Trim() -ne $lockHash) {
+                if ($component -eq 'backend') { Stop-BackendForPrismaUpdate }
                 Run $npm @('ci','--no-audit','--no-fund')
                 Set-Content -LiteralPath $stamp -Value $lockHash
             }
@@ -172,14 +187,12 @@ try {
         $engine = 'node_modules/.prisma/client/query_engine-windows.dll.node'
         if (-not (Test-Path $engine) -or -not (Test-Path $schemaStamp) -or
             (Get-Content $schemaStamp -Raw).Trim() -ne $schemaHash) {
+            Stop-BackendForPrismaUpdate
             Run $node @('node_modules/prisma/build/index.js','generate')
             Set-Content -LiteralPath $schemaStamp -Value $schemaHash
         }
         Run $node @('node_modules/prisma/build/index.js','migrate','deploy')
-        $seedCheck = "SELECT 1 FROM ""Order"" WHERE ""orderNumber"" = 'ORD-008' AND ""organizationId"" = '00000000-0000-0000-0000-000000000000';"
-        $seeded = $seedCheck | & $docker exec -i $container psql -XAt -v ON_ERROR_STOP=1 -U postgres -d cafe_pos
-        if ($LASTEXITCODE -ne 0) { throw 'Could not check demo data.' }
-        if ($seeded -ne '1') { Run $node @('prisma/seed.js') }
+        Run $node @('prisma/seed.js','--setup')
     } finally { Pop-Location }
 
     Start-LocalServer 'backend' @('server.js') "$apiUrl/health" '{"status":"ok"}'

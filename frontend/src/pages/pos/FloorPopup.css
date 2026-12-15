@@ -1,0 +1,63 @@
+.floor-container {
+  container-type: inline-size;
+}
+
+.floor-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+  gap: 12px;
+  padding: 12px;
+}
+
+.floor-table {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 4px;
+  padding: 12px 6px;
+  overflow-wrap: anywhere;
+}
+
+.floor-table > span {
+  max-width: 100%;
+}
+
+.floor-preview {
+  display: none;
+}
+
+/* Keep each 2×2 table at least 68px across, even inside the split POS view. */
+@container (min-width: 888px) {
+  .floor-map {
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    grid-template-rows: repeat(16, minmax(0, 1fr));
+    aspect-ratio: 24 / 16;
+    gap: 0;
+    padding: 0;
+  }
+
+  .floor-map .floor-table {
+    grid-column: var(--column);
+    grid-row: var(--row);
+    margin: 3px;
+    padding: 0;
+    gap: 2px;
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .floor-map .floor-circle {
+    border-radius: 50%;
+  }
+
+  .floor-map .floor-details {
+    display: none;
+  }
+
+  .floor-map .floor-preview {
+    display: block;
+  }
+}

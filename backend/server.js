@@ -16,6 +16,8 @@ const io = new Server(server, {
 app.use(helmet());
 app.set('trust proxy', 1); // Trust Render's reverse proxy for correct IP detection
 app.use(cors({ origin: frontendUrl, credentials: true }));
+app.put('/api/products/:id', express.json({ limit: '600kb' }));
+app.use('/api/ai', require('./src/routes/ai'));
 app.use(express.json());
 app.use(cookieParser());
 
@@ -40,20 +42,20 @@ app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
 /* ── 404 handler ───────────────────────────────────── */
 app.use((req, res) => {
-  res.status(404).json({ error: `Route not found: ${req.method} ${req.originalUrl}` });
+  res.status(404).json({ error: `Không tìm thấy đường dẫn: ${req.method} ${req.originalUrl}` });
 });
 
 /* ── Global error handler ───────────────────────────── */
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(`[ERROR] ${req.method} ${req.originalUrl}`, err.message);
+  console.error(`[LỖI] ${req.method} ${req.originalUrl}`, err.message);
   if (process.env.NODE_ENV !== 'production') console.error(err.stack);
   const status = err.status || err.statusCode || 500;
-  res.status(status).json({ error: process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message });
+  res.status(status).json({ error: status >= 500 ? 'Lỗi máy chủ' : 'Yêu cầu không hợp lệ' });
 });
 
 io.on('connection', (socket) => {
-  console.log('Client connected:', socket.id);
+  console.log('Ứng dụng khách đã kết nối:', socket.id);
   socket.on('join-kds', (orgId) => {
     if (orgId) {
       socket.join(`kds-room-${orgId}`);
@@ -61,24 +63,24 @@ io.on('connection', (socket) => {
       socket.join('kds-room');
     }
   });
-  socket.on('disconnect', () => console.log('Client disconnected:', socket.id));
+  socket.on('disconnect', () => console.log('Ứng dụng khách đã ngắt kết nối:', socket.id));
 });
 
 server.listen(process.env.PORT || 5000, process.env.LISTEN_HOST || undefined, () => {
-  console.log(`Cafe POS server running on port ${process.env.PORT}`);
+  console.log(`Máy chủ Cafe POS đang chạy ở cổng ${process.env.PORT}`);
 
-  // Self-ping every 14 minutes to prevent Render free tier spin-down
+  // Self-ping mỗi 14 phút to prevent Render free tier spin-down
   if (process.env.NODE_ENV === 'production' && process.env.RENDER_EXTERNAL_URL) {
     const pingUrl = `${process.env.RENDER_EXTERNAL_URL}/api/health`;
     setInterval(async () => {
       try {
         const res = await fetch(pingUrl);
-        console.log(`[Self-ping] ${new Date().toISOString()} — status: ${res.status}`);
+        console.log(`[Tự kiểm tra kết nối] ${new Date().toISOString()} — trạng thái: ${res.status}`);
       } catch (err) {
-        console.warn(`[Self-ping] Failed: ${err.message}`);
+        console.warn(`[Tự kiểm tra kết nối] Thất bại: ${err.message}`);
       }
-    }, 14 * 60 * 1000); // every 14 minutes
-    console.log(`[Self-ping] Enabled — pinging ${pingUrl} every 14 minutes`);
+    }, 14 * 60 * 1000); // mỗi 14 phút
+    console.log(`[Tự kiểm tra kết nối] Đã bật, kiểm tra ${pingUrl} mỗi 14 phút`);
   }
 });
 

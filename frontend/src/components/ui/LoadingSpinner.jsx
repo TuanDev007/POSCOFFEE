@@ -15,7 +15,7 @@ export default function LoadingSpinner({ size = 'md', className = '', fullPage =
     return (
       <div className="flex flex-col items-center justify-center h-64 gap-3">
         {spinner}
-        <span className="text-gray-500 text-sm">Loading…</span>
+        <span className="text-gray-500 text-sm">Đang tải…</span>
       </div>
     );
   }

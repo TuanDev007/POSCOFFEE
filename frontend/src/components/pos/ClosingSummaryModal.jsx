@@ -1,4 +1,5 @@
 import { formatVND } from '../../utils/currency';
+import { durationLabel, paymentLabel, printFontStylesheet } from './labels';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
@@ -32,8 +33,8 @@ function PaymentBar({ breakdown }) {
   const pct = (v) => total > 0 ? (v / total) * 100 : 0;
 
   const segments = [
-    { key: 'CASH', label: 'Cash',  color: 'bg-emerald-500', icon: Wallet },
-    { key: 'CARD', label: 'Card',  color: 'bg-blue-500',  icon: CreditCard },
+    { key: 'CASH', label: 'Tiền mặt',  color: 'bg-emerald-500', icon: Wallet },
+    { key: 'CARD', label: 'Thẻ',  color: 'bg-blue-500',  icon: CreditCard },
     { key: 'UPI',  label: 'UPI',   color: 'bg-purple-500',icon: Smartphone },
   ].filter(s => (breakdown?.[s.key] || 0) > 0);
 
@@ -52,8 +53,8 @@ function PaymentBar({ breakdown }) {
       {/* Legend */}
       <div className="grid grid-cols-3 gap-2">
         {[
-          { key: 'CASH', label: 'Cash',  color: 'bg-emerald-500', icon: Wallet, iconColor: 'text-emerald-600' },
-          { key: 'CARD', label: 'Card',  color: 'bg-blue-500',  icon: CreditCard, iconColor: 'text-blue-600' },
+          { key: 'CASH', label: 'Tiền mặt',  color: 'bg-emerald-500', icon: Wallet, iconColor: 'text-emerald-600' },
+          { key: 'CARD', label: 'Thẻ',  color: 'bg-blue-500',  icon: CreditCard, iconColor: 'text-blue-600' },
           { key: 'UPI',  label: 'UPI',   color: 'bg-purple-500',icon: Smartphone, iconColor: 'text-purple-600' },
         ].map(s => {
           const LegendIcon = s.icon;
@@ -92,9 +93,9 @@ export default function ClosingSummaryModal({ summary, onClose }) {
   const handleStartNew = async () => {
     try {
       await api.post('/session/open');
-      toast.success('Đã bắt đầu ca làm việc mới!');
+      toast.success('Đã mở ca mới');
       onClose();
-    } catch { toast.error('Không thể bắt đầu ca mới'); }
+    } catch { toast.error('Không mở được ca mới'); }
   };
 
   const handleDownloadPDF = () => {
@@ -106,14 +107,15 @@ export default function ClosingSummaryModal({ summary, onClose }) {
 
     const payRows = ['CASH','CARD','UPI']
       .filter(k => (s.paymentBreakdown?.[k] || 0) > 0)
-      .map(k => `<tr><td>${k}</td><td style="text-align:right">${formatVND(s.paymentBreakdown[k])}</td></tr>`)
+      .map(k => `<tr><td>${paymentLabel(k)}</td><td style="text-align:right">${formatVND(s.paymentBreakdown[k])}</td></tr>`)
       .join('');
 
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
-<title>Shift Summary — ${new Date(s.closedAt).toLocaleDateString('vi-VN')}</title>
+    const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+<link rel="stylesheet" href="${printFontStylesheet}">
+<title>Tổng kết ca — ${new Date(s.closedAt).toLocaleDateString('vi-VN')}</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:sans-serif;font-size:13px;color:#111;background:#fff;padding:24px;max-width:480px;margin:auto}
+  body{font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:13px;color:#111;background:#fff;padding:24px;max-width:480px;margin:auto}
   h1{text-align:center;font-size:20px;font-weight:700;margin-bottom:4px}
   .sub{text-align:center;color:#666;font-size:11px;margin-bottom:16px}
   .divider{border-top:1px dashed #ccc;margin:12px 0}
@@ -127,26 +129,26 @@ export default function ClosingSummaryModal({ summary, onClose }) {
   .footer{text-align:center;color:#999;font-size:10px;margin-top:16px}
   @media print{@page{margin:15mm}body{padding:0}}
 </style></head><body>
-  <h1>Cafe POS — Shift Summary</h1>
+  <h1>Cafe POS — Tổng kết ca</h1>
   <div class="sub">
     ${new Date(s.openedAt).toLocaleString('vi-VN')} → ${new Date(s.closedAt).toLocaleString('vi-VN')}
-    &nbsp;·&nbsp; Duration: ${s.duration || '—'}
+    &nbsp;·&nbsp; Thời lượng: ${durationLabel(s.duration)}
   </div>
   <div class="divider"></div>
   <div class="metrics">
-    <div class="metric"><div class="val">${s.totalOrders}</div><div class="lbl">Tổng số đơn</div></div>
-    <div class="metric"><div class="val">${formatVND(s.totalRevenue)}</div><div class="lbl">Revenue</div></div>
-    <div class="metric"><div class="val">${formatVND(s.avgOrderValue)}</div><div class="lbl">Đơn trung bình</div></div>
+    <div class="metric"><div class="val">${s.totalOrders}</div><div class="lbl">Số đơn</div></div>
+    <div class="metric"><div class="val">${formatVND(s.totalRevenue)}</div><div class="lbl">Doanh thu</div></div>
+    <div class="metric"><div class="val">${formatVND(s.avgOrderValue)}</div><div class="lbl">Giá trị đơn trung bình</div></div>
   </div>
   ${s.topProduct ? `<div class="divider"></div>
-  <p><strong>Món bán chạy:</strong> ${s.topProduct.name} — ${s.topProduct.quantity}× sold (${formatVND(s.topProduct.revenue)})</p>` : ''}
+  <p><strong>Món bán chạy:</strong> ${s.topProduct.name} — ${s.topProduct.quantity} phần đã bán (${formatVND(s.topProduct.revenue)})</p>` : ''}
   ${payRows ? `<div class="divider"></div>
   <table><thead><tr><th>Phương thức thanh toán</th><th style="text-align:right">Số tiền</th></tr></thead>
   <tbody>${payRows}</tbody></table>` : ''}
   ${categoryRows ? `<div class="divider"></div>
-  <table><thead><tr><th>Danh mục</th><th style="text-align:right">Revenue</th></tr></thead>
+  <table><thead><tr><th>Danh mục</th><th style="text-align:right">Doanh thu</th></tr></thead>
   <tbody>${categoryRows}</tbody></table>` : ''}
-  <div class="footer">Printed on ${new Date().toLocaleString('vi-VN')} · Cafe POS</div>
+  <div class="footer">In lúc ${new Date().toLocaleString('vi-VN')} · Cafe POS</div>
 </body></html>`;
 
     const old = document.getElementById('__shift_frame__');
@@ -156,12 +158,16 @@ export default function ClosingSummaryModal({ summary, onClose }) {
     iframe.style.cssText = 'position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none';
     document.body.appendChild(iframe);
     const doc = iframe.contentDocument || iframe.contentWindow.document;
-    doc.open(); doc.write(html); doc.close();
-    setTimeout(() => {
+    doc.open();
+    doc.write(html);
+    iframe.contentWindow.addEventListener('load', async () => {
+      await doc.fonts.ready;
+      if (!iframe.isConnected) return;
       iframe.contentWindow.focus();
       iframe.contentWindow.print();
       setTimeout(() => iframe.remove(), 3000);
-    }, 500);
+    }, { once: true });
+    doc.close();
   };
 
   return (
@@ -175,9 +181,9 @@ export default function ClosingSummaryModal({ summary, onClose }) {
           <div className="w-16 h-16 bg-emerald-50 border-2 border-emerald-300 rounded-full flex items-center justify-center text-emerald-600 mb-3 animate-bounce">
             <CheckCircle2 size={32} />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800 font-outfit">Ca làm việc đã đóng</h1>
+          <h1 className="text-2xl font-bold text-slate-800 font-outfit">Đã đóng ca</h1>
           <p className="text-slate-500 mt-1 text-sm font-medium">
-            Session ran for <span className="text-slate-800 font-bold">{summary.duration}</span>
+            Thời lượng ca <span className="text-slate-800 font-bold">{durationLabel(summary.duration)}</span>
             <span className="mx-2 text-slate-350">·</span>
             {new Date(summary.openedAt).toLocaleString('vi-VN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
             {' → '}
@@ -193,7 +199,7 @@ export default function ClosingSummaryModal({ summary, onClose }) {
               <div className="font-jakarta">
                 <div className="text-amber-800 font-bold text-sm">Đơn nháp chưa hoàn tất</div>
                 <div className="text-amber-600 text-xs mt-0.5 font-medium">
-                  {summary.draftOrdersWarning} draft order{summary.draftOrdersWarning !== 1 ? 's were' : ' was'} not completed when the session closed.
+                  {summary.draftOrdersWarning} đơn nháp chưa hoàn tất lúc đóng ca.
                 </div>
               </div>
             </div>
@@ -201,16 +207,16 @@ export default function ClosingSummaryModal({ summary, onClose }) {
 
           {/* Key metrics */}
           <div className="grid grid-cols-2 gap-4">
-            <MetricCard label="Tổng đơn đã thanh toán" value={summary.totalOrders} icon={Clipboard} iconBg="bg-blue-50" iconColor="text-blue-600" />
+            <MetricCard label="Số đơn đã thanh toán" value={summary.totalOrders} icon={Clipboard} iconBg="bg-blue-50" iconColor="text-blue-600" />
             <MetricCard label="Tổng doanh thu" value={formatVND(summary.totalRevenue)} icon={Coins} iconBg="bg-emerald-50" iconColor="text-emerald-600" />
             <MetricCard label="Giá trị đơn trung bình" value={formatVND(summary.avgOrderValue)} icon={BarChart3} iconBg="bg-amber-50" iconColor="text-amber-600" />
             <MetricCard
-              label="Đơn đã hủy"
+              label="Số đơn đã hủy"
               value={summary.orderStatusBreakdown?.cancelled || 0}
               icon={XCircle}
               iconBg="bg-rose-50"
               iconColor="text-rose-600"
-              sub={`${summary.orderStatusBreakdown?.paid || 0} paid · ${summary.orderStatusBreakdown?.draft || 0} draft`}
+              sub={`${summary.orderStatusBreakdown?.paid || 0} đã thanh toán · ${summary.orderStatusBreakdown?.draft || 0} đơn nháp`}
             />
           </div>
 
@@ -218,7 +224,7 @@ export default function ClosingSummaryModal({ summary, onClose }) {
           <div className="border-t-2 border-slate-100 pt-4">
             <h3 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2 font-outfit">
               <CreditCard size={16} className="text-violet-600" />
-              <span>Chi tiết thanh toán</span>
+              <span>Thanh toán theo phương thức</span>
             </h3>
             <PaymentBar breakdown={summary.paymentBreakdown} />
           </div>
@@ -250,21 +256,21 @@ export default function ClosingSummaryModal({ summary, onClose }) {
               className="flex flex-col items-center gap-1.5 bg-white hover:bg-slate-50 border-2 border-slate-800 text-slate-800 py-3 px-4 rounded-xl text-sm font-bold shadow-pop-sm transition"
             >
               <Printer size={20} className="text-slate-500" />
-              <span>Tải PDF</span>
+              <span>In hoặc lưu PDF</span>
             </button>
             <button
               onClick={handleReturnToLogin}
               className="flex flex-col items-center gap-1.5 bg-white hover:bg-slate-50 border-2 border-slate-800 text-slate-800 py-3 px-4 rounded-xl text-sm font-bold shadow-pop-sm transition"
             >
               <LogOut size={20} className="text-slate-500" />
-              <span>Quay lại đăng nhập</span>
+              <span>Về trang đăng nhập</span>
             </button>
             <button
               onClick={handleStartNew}
               className="flex flex-col items-center gap-1.5 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-3 px-4 rounded-xl text-sm font-bold shadow-pop-sm transition"
             >
               <Play size={20} />
-              <span>Ca làm việc mới</span>
+              <span>Mở ca mới</span>
             </button>
           </div>
         </div>

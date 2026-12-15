@@ -19,13 +19,13 @@ export default function Signup() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (form.password.length < 8) return toast.error('Mật khẩu phải có ít nhất 8 ký tự');
-    if (!form.businessName.trim()) return toast.error('Vui lòng nhập tên quán cà phê hoặc khách sạn');
+    if (!form.businessName.trim()) return toast.error('Vui lòng nhập tên cửa hàng');
     setLoading(true);
     try {
       const res = await api.post('/auth/signup', form);
       setToken(res.accessToken);
       setAuth(res.user, res.accessToken);
-      toast.success(`Welcome, ${res.user.name}!`);
+      toast.success(`Chào mừng, ${res.user.name}!`);
       if (res.user.role === 'ADMIN') navigate('/backend', { replace: true });
       else navigate('/pos', { replace: true });
     } catch (err) {
@@ -36,7 +36,7 @@ export default function Signup() {
   return (
     <div
       className="min-h-screen relative overflow-hidden flex items-center justify-center p-4"
-      style={{ background: 'var(--brand-bg)', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}
+      style={{ background: 'var(--brand-bg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}
     >
       {/* Dot grid */}
       <div className="absolute inset-0 dot-grid opacity-60" />
@@ -67,7 +67,7 @@ export default function Signup() {
             >
               <Coffee size={28} strokeWidth={2.5} color="#fff" />
             </div>
-            <h1 className="text-3xl font-bold" style={{ fontFamily: "'Outfit', system-ui, sans-serif", color: 'var(--brand-fg)' }}>
+            <h1 className="text-3xl font-bold" style={{ fontFamily: "'Be Vietnam Pro', system-ui, sans-serif", color: 'var(--brand-fg)' }}>
               Cafe POS
             </h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>Tạo tài khoản quản trị</p>
@@ -77,33 +77,33 @@ export default function Signup() {
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest mb-2"
-                     style={{ color: 'var(--brand-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}>
-                Full Name
+                     style={{ color: 'var(--brand-fg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}>
+                Họ và tên
               </label>
               <div className="relative">
                 <User size={16} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--brand-muted-fg)' }} />
                 <input type="text" required value={form.name}
                   onChange={e => setForm({ ...form, name: e.target.value })}
-                  className="input-brand pl-10" placeholder="John Doe" />
+                  className="input-brand pl-10" placeholder="Nguyễn Văn An" />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest mb-2"
-                     style={{ color: 'var(--brand-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}>
-                Cafe / Hotel Name
+                     style={{ color: 'var(--brand-fg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}>
+                Tên cơ sở
               </label>
               <div className="relative">
                 <Coffee size={16} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--brand-muted-fg)' }} />
                 <input type="text" required value={form.businessName}
                   onChange={e => setForm({ ...form, businessName: e.target.value })}
-                  className="input-brand pl-10" placeholder="My Awesome Cafe" />
+                  className="input-brand pl-10" placeholder="Cà phê Nhà Mình" />
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest mb-2"
-                     style={{ color: 'var(--brand-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}>
+                     style={{ color: 'var(--brand-fg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}>
                 Email
               </label>
               <div className="relative">
@@ -116,8 +116,8 @@ export default function Signup() {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-widest mb-2"
-                     style={{ color: 'var(--brand-fg)', fontFamily: "'Outfit', system-ui, sans-serif" }}>
-                Password
+                     style={{ color: 'var(--brand-fg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}>
+                Mật khẩu
               </label>
               <div className="relative">
                 <Lock size={16} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--brand-muted-fg)' }} />
@@ -135,8 +135,8 @@ export default function Signup() {
                 <ShieldCheck size={14} strokeWidth={2.5} color="#fff" />
               </div>
               <p className="text-xs" style={{ color: 'var(--brand-muted-fg)' }}>
-                This account will be created as{' '}
-                <span className="font-bold" style={{ color: 'var(--brand-accent)' }}>Admin</span>
+                Tài khoản này có quyền{' '}
+                <span className="font-bold" style={{ color: 'var(--brand-accent)' }}>Quản trị viên</span>
               </p>
             </div>
 
@@ -157,7 +157,7 @@ export default function Signup() {
           </form>
 
           <p className="text-center mt-5 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>
-            Already have an account?{' '}
+            Đã có tài khoản?{' '}
             <Link to="/login" className="font-bold" style={{ color: 'var(--brand-accent)' }}>Đăng nhập</Link>
           </p>
         </div>

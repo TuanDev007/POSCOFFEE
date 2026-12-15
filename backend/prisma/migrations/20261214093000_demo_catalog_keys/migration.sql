@@ -1,0 +1,4 @@
+BEGIN;
+ALTER TABLE "Product" ADD COLUMN "demoKey" TEXT;
+ALTER TABLE "ProductCategory" ADD COLUMN "demoKey" TEXT;
+COMMIT;

@@ -5,8 +5,8 @@ export default function ConfirmDialog({
   isOpen,
   onClose,
   onConfirm,
-  title = 'Are you sure?',
-  message = 'This action cannot be undone.',
+  title = 'Bạn có chắc không?',
+  message = 'Thao tác này không thể hoàn tác.',
   confirmLabel = 'Xóa',
   confirmClass = 'bg-rose-500 hover:bg-rose-600',
   loading = false,
@@ -25,14 +25,14 @@ export default function ConfirmDialog({
             disabled={loading}
             className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2.5 rounded-xl text-sm font-bold shadow-pop-sm transition disabled:opacity-50"
           >
-            Cancel
+            Hủy
           </button>
           <button
             onClick={onConfirm}
             disabled={loading}
             className={`flex-1 text-white border-2 border-slate-800 py-2.5 rounded-xl text-sm font-bold shadow-pop-sm transition disabled:opacity-50 ${confirmClass}`}
           >
-            {loading ? 'Please wait…' : confirmLabel}
+            {loading ? 'Vui lòng chờ…' : confirmLabel}
           </button>
         </div>
       </div>

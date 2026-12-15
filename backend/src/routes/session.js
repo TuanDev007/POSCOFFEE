@@ -8,8 +8,8 @@ function formatDuration(ms) {
   const totalMins = Math.floor(ms / 60000);
   const hrs  = Math.floor(totalMins / 60);
   const mins = totalMins % 60;
-  if (hrs === 0) return `${mins}m`;
-  return `${hrs}h ${mins}m`;
+  if (hrs === 0) return `${mins} phút`;
+  return `${hrs} giờ ${mins} phút`;
 }
 
 /* GET /api/session/current ─────────────────────────────── */
@@ -21,7 +21,7 @@ router.get('/current', verifyToken, async (req, res) => {
       orderBy: { openedAt: 'desc' },
     });
     res.json(session);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 /* POST /api/session/open ───────────────────────────────── */
@@ -41,7 +41,7 @@ router.post('/open', verifyToken, requireEmployee, async (req, res) => {
       include: { openedBy: { select: { id: true, name: true, email: true } } },
     });
     res.status(201).json(session);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 /* POST /api/session/close ──────────────────────────────── */
@@ -50,7 +50,7 @@ router.post('/close', verifyToken, requireEmployee, async (req, res) => {
     const session = await prisma.posSession.findFirst({
       where: { status: 'OPEN', organizationId: req.user.organizationId }
     });
-    if (!session) return res.status(404).json({ error: 'No open session' });
+    if (!session) return res.status(404).json({ error: 'Chưa có ca làm việc đang mở' });
 
     const closedAt = new Date();
     const durationMs = closedAt - new Date(session.openedAt);
@@ -93,7 +93,7 @@ router.post('/close', verifyToken, requireEmployee, async (req, res) => {
     const productMap = {};
     paidOrders.forEach(o => {
       o.lines.forEach(l => {
-        const name = l.product?.name || 'Unknown';
+        const name = l.product?.name || 'Chưa xác định';
         if (!productMap[name]) productMap[name] = { name, quantity: 0, revenue: 0 };
         productMap[name].quantity += l.quantity;
         productMap[name].revenue  += parseFloat(l.lineTotal || 0);
@@ -128,7 +128,7 @@ router.post('/close', verifyToken, requireEmployee, async (req, res) => {
     });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 
@@ -143,7 +143,7 @@ router.get('/draft-count', verifyToken, async (req, res) => {
       where: { sessionId: session.id, status: 'DRAFT', organizationId: req.user.organizationId }
     });
     res.json({ count });
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 module.exports = router;

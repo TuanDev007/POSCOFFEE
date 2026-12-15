@@ -4,9 +4,9 @@ import toast from 'react-hot-toast';
 import { Banknote, CreditCard, Smartphone, Check } from 'lucide-react';
 
 const METHOD_META = {
-  CASH: { icon: Banknote, color: 'text-[#34D399]', label: 'Cash', desc: 'Accept physical cash payments' },
-  CARD: { icon: CreditCard, color: 'text-[#8B5CF6]', label: 'Card / Digital', desc: 'Accept debit, credit & contactless payments' },
-  UPI: { icon: Smartphone, color: 'text-[#F472B6]', label: 'UPI', desc: 'Unavailable for VND payments' },
+  CASH: { icon: Banknote, color: 'text-[#34D399]', label: 'Tiền mặt', desc: 'Nhận thanh toán bằng tiền mặt' },
+  CARD: { icon: CreditCard, color: 'text-[#8B5CF6]', label: 'Thẻ / điện tử', desc: 'Nhận thanh toán bằng thẻ ghi nợ, thẻ tín dụng và không tiếp xúc' },
+  UPI: { icon: Smartphone, color: 'text-[#F472B6]', label: 'UPI', desc: 'Không hỗ trợ thanh toán VND' },
 };
 
 function Toggle({ checked, onChange, label }) {
@@ -46,15 +46,15 @@ export default function PaymentMethods() {
     setSaving(s => ({ ...s, [method.id]: true }));
     try {
       await api.put(`/payment-methods/${method.id}`, forms[method.id]);
-      toast.success(`${METHOD_META[method.name]?.label} settings saved`);
+      toast.success(`Đã lưu cài đặt cho ${METHOD_META[method.name]?.label.toLowerCase()}`);
       load();
-    } catch { toast.error('Failed to save'); }
+    } catch { toast.error('Không thể lưu'); }
     finally { setSaving(s => ({ ...s, [method.id]: false })); }
   };
 
   const update = (id, key, val) => setForms(f => ({ ...f, [id]: { ...f[id], [key]: val } }));
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Loading...</div>;
+  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Đang tải…</div>;
 
   return (
     <div>
@@ -62,7 +62,7 @@ export default function PaymentMethods() {
         <CreditCard size={24} className="text-[#34D399]" />
         <div>
           <h1 className="text-2xl font-black text-slate-800 font-outfit leading-none">Phương thức thanh toán</h1>
-          <p className="text-slate-500 text-sm mt-1.5 font-medium">Configure accepted payment methods for your POS terminal</p>
+          <p className="text-slate-500 text-sm mt-1.5 font-medium">Chọn phương thức thanh toán tại quầy</p>
         </div>
       </div>
 
@@ -90,7 +90,7 @@ export default function PaymentMethods() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-slate-500 uppercase">{isEnabled ? 'Đang bật' : 'Đang tắt'}</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase">{isEnabled ? 'Đã bật' : 'Đã tắt'}</span>
                   {isAvailable && <Toggle checked={isEnabled} label={meta.label} onChange={() => update(method.id, 'isEnabled', !isEnabled)} />}
                 </div>
               </div>

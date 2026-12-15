@@ -12,7 +12,7 @@ const prisma = new PrismaClient();
 const ORG_ID = '00000000-0000-0000-0000-000000000000';
 
 async function main() {
-  console.log('\n🌱  Adding 100 more products (Batch 2)…\n');
+  console.log('\n🌱  Đang thêm danh sách món đợt hai…\n');
 
   // Fetch all existing categories
   const allCats = await prisma.productCategory.findMany({ where: { organizationId: ORG_ID } });
@@ -21,163 +21,163 @@ async function main() {
 
   // Helper — skip if category missing
   const cat = (name) => {
-    if (!cats[name]) throw new Error(`Category "${name}" not found — run bulk_seed.js first.`);
+    if (!cats[name]) throw new Error(`Không tìm thấy danh mục "${name}". Hãy chạy bulk_seed.js trước.`);
     return cats[name].id;
   };
 
   const productDefs = [
     // Hot Drinks — 8 more
-    { name: 'Mocha',                   catName: 'Hot Drinks',    price: 40_500, tax: 5,  uom: 'cup'   },
-    { name: 'Hazelnut Latte',          catName: 'Hot Drinks',    price: 43_500, tax: 5,  uom: 'cup'   },
-    { name: 'Vanilla Latte',           catName: 'Hot Drinks',    price: 42_000, tax: 5,  uom: 'cup'   },
-    { name: 'Chai Latte',              catName: 'Hot Drinks',    price: 39_000, tax: 5,  uom: 'cup'   },
-    { name: 'Matcha Latte',            catName: 'Hot Drinks',    price: 48_000, tax: 5,  uom: 'cup'   },
-    { name: 'Turmeric Cappuccino',     catName: 'Hot Drinks',    price: 45_000, tax: 5,  uom: 'cup'   },
-    { name: 'Cardamom Coffee',         catName: 'Hot Drinks',    price: 37_500, tax: 5,  uom: 'cup'   },
-    { name: 'Café Doppio',             catName: 'Hot Drinks',    price: 33_000, tax: 5,  uom: 'cup'   },
+    { name: 'Cà phê mocha',                   catName: 'Đồ uống nóng',    price: 40_500, tax: 5,  uom: 'tách'   },
+    { name: 'Latte hạt phỉ',          catName: 'Đồ uống nóng',    price: 43_500, tax: 5,  uom: 'tách'   },
+    { name: 'Latte vani',           catName: 'Đồ uống nóng',    price: 42_000, tax: 5,  uom: 'tách'   },
+    { name: 'Latte trà gia vị',              catName: 'Đồ uống nóng',    price: 39_000, tax: 5,  uom: 'tách'   },
+    { name: 'Latte matcha',            catName: 'Đồ uống nóng',    price: 48_000, tax: 5,  uom: 'tách'   },
+    { name: 'Cappuccino nghệ',     catName: 'Đồ uống nóng',    price: 45_000, tax: 5,  uom: 'tách'   },
+    { name: 'Cà phê bạch đậu khấu',         catName: 'Đồ uống nóng',    price: 37_500, tax: 5,  uom: 'tách'   },
+    { name: 'Espresso đôi',             catName: 'Đồ uống nóng',    price: 33_000, tax: 5,  uom: 'tách'   },
 
     // Cold Drinks — 7 more
-    { name: 'Iced Matcha',             catName: 'Cold Drinks',   price: 51_000, tax: 5,  uom: 'glass' },
-    { name: 'Iced Caramel Latte',      catName: 'Cold Drinks',   price: 52_500, tax: 5,  uom: 'glass' },
-    { name: 'Blue Lagoon',             catName: 'Cold Drinks',   price: 45_000, tax: 5,  uom: 'glass' },
-    { name: 'Rose Lemonade',           catName: 'Cold Drinks',   price: 39_000, tax: 5,  uom: 'glass' },
-    { name: 'Cucumber Cooler',         catName: 'Cold Drinks',   price: 36_000, tax: 5,  uom: 'glass' },
-    { name: 'Tamarind Soda',           catName: 'Cold Drinks',   price: 30_000, tax: 5,  uom: 'glass' },
-    { name: 'Watermelon Lemonade',     catName: 'Cold Drinks',   price: 42_000, tax: 5,  uom: 'glass' },
+    { name: 'Matcha đá',             catName: 'Đồ uống lạnh',   price: 51_000, tax: 5,  uom: 'ly' },
+    { name: 'Latte caramel đá',      catName: 'Đồ uống lạnh',   price: 52_500, tax: 5,  uom: 'ly' },
+    { name: 'Soda Blue Lagoon',             catName: 'Đồ uống lạnh',   price: 45_000, tax: 5,  uom: 'ly' },
+    { name: 'Nước chanh hoa hồng',           catName: 'Đồ uống lạnh',   price: 39_000, tax: 5,  uom: 'ly' },
+    { name: 'Nước dưa leo mát lạnh',         catName: 'Đồ uống lạnh',   price: 36_000, tax: 5,  uom: 'ly' },
+    { name: 'Soda me',           catName: 'Đồ uống lạnh',   price: 30_000, tax: 5,  uom: 'ly' },
+    { name: 'Nước chanh dưa hấu',     catName: 'Đồ uống lạnh',   price: 42_000, tax: 5,  uom: 'ly' },
 
     // Snacks — 7 more
-    { name: 'Peri Peri Fries',         catName: 'Snacks',        price: 42_000, tax: 10, uom: 'plate' },
-    { name: 'Loaded Nachos',           catName: 'Snacks',        price: 66_000, tax: 10, uom: 'plate' },
-    { name: 'Mozzarella Sticks',       catName: 'Snacks',        price: 54_000, tax: 10, uom: 'plate' },
-    { name: 'Garlic Bread',            catName: 'Snacks',        price: 30_000, tax: 5,  uom: 'plate' },
-    { name: 'Pita with Hummus',        catName: 'Snacks',        price: 48_000, tax: 5,  uom: 'plate' },
-    { name: 'Cheese Fries',            catName: 'Snacks',        price: 48_000, tax: 10, uom: 'plate' },
-    { name: 'Crispy Corn',             catName: 'Snacks',        price: 39_000, tax: 10, uom: 'plate' },
+    { name: 'Khoai chiên vị peri peri',         catName: 'Món ăn nhẹ',        price: 42_000, tax: 10, uom: 'đĩa' },
+    { name: 'Nachos thập cẩm',           catName: 'Món ăn nhẹ',        price: 66_000, tax: 10, uom: 'đĩa' },
+    { name: 'Phô mai que mozzarella',       catName: 'Món ăn nhẹ',        price: 54_000, tax: 10, uom: 'đĩa' },
+    { name: 'Bánh mì bơ tỏi',            catName: 'Món ăn nhẹ',        price: 30_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Bánh pita ăn kèm sốt đậu gà',        catName: 'Món ăn nhẹ',        price: 48_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Khoai chiên phô mai',            catName: 'Món ăn nhẹ',        price: 48_000, tax: 10, uom: 'đĩa' },
+    { name: 'Ngô chiên giòn',             catName: 'Món ăn nhẹ',        price: 39_000, tax: 10, uom: 'đĩa' },
 
     // Mains — 8 more
-    { name: 'Butter Chicken',          catName: 'Mains',         price: 90_000, tax: 10, uom: 'plate' },
-    { name: 'Dal Makhani',             catName: 'Mains',         price: 66_000, tax: 5,  uom: 'plate' },
-    { name: 'Kadai Paneer',            catName: 'Mains',         price: 78_000, tax: 5,  uom: 'plate' },
-    { name: 'Pav Bhaji',               catName: 'Mains',         price: 54_000, tax: 5,  uom: 'plate' },
-    { name: 'Chole Bhature',           catName: 'Mains',         price: 60_000, tax: 5,  uom: 'plate' },
-    { name: 'Masala Dosa',             catName: 'Mains',         price: 48_000, tax: 5,  uom: 'plate' },
-    { name: 'Veg Noodles',             catName: 'Mains',         price: 57_000, tax: 5,  uom: 'plate' },
-    { name: 'Egg Fried Rice',          catName: 'Mains',         price: 54_000, tax: 5,  uom: 'plate' },
+    { name: 'Gà sốt bơ',          catName: 'Món chính',         price: 90_000, tax: 10, uom: 'đĩa' },
+    { name: 'Đậu hầm bơ kiểu Ấn',             catName: 'Món chính',         price: 66_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Phô mai paneer xào gia vị',            catName: 'Món chính',         price: 78_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Bánh mì ăn kèm cà ri rau củ',               catName: 'Món chính',         price: 54_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Cà ri đậu gà kèm bánh chiên',           catName: 'Món chính',         price: 60_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Bánh dosa nhân khoai tây',             catName: 'Món chính',         price: 48_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Mì xào rau củ',             catName: 'Món chính',         price: 57_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Cơm chiên trứng',          catName: 'Món chính',         price: 54_000, tax: 5,  uom: 'đĩa' },
 
     // Desserts — 7 more
-    { name: 'Kulfi',                   catName: 'Desserts',      price: 30_000, tax: 0,  uom: 'piece' },
-    { name: 'Rasmalai',                catName: 'Desserts',      price: 36_000, tax: 0,  uom: 'plate' },
-    { name: 'Kheer',                   catName: 'Desserts',      price: 33_000, tax: 0,  uom: 'bowl'  },
-    { name: 'Chocolate Mousse',        catName: 'Desserts',      price: 48_000, tax: 5,  uom: 'cup'   },
-    { name: 'Panna Cotta',             catName: 'Desserts',      price: 45_000, tax: 5,  uom: 'cup'   },
-    { name: 'Waffle',                  catName: 'Desserts',      price: 54_000, tax: 5,  uom: 'plate' },
-    { name: 'Crème Brûlée',            catName: 'Desserts',      price: 57_000, tax: 5,  uom: 'cup'   },
+    { name: 'Kem kulfi',                   catName: 'Tráng miệng',      price: 30_000, tax: 0,  uom: 'cái' },
+    { name: 'Bánh sữa rasmalai',                catName: 'Tráng miệng',      price: 36_000, tax: 0,  uom: 'đĩa' },
+    { name: 'Chè gạo sữa kheer',                   catName: 'Tráng miệng',      price: 33_000, tax: 0,  uom: 'tô'  },
+    { name: 'Mousse sô cô la',        catName: 'Tráng miệng',      price: 48_000, tax: 5,  uom: 'tách'   },
+    { name: 'Panna cotta',             catName: 'Tráng miệng',      price: 45_000, tax: 5,  uom: 'tách'   },
+    { name: 'Bánh quế',                  catName: 'Tráng miệng',      price: 54_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Kem trứng nướng',            catName: 'Tráng miệng',      price: 57_000, tax: 5,  uom: 'tách'   },
 
     // Juices — 6 more
-    { name: 'Pomegranate Juice',       catName: 'Juices',        price: 39_000, tax: 0,  uom: 'glass' },
-    { name: 'Beetroot Juice',          catName: 'Juices',        price: 33_000, tax: 0,  uom: 'glass' },
-    { name: 'Carrot Ginger Juice',     catName: 'Juices',        price: 33_000, tax: 0,  uom: 'glass' },
-    { name: 'Kiwi Juice',              catName: 'Juices',        price: 36_000, tax: 0,  uom: 'glass' },
-    { name: 'Guava Juice',             catName: 'Juices',        price: 30_000, tax: 0,  uom: 'glass' },
-    { name: 'Coconut Water',           catName: 'Juices',        price: 27_000,  tax: 0,  uom: 'glass' },
+    { name: 'Nước ép lựu',       catName: 'Nước ép',        price: 39_000, tax: 0,  uom: 'ly' },
+    { name: 'Nước ép củ dền',          catName: 'Nước ép',        price: 33_000, tax: 0,  uom: 'ly' },
+    { name: 'Nước ép cà rốt gừng',     catName: 'Nước ép',        price: 33_000, tax: 0,  uom: 'ly' },
+    { name: 'Nước ép kiwi',              catName: 'Nước ép',        price: 36_000, tax: 0,  uom: 'ly' },
+    { name: 'Nước ép ổi',             catName: 'Nước ép',        price: 30_000, tax: 0,  uom: 'ly' },
+    { name: 'Nước dừa',           catName: 'Nước ép',        price: 27_000,  tax: 0,  uom: 'ly' },
 
     // Milkshakes — 5 more
-    { name: 'Kitkat Shake',            catName: 'Milkshakes',    price: 54_000, tax: 5,  uom: 'glass' },
-    { name: 'Caramel Shake',           catName: 'Milkshakes',    price: 51_000, tax: 5,  uom: 'glass' },
-    { name: 'Peanut Butter Shake',     catName: 'Milkshakes',    price: 57_000, tax: 5,  uom: 'glass' },
-    { name: 'Rose Shake',              catName: 'Milkshakes',    price: 48_000, tax: 5,  uom: 'glass' },
-    { name: 'Saffron Shake',           catName: 'Milkshakes',    price: 60_000, tax: 5,  uom: 'glass' },
+    { name: 'Sữa lắc KitKat',            catName: 'Sữa lắc',    price: 54_000, tax: 5,  uom: 'ly' },
+    { name: 'Sữa lắc caramel',           catName: 'Sữa lắc',    price: 51_000, tax: 5,  uom: 'ly' },
+    { name: 'Sữa lắc bơ đậu phộng',     catName: 'Sữa lắc',    price: 57_000, tax: 5,  uom: 'ly' },
+    { name: 'Sữa lắc hoa hồng',              catName: 'Sữa lắc',    price: 48_000, tax: 5,  uom: 'ly' },
+    { name: 'Sữa lắc nghệ tây',           catName: 'Sữa lắc',    price: 60_000, tax: 5,  uom: 'ly' },
 
     // Salads — 5 more
-    { name: 'Quinoa Salad',            catName: 'Salads',        price: 60_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Avocado Salad',           catName: 'Salads',        price: 66_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Chickpea Salad',          catName: 'Salads',        price: 54_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Watermelon Feta Salad',   catName: 'Salads',        price: 57_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Roasted Veggie Salad',    catName: 'Salads',        price: 51_000, tax: 5,  uom: 'bowl'  },
+    { name: 'Salad diêm mạch',            catName: 'Salad',        price: 60_000, tax: 5,  uom: 'tô'  },
+    { name: 'Salad bơ',           catName: 'Salad',        price: 66_000, tax: 5,  uom: 'tô'  },
+    { name: 'Salad đậu gà',          catName: 'Salad',        price: 54_000, tax: 5,  uom: 'tô'  },
+    { name: 'Salad dưa hấu phô mai feta',   catName: 'Salad',        price: 57_000, tax: 5,  uom: 'tô'  },
+    { name: 'Salad rau củ nướng',    catName: 'Salad',        price: 51_000, tax: 5,  uom: 'tô'  },
 
     // Soups — 5 more
-    { name: 'Lentil Soup',             catName: 'Soups',         price: 39_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Pumpkin Soup',            catName: 'Soups',         price: 42_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Broccoli Soup',           catName: 'Soups',         price: 42_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Minestrone Soup',         catName: 'Soups',         price: 45_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Manchow Soup',            catName: 'Soups',         price: 39_000, tax: 5,  uom: 'bowl'  },
+    { name: 'Súp đậu lăng',             catName: 'Súp',         price: 39_000, tax: 5,  uom: 'tô'  },
+    { name: 'Súp bí đỏ',            catName: 'Súp',         price: 42_000, tax: 5,  uom: 'tô'  },
+    { name: 'Súp bông cải xanh',           catName: 'Súp',         price: 42_000, tax: 5,  uom: 'tô'  },
+    { name: 'Súp rau củ kiểu Ý',         catName: 'Súp',         price: 45_000, tax: 5,  uom: 'tô'  },
+    { name: 'Súp Manchow',            catName: 'Súp',         price: 39_000, tax: 5,  uom: 'tô'  },
 
     // Starters — 6 more
-    { name: 'Chilli Paneer',           catName: 'Starters',      price: 72_000, tax: 10, uom: 'plate' },
-    { name: 'Hara Bhara Kebab',        catName: 'Starters',      price: 60_000, tax: 10, uom: 'plate' },
-    { name: 'Tandoori Mushroom',       catName: 'Starters',      price: 66_000, tax: 10, uom: 'plate' },
-    { name: 'Crispy Calamari',         catName: 'Starters',      price: 84_000, tax: 10, uom: 'plate' },
-    { name: 'Dhokla',                  catName: 'Starters',      price: 36_000, tax: 5,  uom: 'plate' },
-    { name: 'Dahi Puri',               catName: 'Starters',      price: 39_000, tax: 5,  uom: 'plate' },
+    { name: 'Phô mai paneer xào ớt',           catName: 'Khai vị',      price: 72_000, tax: 10, uom: 'đĩa' },
+    { name: 'Chả rau củ kiểu Ấn',        catName: 'Khai vị',      price: 60_000, tax: 10, uom: 'đĩa' },
+    { name: 'Nấm nướng tandoori',       catName: 'Khai vị',      price: 66_000, tax: 10, uom: 'đĩa' },
+    { name: 'Mực chiên giòn',         catName: 'Khai vị',      price: 84_000, tax: 10, uom: 'đĩa' },
+    { name: 'Bánh hấp dhokla',                  catName: 'Khai vị',      price: 36_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Bánh puri sữa chua',               catName: 'Khai vị',      price: 39_000, tax: 5,  uom: 'đĩa' },
 
     // Burgers — 5 more
-    { name: 'BBQ Veggie Burger',       catName: 'Burgers',       price: 63_000, tax: 10, uom: 'piece' },
-    { name: 'Spicy Jalapeño Burger',   catName: 'Burgers',       price: 72_000, tax: 10, uom: 'piece' },
-    { name: 'Smash Burger',            catName: 'Burgers',       price: 78_000, tax: 10, uom: 'piece' },
-    { name: 'Teriyaki Burger',         catName: 'Burgers',       price: 75_000, tax: 10, uom: 'piece' },
-    { name: 'Breakfast Burger',        catName: 'Burgers',       price: 66_000, tax: 10, uom: 'piece' },
+    { name: 'Burger rau củ nướng BBQ',       catName: 'Burger',       price: 63_000, tax: 10, uom: 'cái' },
+    { name: 'Burger ớt jalapeño cay',   catName: 'Burger',       price: 72_000, tax: 10, uom: 'cái' },
+    { name: 'Burger thịt ép chảo',            catName: 'Burger',       price: 78_000, tax: 10, uom: 'cái' },
+    { name: 'Burger sốt teriyaki',         catName: 'Burger',       price: 75_000, tax: 10, uom: 'cái' },
+    { name: 'Burger ăn sáng',        catName: 'Burger',       price: 66_000, tax: 10, uom: 'cái' },
 
     // Pizza — 5 more
-    { name: 'Pesto Veggie Pizza',      catName: 'Pizza',         price: 93_000, tax: 10, uom: 'piece' },
-    { name: 'Four Cheese Pizza',       catName: 'Pizza',         price: 105_000, tax: 10, uom: 'piece' },
-    { name: 'Mushroom & Olive Pizza',  catName: 'Pizza',         price: 96_000, tax: 10, uom: 'piece' },
-    { name: 'Paneer Tikka Pizza',      catName: 'Pizza',         price: 102_000, tax: 10, uom: 'piece' },
-    { name: 'Neapolitan Pizza',        catName: 'Pizza',         price: 108_000, tax: 10, uom: 'piece' },
+    { name: 'Pizza rau củ sốt pesto',      catName: 'Pizza',         price: 93_000, tax: 10, uom: 'cái' },
+    { name: 'Pizza bốn loại phô mai',       catName: 'Pizza',         price: 105_000, tax: 10, uom: 'cái' },
+    { name: 'Pizza nấm và ô liu',  catName: 'Pizza',         price: 96_000, tax: 10, uom: 'cái' },
+    { name: 'Pizza phô mai paneer nướng',      catName: 'Pizza',         price: 102_000, tax: 10, uom: 'cái' },
+    { name: 'Pizza kiểu Napoli',        catName: 'Pizza',         price: 108_000, tax: 10, uom: 'cái' },
 
     // Pasta — 5 more
-    { name: 'Cacio e Pepe',            catName: 'Pasta',         price: 66_000, tax: 5,  uom: 'plate' },
-    { name: 'Creamy Mushroom Pasta',   catName: 'Pasta',         price: 69_000, tax: 5,  uom: 'plate' },
-    { name: 'Tomato Basil Pasta',      catName: 'Pasta',         price: 60_000, tax: 5,  uom: 'plate' },
-    { name: 'Spinach Ricotta Pasta',   catName: 'Pasta',         price: 72_000, tax: 5,  uom: 'plate' },
-    { name: 'Pasta Primavera',         catName: 'Pasta',         price: 63_000, tax: 5,  uom: 'plate' },
+    { name: 'Mì Ý phô mai và tiêu',            catName: 'Mì Ý',         price: 66_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Mì Ý sốt kem nấm',   catName: 'Mì Ý',         price: 69_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Mì Ý sốt cà chua húng quế',      catName: 'Mì Ý',         price: 60_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Mì Ý cải bó xôi và phô mai ricotta',   catName: 'Mì Ý',         price: 72_000, tax: 5,  uom: 'đĩa' },
+    { name: 'Mì Ý rau củ mùa xuân',         catName: 'Mì Ý',         price: 63_000, tax: 5,  uom: 'đĩa' },
 
     // Rice Bowls — 5 more
-    { name: 'Mushroom Biryani',        catName: 'Rice Bowls',    price: 63_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Schezwan Fried Rice',     catName: 'Rice Bowls',    price: 57_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Poke Bowl',               catName: 'Rice Bowls',    price: 78_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Korean Rice Bowl',        catName: 'Rice Bowls',    price: 75_000, tax: 5,  uom: 'bowl'  },
-    { name: 'Coconut Rice',            catName: 'Rice Bowls',    price: 54_000, tax: 5,  uom: 'bowl'  },
+    { name: 'Cơm biryani nấm',        catName: 'Cơm tô',    price: 63_000, tax: 5,  uom: 'tô'  },
+    { name: 'Cơm chiên Tứ Xuyên',     catName: 'Cơm tô',    price: 57_000, tax: 5,  uom: 'tô'  },
+    { name: 'Cơm trộn poke',               catName: 'Cơm tô',    price: 78_000, tax: 5,  uom: 'tô'  },
+    { name: 'Cơm trộn Hàn Quốc',        catName: 'Cơm tô',    price: 75_000, tax: 5,  uom: 'tô'  },
+    { name: 'Cơm dừa',            catName: 'Cơm tô',    price: 54_000, tax: 5,  uom: 'tô'  },
 
     // Wraps & Rolls — 5 more
-    { name: 'Egg Roll',                catName: 'Wraps & Rolls', price: 39_000, tax: 5,  uom: 'piece' },
-    { name: 'Shawarma Wrap',           catName: 'Wraps & Rolls', price: 54_000, tax: 5,  uom: 'piece' },
-    { name: 'Mexican Burrito',         catName: 'Wraps & Rolls', price: 60_000, tax: 5,  uom: 'piece' },
-    { name: 'Grilled Veggie Wrap',     catName: 'Wraps & Rolls', price: 48_000, tax: 5,  uom: 'piece' },
-    { name: 'Hummus Wrap',             catName: 'Wraps & Rolls', price: 51_000, tax: 5,  uom: 'piece' },
+    { name: 'Bánh cuộn trứng',                catName: 'Bánh cuộn', price: 39_000, tax: 5,  uom: 'cái' },
+    { name: 'Bánh cuộn thịt shawarma',           catName: 'Bánh cuộn', price: 54_000, tax: 5,  uom: 'cái' },
+    { name: 'Bánh burrito Mexico',         catName: 'Bánh cuộn', price: 60_000, tax: 5,  uom: 'cái' },
+    { name: 'Bánh cuộn rau củ nướng',     catName: 'Bánh cuộn', price: 48_000, tax: 5,  uom: 'cái' },
+    { name: 'Bánh cuộn sốt đậu gà',             catName: 'Bánh cuộn', price: 51_000, tax: 5,  uom: 'cái' },
 
     // Bakery — 5 more
-    { name: 'Chocolate Muffin',        catName: 'Bakery',        price: 33_000, tax: 0,  uom: 'piece' },
-    { name: 'Almond Croissant',        catName: 'Bakery',        price: 36_000, tax: 0,  uom: 'piece' },
-    { name: 'Carrot Cake',             catName: 'Bakery',        price: 39_000, tax: 0,  uom: 'slice' },
-    { name: 'Lemon Tart',              catName: 'Bakery',        price: 42_000, tax: 0,  uom: 'piece' },
-    { name: 'Focaccia Bread',          catName: 'Bakery',        price: 30_000, tax: 0,  uom: 'slice' },
+    { name: 'Bánh muffin sô cô la',        catName: 'Bánh nướng',        price: 33_000, tax: 0,  uom: 'cái' },
+    { name: 'Bánh sừng bò hạnh nhân',        catName: 'Bánh nướng',        price: 36_000, tax: 0,  uom: 'cái' },
+    { name: 'Bánh cà rốt',             catName: 'Bánh nướng',        price: 39_000, tax: 0,  uom: 'lát' },
+    { name: 'Bánh tart chanh',              catName: 'Bánh nướng',        price: 42_000, tax: 0,  uom: 'cái' },
+    { name: 'Bánh mì focaccia',          catName: 'Bánh nướng',        price: 30_000, tax: 0,  uom: 'lát' },
 
     // Ice Cream — 5 more
-    { name: 'Pistachio Ice Cream',     catName: 'Ice Cream',     price: 33_000, tax: 0,  uom: 'scoop' },
-    { name: 'Butterscotch Ice Cream',  catName: 'Ice Cream',     price: 30_000, tax: 0,  uom: 'scoop' },
-    { name: 'Mango Sorbet',            catName: 'Ice Cream',     price: 36_000, tax: 0,  uom: 'scoop' },
-    { name: 'Cookies & Cream',         catName: 'Ice Cream',     price: 39_000, tax: 0,  uom: 'scoop' },
-    { name: 'Ice Cream Sundae',        catName: 'Ice Cream',     price: 54_000, tax: 5,  uom: 'bowl'  },
+    { name: 'Kem hạt dẻ cười',     catName: 'Kem',     price: 33_000, tax: 0,  uom: 'viên' },
+    { name: 'Kem caramel bơ',  catName: 'Kem',     price: 30_000, tax: 0,  uom: 'viên' },
+    { name: 'Kem sorbet xoài',            catName: 'Kem',     price: 36_000, tax: 0,  uom: 'viên' },
+    { name: 'Kem bánh quy',         catName: 'Kem',     price: 39_000, tax: 0,  uom: 'viên' },
+    { name: 'Kem ly trái cây',        catName: 'Kem',     price: 54_000, tax: 5,  uom: 'tô'  },
 
     // Health Drinks — 5 more
-    { name: 'Acai Smoothie Bowl',      catName: 'Health Drinks', price: 60_000, tax: 0,  uom: 'bowl'  },
-    { name: 'Wheatgrass Shot',         catName: 'Health Drinks', price: 24_000,  tax: 0,  uom: 'shot'  },
-    { name: 'Aloe Vera Drink',         catName: 'Health Drinks', price: 36_000, tax: 0,  uom: 'glass' },
-    { name: 'Kombucha',                catName: 'Health Drinks', price: 45_000, tax: 0,  uom: 'glass' },
-    { name: 'Chia Lemonade',           catName: 'Health Drinks', price: 42_000, tax: 0,  uom: 'glass' },
+    { name: 'Tô sinh tố acai',      catName: 'Đồ uống dinh dưỡng', price: 60_000, tax: 0,  uom: 'tô'  },
+    { name: 'Nước ép cỏ lúa mì',         catName: 'Đồ uống dinh dưỡng', price: 24_000,  tax: 0,  uom: 'suất nhỏ'  },
+    { name: 'Nước nha đam',         catName: 'Đồ uống dinh dưỡng', price: 36_000, tax: 0,  uom: 'ly' },
+    { name: 'Trà kombucha',                catName: 'Đồ uống dinh dưỡng', price: 45_000, tax: 0,  uom: 'ly' },
+    { name: 'Nước chanh hạt chia',           catName: 'Đồ uống dinh dưỡng', price: 42_000, tax: 0,  uom: 'ly' },
 
     // Beverages — 5 new
-    { name: 'Ginger Lemon Tea',        catName: 'Beverages',     price: 24_000,  tax: 5,  uom: 'cup'   },
-    { name: 'Hibiscus Iced Tea',       catName: 'Beverages',     price: 33_000, tax: 5,  uom: 'glass' },
-    { name: 'Mint Lemonade',           catName: 'Beverages',     price: 30_000, tax: 5,  uom: 'glass' },
-    { name: 'Jaljeera',                catName: 'Beverages',     price: 21_000,  tax: 0,  uom: 'glass' },
-    { name: 'Buttermilk',              catName: 'Beverages',     price: 18_000,  tax: 0,  uom: 'glass' },
+    { name: 'Trà chanh gừng',        catName: 'Đồ uống',     price: 24_000,  tax: 5,  uom: 'tách'   },
+    { name: 'Trà atisô đỏ đá',       catName: 'Đồ uống',     price: 33_000, tax: 5,  uom: 'ly' },
+    { name: 'Nước chanh bạc hà',           catName: 'Đồ uống',     price: 30_000, tax: 5,  uom: 'ly' },
+    { name: 'Nước gia vị jaljeera',                catName: 'Đồ uống',     price: 21_000,  tax: 0,  uom: 'ly' },
+    { name: 'Sữa lên men',              catName: 'Đồ uống',     price: 18_000,  tax: 0,  uom: 'ly' },
 
     // Specials — 4 more
-    { name: 'Combo Meal C',            catName: 'Specials',      price: 119_700, tax: 5,  uom: 'set'   },
-    { name: 'Family Feast Box',        catName: 'Specials',      price: 239_700, tax: 10, uom: 'set'   },
-    { name: 'Date Night For Two',      catName: 'Specials',      price: 209_700, tax: 10, uom: 'set'   },
-    { name: 'Kids Meal',               catName: 'Specials',      price: 59_700, tax: 5,  uom: 'set'   },
+    { name: 'Suất ăn C',            catName: 'Món đặc biệt',      price: 119_700, tax: 5,  uom: 'phần'   },
+    { name: 'Hộp món ngon gia đình',        catName: 'Món đặc biệt',      price: 239_700, tax: 10, uom: 'phần'   },
+    { name: 'Suất ăn cho hai người',      catName: 'Món đặc biệt',      price: 209_700, tax: 10, uom: 'phần'   },
+    { name: 'Suất ăn trẻ em',               catName: 'Món đặc biệt',      price: 59_700, tax: 5,  uom: 'phần'   },
   ];
 
   let created = 0;
@@ -207,11 +207,11 @@ async function main() {
   }
 
   const total = await prisma.product.count({ where: { organizationId: ORG_ID } });
-  console.log(`  ✅  Batch 2: ${created} new products created, ${skipped} already existed`);
-  console.log(`  📦  Total products in DB: ${total}`);
-  console.log('\n  🎉  Done!\n');
+  console.log(`  ✅  Đợt hai: đã tạo ${created} món, có ${skipped} món đã tồn tại`);
+  console.log(`  📦  Tổng số món trong cơ sở dữ liệu: ${total}`);
+  console.log('\n  🎉  Đã hoàn tất!\n');
 }
 
 main()
-  .catch((e) => { console.error('\n❌ Failed:', e.message); process.exit(1); })
+  .catch((e) => { console.error('\n❌ Thất bại:', e.message); process.exit(1); })
   .finally(() => prisma.$disconnect());

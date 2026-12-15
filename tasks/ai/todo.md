@@ -1,0 +1,5 @@
+- [x] Cấu hình, phân quyền, ngân sách và ba bộ kết nối. Đã thử bằng phản hồi giả lập.
+- [x] Trợ lý quản trị, tài liệu, doanh thu và cảnh báo theo yêu cầu.
+- [x] Xem trước giỏ hàng từ văn bản và micro. Chưa thử micro vật lý.
+- [x] Kiểm tra HTTP với PostgreSQL, kiểm thử mô phỏng, lint thành phần mới và build.
+- [ ] Xác minh khóa trả phí và độ chính xác nhận dạng giọng nói trên thiết bị thật.

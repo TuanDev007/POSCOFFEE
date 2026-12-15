@@ -53,6 +53,7 @@ enum KdsItemStatus {
 }
 
 model Organization {
+  assistant      AiSettings?
   id             String            @id @default(uuid())
   name           String
   createdAt      DateTime          @default(now())
@@ -66,6 +67,21 @@ model Organization {
   promotions     Promotion[]
   sessions       PosSession[]
   orders         Order[]
+}
+
+model AiSettings {
+  organizationId String @id
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  enabled Boolean @default(false)
+  provider String @default("openai")
+  secret String?
+  features Json @default("{}")
+  budget Int @default(200000)
+  month String @default("")
+  spent Int @default(0)
+  audit Json @default("[]")
+  busyUntil DateTime?
+  requestId String?
 }
 
 model User {
@@ -83,6 +99,7 @@ model User {
 }
 
 model ProductCategory {
+  demoKey String?
   id             String       @id @default(uuid())
   name           String
   color          String       @default("#6B7280")
@@ -95,12 +112,20 @@ model ProductCategory {
   @@unique([organizationId, name])
 }
 
+model ProductPhoto {
+  productId String @id
+  image     String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
 model Product {
+  demoKey String?
+  photo ProductPhoto?
   id             String          @id @default(uuid())
   name           String
   categoryId     String
   price          Decimal         @db.Decimal(13,2)
-  unitOfMeasure  String          @default("piece")
+  unitOfMeasure  String          @default("cái")
   tax            Decimal         @default(0) @db.Decimal(5,2)
   description    String?
   showOnKds      Boolean         @default(true)
@@ -243,6 +268,7 @@ model Payment {
 }
 
 model OrderLine {
+  note       String?       @db.VarChar(160)
   id         String        @id @default(uuid())
   orderId    String
   productId  String

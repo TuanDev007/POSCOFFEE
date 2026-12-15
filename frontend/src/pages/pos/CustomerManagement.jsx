@@ -13,8 +13,8 @@ const ACCENT = '#8B5CF6';
 const AMBER  = '#FBBF24';
 const EMERALD= '#34D399';
 const PINK   = '#F472B6';
-const FONT_H = "'Outfit', system-ui, sans-serif";
-const FONT_B = "'Plus Jakarta Sans', system-ui, sans-serif";
+const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
+const FONT_B = "'Be Vietnam Pro', system-ui, sans-serif";
 
 const AVATAR_COLORS = [ACCENT, PINK, AMBER, EMERALD, '#60A5FA', '#F97316', '#A78BFA'];
 const avatarColor = (name) => AVATAR_COLORS[(name?.charCodeAt(0) || 0) % AVATAR_COLORS.length];
@@ -34,7 +34,7 @@ export default function CustomerManagement() {
       try {
         const data = await api.get(`/customers${search ? `?search=${search}` : ''}`);
         setCustomers(data || []);
-      } catch { toast.error('Không thể tải danh sách khách hàng'); }
+      } catch { toast.error('Không tải được danh sách khách hàng'); }
       finally { setLoading(false); }
     }, 300);
     return () => clearTimeout(t);
@@ -42,16 +42,16 @@ export default function CustomerManagement() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return toast.error('Vui lòng nhập tên');
+    if (!form.name.trim()) return toast.error('Vui lòng nhập họ tên');
     setSaving(true);
     try {
       const c = await api.post('/customers', form);
       setCustomers(prev => [c, ...prev]);
       setForm({ name: '', email: '', phone: '' });
       setShowForm(false);
-      toast.success(`${c.name} added!`);
+      toast.success(`Đã thêm khách hàng ${c.name}`);
     } catch (err) {
-      toast.error(err?.error || 'Không thể tạo khách hàng');
+      toast.error(err?.error || 'Không tạo được khách hàng');
     } finally { setSaving(false); }
   };
 
@@ -68,9 +68,9 @@ export default function CustomerManagement() {
       <div className="px-5 py-4 shrink-0 flex items-center justify-between"
            style={{ borderBottom: `2px solid ${BORDER}`, background: WHITE }}>
         <div>
-          <h2 className="font-black text-xl" style={{ color: FG, fontFamily: FONT_H }}>Customers</h2>
+          <h2 className="font-black text-xl" style={{ color: FG, fontFamily: FONT_H }}>Khách hàng</h2>
           <p className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>
-            {customers.length} customer{customers.length !== 1 ? 's' : ''}
+            {customers.length} khách hàng
           </p>
         </div>
         <button
@@ -81,7 +81,7 @@ export default function CustomerManagement() {
             : { background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}` }}
         >
           {showForm ? <X size={15} strokeWidth={2.5} /> : <Plus size={15} strokeWidth={2.5} />}
-          {showForm ? 'Close' : 'Thêm khách hàng'}
+          {showForm ? 'Đóng' : 'Thêm khách hàng'}
         </button>
       </div>
 
@@ -91,9 +91,9 @@ export default function CustomerManagement() {
               style={{ borderBottom: `2px solid ${BORDER}`, background: WHITE }}>
           <div className="grid grid-cols-3 gap-3 mb-3">
             {[
-              { field: 'name', placeholder: 'Full name *', Icon: User, required: true },
+              { field: 'name', placeholder: 'Họ và tên *', Icon: User, required: true },
               { field: 'email', placeholder: 'Email', Icon: Mail, type: 'email' },
-              { field: 'phone', placeholder: 'Phone', Icon: Phone },
+              { field: 'phone', placeholder: 'Số điện thoại', Icon: Phone },
             ].map(({ field, placeholder, Icon, required, type }) => (
               <div key={field} className="relative">
                 <Icon size={13} strokeWidth={2.5} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: MUTED }} />
@@ -112,12 +112,12 @@ export default function CustomerManagement() {
             <button type="button" onClick={() => setShowForm(false)}
               className="px-4 py-2 text-sm font-bold rounded-xl transition border-2"
               style={{ background: WHITE, color: MUTED, borderColor: BORDER }}>
-              Cancel
+              Hủy
             </button>
             <button type="submit" disabled={saving}
               className="px-5 py-2 text-sm font-black rounded-xl transition-all duration-200 flex items-center gap-1.5 disabled:opacity-50 border-2"
               style={{ background: ACCENT, color: '#fff', borderColor: FG, boxShadow: `3px 3px 0px 0px ${FG}`, fontFamily: FONT_H }}>
-              {saving ? <><Loader2 size={14} className="animate-spin" /> Saving…</> : 'Save Customer'}
+              {saving ? <><Loader2 size={14} className="animate-spin" /> Đang lưu…</> : 'Lưu khách hàng'}
             </button>
           </div>
         </form>
@@ -154,9 +154,9 @@ export default function CustomerManagement() {
             </div>
             <div>
               <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>
-                {search ? `No customers matching "${search}"` : 'No customers yet'}
+                {search ? `Không tìm thấy khách hàng khớp với "${search}"` : 'Chưa có khách hàng'}
               </div>
-              {!search && <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Thêm khách hàng đầu tiên bằng nút phía trên.</div>}
+              {!search && <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Chọn Thêm khách hàng để tạo hồ sơ.</div>}
             </div>
           </div>
         ) : (
@@ -185,14 +185,14 @@ export default function CustomerManagement() {
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-sm" style={{ color: FG, fontFamily: FONT_H }}>{c.name}</div>
                       <div className="text-xs mt-0.5 truncate font-semibold" style={{ color: MUTED }}>
-                        {[c.email, c.phone].filter(Boolean).join(' · ') || 'No contact info'}
+                        {[c.email, c.phone].filter(Boolean).join(' · ') || 'Chưa có thông tin liên hệ'}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1 text-xs shrink-0 font-bold px-2.5 py-1 rounded-full border-2"
                          style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}40`, color: ACCENT }}>
                       <ShoppingCart size={11} strokeWidth={2.5} />
-                      {c.orders?.length || 0} orders
+                      {c.orders?.length || 0} đơn hàng
                     </div>
                   </div>
 
@@ -200,7 +200,7 @@ export default function CustomerManagement() {
                   {isSelected && c.orders?.length > 0 && (
                     <div className="px-4 pb-3" style={{ borderTop: `2px solid ${BORDER}`, background: '#FAFAFA' }}>
                       <div className="text-xs font-black uppercase tracking-wider py-2" style={{ color: MUTED, fontFamily: FONT_H }}>
-                        Order History
+                        Lịch sử đơn hàng
                       </div>
                       <div className="space-y-1.5">
                         {c.orders.slice(0, 5).map(o => (
@@ -219,7 +219,7 @@ export default function CustomerManagement() {
                   )}
                   {isSelected && (!c.orders || c.orders.length === 0) && (
                     <div className="px-4 py-3 text-xs font-semibold" style={{ borderTop: `2px solid ${BORDER}`, color: MUTED, background: '#FAFAFA' }}>
-                      No orders yet for this customer.
+                      Khách hàng này chưa có đơn.
                     </div>
                   )}
                 </div>

@@ -26,7 +26,7 @@ router.get('/', verifyToken, requireAdmin, async (req, res) => {
     res.json(users);
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi. Vui lòng thử lại.' });
   }
 });
 
@@ -34,7 +34,7 @@ router.post('/', verifyToken, requireAdmin, userValidation, async (req, res) => 
   try {
     const { name, email, password, role } = req.body;
     const exists = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
-    if (exists) return res.status(400).json({ error: 'Email already registered', errors: { email: 'Already in use' } });
+    if (exists) return res.status(400).json({ error: 'Email này đã được đăng ký', errors: { email: 'Already in use' } });
     const hashed = await bcrypt.hash(password, 12);
     const user = await prisma.user.create({
       data: { name: name.trim(), email: email.toLowerCase().trim(), password: hashed, role, organizationId: req.user.organizationId },
@@ -42,7 +42,7 @@ router.post('/', verifyToken, requireAdmin, userValidation, async (req, res) => 
     res.status(201).json({ id: user.id, name: user.name, email: user.email, role: user.role });
   } catch (e) {
     console.error(e);
-    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi. Vui lòng thử lại.' });
   }
 });
 
@@ -52,36 +52,36 @@ router.put('/:id/password', verifyToken, requireAdmin, passwordValidation, async
     const targetUser = await prisma.user.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!targetUser) return res.status(404).json({ error: 'User not found' });
+    if (!targetUser) return res.status(404).json({ error: 'Không tìm thấy người dùng' });
 
     const hashed = await bcrypt.hash(req.body.password, 12);
     await prisma.user.update({ where: { id: req.params.id }, data: { password: hashed } });
-    res.json({ message: 'Password updated' });
+    res.json({ message: 'Đã cập nhật mật khẩu' });
   } catch (e) {
     console.error(e);
-    if (e.code === 'P2025') return res.status(404).json({ error: 'User not found' });
-    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    if (e.code === 'P2025') return res.status(404).json({ error: 'Không tìm thấy người dùng' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi. Vui lòng thử lại.' });
   }
 });
 
 router.put('/:id/archive', verifyToken, requireAdmin, async (req, res) => {
   try {
     if (req.params.id === req.user.id) {
-      return res.status(400).json({ error: 'You cannot archive your own account' });
+      return res.status(400).json({ error: 'Bạn không thể lưu trữ tài khoản của chính mình' });
     }
     
     // Verify user belongs to same organization
     const targetUser = await prisma.user.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!targetUser) return res.status(404).json({ error: 'User not found' });
+    if (!targetUser) return res.status(404).json({ error: 'Không tìm thấy người dùng' });
 
     await prisma.user.update({ where: { id: req.params.id }, data: { isActive: false } });
-    res.json({ message: 'User archived' });
+    res.json({ message: 'Đã lưu trữ người dùng' });
   } catch (e) {
     console.error(e);
-    if (e.code === 'P2025') return res.status(404).json({ error: 'User not found' });
-    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    if (e.code === 'P2025') return res.status(404).json({ error: 'Không tìm thấy người dùng' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi. Vui lòng thử lại.' });
   }
 });
 
@@ -89,21 +89,21 @@ router.delete('/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     /* Safety: can't delete yourself */
     if (req.params.id === req.user.id) {
-      return res.status(400).json({ error: 'You cannot delete your own account' });
+      return res.status(400).json({ error: 'Bạn không thể xóa tài khoản của chính mình' });
     }
     
     // Verify user belongs to same organization
     const targetUser = await prisma.user.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!targetUser) return res.status(404).json({ error: 'User not found' });
+    if (!targetUser) return res.status(404).json({ error: 'Không tìm thấy người dùng' });
 
     await prisma.user.delete({ where: { id: req.params.id } });
-    res.json({ message: 'User deleted' });
+    res.json({ message: 'Đã xóa người dùng' });
   } catch (e) {
     console.error(e);
-    if (e.code === 'P2025') return res.status(404).json({ error: 'User not found' });
-    res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    if (e.code === 'P2025') return res.status(404).json({ error: 'Không tìm thấy người dùng' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi. Vui lòng thử lại.' });
   }
 });
 

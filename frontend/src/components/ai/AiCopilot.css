@@ -1,0 +1,116 @@
+/* Lucian UX/UI Prompt #215 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#215 */
+.cafe-copilot {
+  --ux-surface: var(--brand-card, #fff);
+  --ux-surface-2: var(--brand-muted, #f1f5f9);
+  --ux-ink: var(--brand-fg, #1e293b);
+  --ux-ink-3: var(--brand-muted-fg, #64748b);
+  --ux-line: var(--brand-border, #e2e8f0);
+  --ux-accent: #6d28d9;
+  --ux-grad: linear-gradient(135deg, #5b21b6, #6d28d9);
+  position: fixed;
+  right: 0;
+  bottom: env(safe-area-inset-bottom, 0px);
+  z-index: 35;
+  width: min(430px, 100vw);
+  height: min(690px, 100dvh);
+  color: var(--ux-ink);
+  pointer-events: none;
+}
+
+.cafe-copilot .u215-ln {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ux-accent);
+  color: white;
+  pointer-events: auto;
+  box-shadow: 0 14px 28px -10px var(--ux-accent);
+  transition: transform .3s cubic-bezier(.3,1.6,.5,1);
+}
+
+.cafe-copilot:not(.is-open) .u215-ln {
+  display: flex;
+  gap: 8px;
+  width: auto;
+  padding: 0 16px;
+  height: 46px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cafe-copilot:not(.is-open) .u215-ln .c { position: static; width: 19px; height: 19px; }
+.cafe-copilot .u215-ln svg {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  transition: transform .35s cubic-bezier(.3,1.5,.5,1), opacity .2s;
+}
+
+.cafe-copilot .u215-ln .x { transform: rotate(-90deg) scale(.5); opacity: 0; }
+.cafe-copilot.is-open .u215-ln .c { transform: rotate(90deg) scale(.5); opacity: 0; }
+.cafe-copilot.is-open .u215-ln .x { transform: none; opacity: 1; }
+.cafe-copilot .u215-ln:active { transform: scale(.92); }
+
+.cafe-copilot .u215-wg {
+  position: absolute;
+  inset: 14px 12px 80px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line), 0 30px 50px -20px rgb(0 0 0 / .4);
+  transform-origin: calc(100% - 31px) calc(100% + 39px);
+  transform: scale(.1);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .45s cubic-bezier(.3,1.15,.4,1), opacity .25s;
+}
+
+.cafe-copilot.is-open .u215-wg { transform: none; opacity: 1; pointer-events: auto; }
+.cafe-copilot .u215-wh { padding: 16px 16px 14px; background: var(--ux-grad); color: white; }
+.cafe-copilot .u215-ms { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 7px; }
+.cafe-copilot .u215-b {
+  max-width: 94%;
+  padding: 8px 11px;
+  border-radius: 14px;
+  font-size: .875rem;
+  line-height: 1.5;
+  animation: cafe-message-in .35s cubic-bezier(.3,1.4,.5,1) backwards;
+}
+.cafe-copilot .u215-b.bt { align-self: flex-start; background: var(--ux-surface-2); border-bottom-left-radius: 5px; }
+.cafe-copilot .u215-b.me { align-self: flex-end; background: var(--ux-accent); color: white; border-bottom-right-radius: 5px; }
+.cafe-copilot .u215-ty { align-self: flex-start; display: flex; gap: 3px; padding: 10px 12px; border-radius: 14px 14px 14px 5px; background: var(--ux-surface-2); }
+.cafe-copilot .u215-ty i { width: 6px; height: 6px; border-radius: 50%; background: var(--ux-ink-3); animation: cafe-typing 1s ease-in-out infinite; }
+.cafe-copilot .u215-ty i:nth-of-type(2) { animation-delay: .15s; }
+.cafe-copilot .u215-ty i:nth-of-type(3) { animation-delay: .3s; }
+.cafe-copilot .u215-qs { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 12px 8px; }
+.cafe-copilot .u215-qk {
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--ux-surface);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ux-accent) 50%, transparent);
+  color: var(--ux-accent);
+  font-size: .75rem;
+  font-weight: 800;
+}
+.cafe-copilot .u215-ip { display: flex; gap: 6px; padding: 8px 10px 10px; border-top: 1px solid var(--ux-line); }
+.cafe-copilot-question { flex: 1; min-width: 0; padding: 0 11px; border-radius: 10px; background: var(--ux-surface-2); font-size: 1rem; }
+.cafe-copilot-file, .cafe-copilot-send { display: grid; flex: 0 0 44px; min-height: 44px; place-items: center; border-radius: 10px; cursor: pointer; }
+.cafe-copilot-file { background: var(--ux-surface-2); }
+.cafe-copilot-send { background: var(--ux-accent); color: white; }
+.cafe-copilot button:disabled, .cafe-copilot-file:has(:disabled) { cursor: default; opacity: .45; }
+.cafe-copilot :focus-visible, .cafe-copilot-file:has(:focus-visible) { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.cafe-copilot .u215-wh :focus-visible { outline-color: white; }
+@keyframes cafe-message-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+@keyframes cafe-typing { 30% { transform: translateY(-4px); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) {
+  .cafe-copilot *, .cafe-copilot.is-open * { transition: none !important; animation: none !important; }
+}

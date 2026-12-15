@@ -1,7 +1,8 @@
 import { formatVND } from '../../utils/currency';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Armchair, ShoppingBag, X } from 'lucide-react';
 import api from '../../api/client';
+import './FloorPopup.css';
 import toast from 'react-hot-toast';
 
 function getTableDimensions(shape) {
@@ -14,7 +15,30 @@ function getTableDimensions(shape) {
   }
 }
 
+// Legacy floors can contain several tables at the same coordinates.
+function canShowMap(tables) {
+  const cells = new Set();
+  for (const { x, y, shape, tableNumber, seats } of tables) {
+    const { w, h } = getTableDimensions(shape);
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 ||
+        x + w > 24 || y + h > 16 || tableNumber.length > 4 || seats > 99) return false;
+    for (let row = y; row < y + h; row++) {
+      for (let col = x; col < x + w; col++) {
+        const cell = row * 24 + col;
+        if (cells.has(cell)) return false;
+        cells.add(cell);
+      }
+    }
+  }
+  return tables.length > 0;
+}
+
+function orderLabel(order) {
+  return order.status === 'READY' ? 'Đã xong' : order.status === 'SENT_TO_KITCHEN' ? 'Đang chế biến' : 'Đơn nháp';
+}
+
 export default function FloorPopup({ onSelect, onNoTable, onClose, session, isInline = false }) {
+  const [previewId, setPreviewId] = useState(null);
   const [floors, setFloors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedFloorId, setSelectedFloorId] = useState(null);
@@ -28,7 +52,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
           setSelectedFloorId(floorsRes[0].id);
         }
       } catch (e) {
-        toast.error('Không thể tải dữ liệu tầng');
+        toast.error('Không tải được sơ đồ bàn');
       } finally {
         setLoading(false);
       }
@@ -53,6 +77,11 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
   const activeFloor = floors.find(f => f.id === selectedFloorId);
   const activeFloorTables = activeFloor?.tables?.filter(t => t.isActive) || [];
 
+  const tooltipId = useId();
+  const showMap = canShowMap(activeFloorTables);
+  const preview = activeFloorTables.find(table => table.id === previewId);
+  const previewOrder = preview && getTableOrder(preview);
+
   const renderVisualFloorPlan = () => {
     if (loading) {
       return <div className="flex items-center justify-center h-64 text-slate-500 font-jakarta">Đang tải sơ đồ bàn…</div>;
@@ -64,8 +93,8 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
           <div className="flex justify-center mb-3">
             <Armchair size={48} className="text-slate-300" />
           </div>
-          <p className="font-bold text-slate-700">Chưa thiết lập tầng nào.</p>
-          <p className="text-xs mt-1">Vào Quản trị → Tầng và bàn để thiết kế sơ đồ.</p>
+          <p className="font-bold text-slate-700">Chưa có khu vực phục vụ.</p>
+          <p className="text-xs mt-1">Vào Quản lý → Sơ đồ bàn để thiết lập khu vực.</p>
         </div>
       );
     }
@@ -77,7 +106,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
           {floors.map(f => (
             <button
               key={f.id}
-              onClick={() => setSelectedFloorId(f.id)}
+              onClick={() => { setPreviewId(null); setSelectedFloorId(f.id); }}
               className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold border-2 transition shrink-0 font-outfit ${
                 selectedFloorId === f.id
                   ? 'bg-[#8B5CF6] text-white border-slate-800 shadow-pop-xs hover:translate-y-[-1px]'
@@ -89,9 +118,8 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
           ))}
         </div>
 
-        {/* Visual Map Grid (24x16 ratio container) */}
-        <div className="relative w-full border-2 border-slate-800 rounded-2xl bg-[#FFFDF5] bg-[radial-gradient(#cbd5e1_1.5px,transparent_1.5px)] [background-size:16px_16px] shadow-pop-xs overflow-hidden select-none"
-             style={{ aspectRatio: '24 / 16' }}>
+        <div className="floor-container">
+        <div className={`floor-grid ${showMap ? 'floor-map' : ''} border-2 border-slate-800 rounded-2xl bg-[#FFFDF5] bg-[radial-gradient(#cbd5e1_1.5px,transparent_1.5px)] [background-size:16px_16px] shadow-pop-xs`}>
           {activeFloorTables.map(table => {
             const status = getTableStatus(table);
             const order = getTableOrder(table);
@@ -104,59 +132,57 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
               bgClass = 'bg-[#FDF4FF] border-violet-600 hover:bg-[#F3E8FF] hover:border-violet-800 hover:shadow-pop';
             }
 
-            const shapeClass = table.shape === 'circle' ? 'rounded-full' : 'rounded-xl';
-
             return (
               <button
                 key={table.id}
+                aria-label={`Bàn ${table.tableNumber}, ${table.seats} chỗ, ${order ? orderLabel(order) + ', ' + formatVND(order.total) : 'bàn trống'}`}
+                onMouseEnter={() => setPreviewId(table.id)}
+                onMouseLeave={() => setPreviewId(null)}
+                onFocus={() => setPreviewId(table.id)}
+                onBlur={() => setPreviewId(null)}
+                aria-describedby={previewId === table.id && showMap ? tooltipId : undefined}
                 onClick={() => status !== 'inactive' && onSelect(table, order)}
                 disabled={status === 'inactive'}
-                style={{
-                  left: `${(table.x / 24) * 100}%`,
-                  top: `${(table.y / 16) * 100}%`,
-                  width: `${(w / 24) * 100}%`,
-                  height: `${(h / 16) * 100}%`,
-                  position: 'absolute',
-                }}
-                className={`
-                  flex flex-col items-center justify-center border-2 transition select-none group font-jakarta p-1 shadow-pop-xs
-                  ${bgClass} ${shapeClass}
-                `}
+                style={showMap ? {
+                  '--column': `${table.x + 1} / span ${w}`,
+                  '--row': `${table.y + 1} / span ${h}`,
+                } : undefined}
+                className={`floor-table ${table.shape === 'circle' ? 'floor-circle' : ''} rounded-xl border-2 font-jakarta focus-visible:outline-violet-700 ${bgClass}`}
               >
-                <div className="flex items-center gap-1">
-                  <span className="font-bold text-slate-800 text-[9px] sm:text-xs md:text-sm lg:text-base font-outfit uppercase">
-                    {table.tableNumber}
-                  </span>
-                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    status === 'available' ? 'bg-emerald-500' :
-                    status === 'occupied' ? 'bg-rose-500 animate-pulse' : 'bg-slate-400'
-                  }`} />
-                </div>
-                <div className="text-[7px] sm:text-[9px] md:text-[10px] text-slate-500 font-semibold leading-none mt-0.5">
-                  {table.seats} seats
-                </div>
-                
-                {status === 'occupied' && order && (
-                  <div className={`mt-1 text-[7px] sm:text-[8px] md:text-[9px] font-bold px-1.5 py-0.5 rounded border leading-none scale-90 sm:scale-100 ${
-                    order.status === 'READY'
-                      ? 'text-violet-800 bg-violet-200/80 border-violet-400'
-                      : order.status === 'SENT_TO_KITCHEN'
-                      ? 'text-blue-700 bg-blue-100/60 border-blue-200'
-                      : 'text-violet-750 bg-violet-100/60 border-violet-200'
-                  }`}>
-                    {formatVND(order.total)} •{' '}
-                    {order.status === 'READY' ? 'Ready' : order.status === 'SENT_TO_KITCHEN' ? 'Kitchen' : 'Bản nháp'}
-                  </div>
-                )}
+                <span className="font-bold text-slate-800">{table.tableNumber}</span>
+                <span className="text-xs text-slate-600">{table.seats} chỗ</span>
+                <span className={`floor-details text-xs font-semibold ${order ? 'text-violet-800' : 'text-emerald-800'}`}>
+                  {order ? <>{orderLabel(order)}<br />{formatVND(order.total)}</> : 'Bàn trống'}
+                </span>
               </button>
             );
           })}
 
-          {activeFloorTables.length === 0 && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4 bg-white/40 pointer-events-none">
-              <span className="font-bold text-slate-400 text-xs md:text-sm font-jakarta">No tables on this floor plan</span>
+          {showMap && preview && (
+            <div id={tooltipId} role="tooltip"
+              className="floor-preview pointer-events-none absolute z-10 w-44 max-w-[90%] rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-lg"
+              style={{
+                left: `clamp(5.75rem, ${((preview.x + getTableDimensions(preview.shape).w / 2) / 24) * 100}%, calc(100% - 5.75rem))`,
+                ...(preview.y >= 8
+                  ? { bottom: `calc(${(1 - preview.y / 16) * 100}% + 6px)` }
+                  : { top: `calc(${((preview.y + getTableDimensions(preview.shape).h) / 16) * 100}% + 6px)` }),
+                transform: 'translateX(-50%)',
+              }}>
+              <strong className="block text-sm text-slate-900">Bàn {preview.tableNumber} · {preview.seats} chỗ</strong>
+              {previewOrder ? (
+                <>
+                  <div className="mt-1 text-violet-700">{orderLabel(previewOrder)}</div>
+                  <div className="mt-1 font-bold">{formatVND(previewOrder.total)}</div>
+                </>
+              ) : <div className="mt-1 text-emerald-700">Bàn trống</div>}
             </div>
           )}
+          {activeFloorTables.length === 0 && (
+            <div className="col-span-full flex flex-col items-center justify-center text-center p-4 bg-white/40 pointer-events-none">
+              <span className="font-bold text-slate-400 text-xs md:text-sm font-jakarta">Khu vực này chưa có bàn</span>
+            </div>
+          )}
+        </div>
         </div>
       </div>
     );
@@ -166,32 +192,32 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
     return (
       <div className="h-full flex flex-col bg-white border-2 border-slate-800 rounded-2xl overflow-hidden animate-fadeIn" style={{ boxShadow: 'var(--pop-shadow-sm)' }}>
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-slate-100 shrink-0 bg-white">
+        <div className="flex items-center justify-between px-3 sm:px-6 py-4 border-b-2 border-slate-100 shrink-0 bg-white">
           <div>
-            <h2 className="text-xl font-bold text-slate-800 font-outfit">Chọn bàn / sơ đồ tầng</h2>
+            <h2 className="text-xl font-bold text-slate-800 font-outfit">Chọn bàn theo khu vực</h2>
             <p className="text-xs text-slate-500 mt-0.5 font-jakarta">
-              {occupied} occupied · {totalTables - occupied} available · {totalTables} total
+              {occupied} bàn có khách · {totalTables - occupied} bàn trống · Tổng {totalTables} bàn
             </p>
           </div>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5 bg-[#FFFDF5]">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-5 bg-[#FFFDF5]">
           {renderVisualFloorPlan()}
         </div>
 
         {/* Footer — No Table / Takeaway */}
-        <div className="px-6 py-4 border-t-2 border-slate-100 shrink-0 bg-white rounded-b-2xl">
-          <div className="flex items-center gap-3">
+        <div className="px-3 sm:px-6 py-4 border-t-2 border-slate-100 shrink-0 bg-white rounded-b-2xl">
+          <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="flex-1">
-              <p className="text-xs text-slate-500 font-jakarta">Dành cho khách mua trực tiếp hoặc mang đi, không cần bàn</p>
+              <p className="text-xs text-slate-500 font-jakarta">Dùng cho đơn tại quầy hoặc đơn mang đi.</p>
             </div>
             <button
               onClick={onNoTable}
               className="flex items-center gap-2 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition shadow-pop-sm"
             >
               <ShoppingBag size={14} className="text-white" />
-              <span className="font-outfit">Không chọn bàn (mang đi)</span>
+              <span className="font-outfit">Đơn không gắn bàn</span>
             </button>
           </div>
         </div>
@@ -200,35 +226,38 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div role="dialog" aria-modal="true" aria-label="Chọn bàn"
+      onKeyDown={event => { if (event.key === 'Escape') onClose(); }}
+      onClick={event => { if (event.target === event.currentTarget) onClose(); }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
       <div 
-        className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-3xl max-h-[90vh] flex flex-col"
+        className="bg-white border-2 border-slate-800 rounded-2xl w-full min-w-0 max-w-[960px] max-h-[94dvh] flex flex-col"
         style={{ boxShadow: 'var(--pop-shadow-lg)', animation: 'modalIn 0.18s ease-out' }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-slate-100 shrink-0">
+        <div className="flex items-center justify-between px-3 sm:px-6 py-4 border-b-2 border-slate-100 shrink-0">
           <div>
             <h2 className="text-xl font-bold text-slate-800 font-outfit">Chọn bàn</h2>
             <p className="text-xs text-slate-500 mt-0.5 font-jakarta">
-              {occupied} occupied · {totalTables - occupied} available · {totalTables} total
+              {occupied} bàn có khách · {totalTables - occupied} bàn trống · Tổng {totalTables} bàn
             </p>
           </div>
-          <button onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
+          <button autoFocus onClick={onClose} aria-label="Đóng sơ đồ bàn"
+            className="shrink-0 w-10 h-10 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition">
             <X size={18} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 bg-[#FFFDF5]">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 bg-[#FFFDF5]">
           {renderVisualFloorPlan()}
         </div>
 
         {/* Footer — No Table / Takeaway */}
-        <div className="px-6 py-4 border-t-2 border-slate-100 shrink-0 bg-white rounded-b-2xl">
-          <div className="flex items-center gap-3">
+        <div className="px-3 sm:px-6 py-4 border-t-2 border-slate-100 shrink-0 bg-white rounded-b-2xl">
+          <div className="flex flex-col sm:flex-row items-center gap-3">
             <div className="flex-1">
-              <p className="text-xs text-slate-500 font-jakarta">Dành cho khách mua trực tiếp hoặc mang đi, không cần bàn</p>
+              <p className="text-xs text-slate-500 font-jakarta">Dùng cho đơn tại quầy hoặc đơn mang đi.</p>
             </div>
             <button
               onClick={onNoTable}
@@ -236,7 +265,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
               style={{ boxShadow: 'var(--pop-shadow-sm)' }}
             >
               <ShoppingBag size={14} className="text-white" />
-              <span className="font-outfit">Không chọn bàn (mang đi)</span>
+              <span className="font-outfit">Đơn không gắn bàn</span>
             </button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { formatVND } from '../../utils/currency';
+import { roleLabel } from '../../components/pos/labels';
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
@@ -13,7 +14,7 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import LoadingSpinner from '../../components/ui/LoadingSpinner';
 import {
   Coffee, Receipt, ClipboardList, UserCircle, LayoutGrid,
-  ChefHat, LogOut, Lock, LayoutDashboard,
+  ChefHat, LogOut, Lock, LayoutDashboard, Sparkles,
   UtensilsCrossed, Tag, Ticket, BarChart3, Settings, ChevronRight,
   ShoppingBag, TrendingUp, Coins, Package, Clock, Activity
 } from 'lucide-react';
@@ -28,7 +29,7 @@ function useSessionTimer(openedAt) {
       const totalMins = Math.floor(ms / 60000);
       const hrs = Math.floor(totalMins / 60);
       const mins = totalMins % 60;
-      setElapsed(hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`);
+      setElapsed(hrs > 0 ? `${hrs} giờ ${mins} phút` : `${mins} phút`);
     };
     tick();
     const id = setInterval(tick, 60000);
@@ -37,8 +38,8 @@ function useSessionTimer(openedAt) {
   return elapsed;
 }
 
-const FONT_HEADING = "'Outfit', system-ui, sans-serif";
-const FONT_BODY    = "'Plus Jakarta Sans', system-ui, sans-serif";
+const FONT_HEADING = "'Be Vietnam Pro', system-ui, sans-serif";
+const FONT_BODY    = "'Be Vietnam Pro', system-ui, sans-serif";
 const BG           = '#FFFDF5';
 const FG           = '#1E293B';
 const ACCENT       = '#8B5CF6';
@@ -106,7 +107,7 @@ export default function PosTerminal() {
         let s = await api.get('/session/current');
         if (!s) s = await api.post('/session/open');
         setSession(s);
-      } catch { toast.error('Không thể mở ca làm việc'); }
+      } catch { toast.error('Không mở được ca'); }
       finally { setSessionLoading(false); }
     };
     init();
@@ -128,7 +129,7 @@ export default function PosTerminal() {
 
   useEffect(() => {
     if (!sessionLoading && !session && !showSummaryModal) {
-      toast('Please open a session first', { icon: '🔒' });
+      toast('Vui lòng mở ca trước', { icon: '🔒' });
       navigate('/backend');
     }
   }, [sessionLoading, session, navigate, showSummaryModal]);
@@ -144,7 +145,7 @@ export default function PosTerminal() {
   const handleLogout = async () => {
     sessionStorage.removeItem('pos-active-tab');
     try { await api.post('/auth/logout'); } catch {}
-    logout(); navigate('/login'); toast.success('Logged out');
+    logout(); navigate('/login'); toast.success('Đã đăng xuất');
   };
 
   const openCloseConfirm = async () => {
@@ -160,8 +161,8 @@ export default function PosTerminal() {
       setClosedSession(session); setClosingSummary(summary);
       setSession(null); setShowCloseConfirm(false); setShowSummaryModal(true);
       sessionStorage.removeItem('pos-active-tab');
-      toast.success('Session closed');
-    } catch (err) { toast.error(err.error || 'Failed to close session'); }
+      toast.success('Đã đóng ca');
+    } catch (err) { toast.error(err.error || 'Không đóng được ca'); }
     finally { setCloseLoading(false); }
   };
 
@@ -169,20 +170,22 @@ export default function PosTerminal() {
     try {
       const s = await api.post('/session/open');
       setSession(s); setClosingSummary(null); setShowFloorPopup(false);
-      toast.success('New session started!');
-    } catch { toast.error('Failed to start new session'); }
+      toast.success('Đã mở ca mới');
+    } catch { toast.error('Không mở được ca mới'); }
   };
 
   const tabs = [
-    { id: 'order',        label: 'POS Order',   Icon: Receipt },
-    { id: 'orders-list',  label: 'Orders',      Icon: ClipboardList },
-    { id: 'customers',    label: 'Customers',   Icon: UserCircle },
-    { id: 'table-view',   label: 'Table View',  Icon: LayoutGrid },
-    { id: 'kitchen',      label: 'Kitchen KDS', Icon: ChefHat },
+    { id: 'order',        label: 'Tạo đơn',   Icon: Receipt },
+    { id: 'orders-list',  label: 'Đơn hàng',      Icon: ClipboardList },
+    { id: 'customers',    label: 'Khách hàng',   Icon: UserCircle },
+    { id: 'table-view',   label: 'Sơ đồ bàn',  Icon: LayoutGrid },
+    { id: 'kitchen',      label: 'Màn hình bếp', Icon: ChefHat },
   ];
 
   const handleTabChange = (tabId) => {
-    if (tabId === 'kitchen') {
+    if (tabId === 'table-view') {
+      setShowFloorPopup(true);
+    } else if (tabId === 'kitchen') {
       navigate('/kitchen');
     } else {
       setView(tabId);
@@ -228,7 +231,7 @@ export default function PosTerminal() {
           </div>
           <div>
             <div className="font-bold leading-none" style={{ fontFamily: FONT_HEADING, color: FG, fontSize: 16 }}>Cafe POS</div>
-            <div className="text-[9px] font-semibold uppercase tracking-wider" style={{ color: MUTED_FG }}>Quầy bán hàng</div>
+            <div className="text-[9px] font-semibold uppercase tracking-wider" style={{ color: MUTED_FG }}>Thu ngân</div>
           </div>
         </button>
 
@@ -236,7 +239,7 @@ export default function PosTerminal() {
         <nav className="hidden lg:flex shrink-0 items-center gap-0.5 xl:gap-1">
           {tabs.map(tab => {
             const TabIcon = tab.Icon;
-            const active = currentView === tab.id && tab.id !== 'table-view';
+            const active = showFloorPopup ? tab.id === 'table-view' : currentView === tab.id;
             const accent = TAB_ACCENTS[tab.id];
             return (
               <button
@@ -267,7 +270,7 @@ export default function PosTerminal() {
               : { background: '#F8FAFC', border: `2px solid ${BORDER}`, color: MUTED_FG }}
           >
             <LayoutGrid size={14} strokeWidth={2.5} />
-            <span>{selectedTable ? `Table ${selectedTable.tableNumber?.toUpperCase() || ''}` : 'Không chọn bàn'}</span>
+            <span>{selectedTable ? `Bàn ${selectedTable.tableNumber?.toUpperCase() || ''}` : 'Không gắn bàn'}</span>
           </button>
 
           {/* Session timer */}
@@ -276,7 +279,7 @@ export default function PosTerminal() {
                  style={{ background: `${EMERALD}20`, border: `2px solid ${EMERALD}60` }}>
               <span className="w-1.5 h-1.5 rounded-full animate-pulse shrink-0" style={{ background: EMERALD }} />
               <span className="whitespace-nowrap text-xs font-semibold tabular-nums" style={{ color: '#059669', fontFamily: FONT_BODY }}>
-                <span className="hidden xl:inline">Session: </span>
+                <span className="hidden xl:inline">Ca: </span>
                 <span>{sessionTimer}</span>
               </span>
             </div>
@@ -287,6 +290,7 @@ export default function PosTerminal() {
             <div className="relative">
               <button
                 onClick={() => setShowHamburger(!showHamburger)}
+                aria-label="Menu quản lý" aria-expanded={showHamburger}
                 className="p-2 rounded-xl transition-all duration-200"
                 style={{ border: `2px solid ${BORDER}`, color: MUTED_FG, background: '#F8FAFC' }}
                 onMouseEnter={e => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = FG; }}
@@ -302,18 +306,29 @@ export default function PosTerminal() {
               {showHamburger && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowHamburger(false)} />
-                  <div className="absolute right-0 top-12 z-50 w-56 rounded-2xl py-2 overflow-hidden"
+                  <div className="absolute right-0 top-12 z-50 w-56 max-h-[calc(100dvh-6rem)] rounded-2xl py-2 overflow-y-auto"
                        style={{ background: '#fff', border: `2px solid ${BORDER}`, boxShadow: '6px 6px 0px 0px #E2E8F0' }}>
                     <div className="px-4 py-2 border-b" style={{ borderColor: BORDER }}>
-                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: MUTED_FG }}>Điều hướng</p>
+                      <p className="text-xs font-bold uppercase tracking-wider" style={{ color: MUTED_FG }}>Quản lý</p>
                     </div>
                     {[
-                      { path: '/backend',           label: 'Dashboard',      Icon: LayoutDashboard, color: ACCENT },
-                      { path: '/backend/products',   label: 'Món',       Icon: UtensilsCrossed, color: PINK },
+                      { href: '/backend?ai=1', label: 'Trợ lý AI', Icon: Sparkles },
+                      { href: '/backend/ai-settings', label: 'Cài đặt AI', Icon: Settings },
+                    ].map(({ href, label, Icon }) => (
+                      <a key={href} href={href} target="_blank" rel="noopener noreferrer"
+                        onClick={() => setShowHamburger(false)}
+                        className="flex min-h-11 items-center gap-3 px-4 text-sm font-semibold text-violet-800 hover:bg-violet-50">
+                        <Icon size={15} strokeWidth={2.5} aria-hidden="true" />{label}
+                        <span className="sr-only"> (mở thẻ mới)</span>
+                      </a>
+                    ))}
+                    {[
+                      { path: '/backend',           label: 'Tổng quan',      Icon: LayoutDashboard, color: ACCENT },
+                      { path: '/backend/products',   label: 'Sản phẩm',       Icon: UtensilsCrossed, color: PINK },
                       { path: '/backend/categories', label: 'Danh mục',     Icon: Tag,             color: AMBER },
-                      { path: '/backend/tables',     label: 'Tầng và bàn', Icon: LayoutGrid,      color: ACCENT },
-                      { path: '/backend/coupons',    label: 'Coupons',        Icon: Ticket,          color: PINK },
-                      { path: '/backend/reports',    label: 'Reports',        Icon: BarChart3,       color: EMERALD },
+                      { path: '/backend/tables',     label: 'Sơ đồ bàn', Icon: LayoutGrid,      color: ACCENT },
+                      { path: '/backend/coupons',    label: 'Mã giảm giá',        Icon: Ticket,          color: PINK },
+                      { path: '/backend/reports',    label: 'Báo cáo',        Icon: BarChart3,       color: EMERALD },
                     ].map(({ path, label, Icon: NavIcon, color }) => (
                       <button key={path}
                         onClick={() => { navigate(path); setShowHamburger(false); }}
@@ -331,7 +346,7 @@ export default function PosTerminal() {
                         style={{ color: FG }}
                         onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Kitchen Display
+                        <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Màn hình bếp
                       </button>
                     </div>
                     <div className="border-t mt-1" style={{ borderColor: BORDER }}>
@@ -340,14 +355,14 @@ export default function PosTerminal() {
                         style={{ color: '#D97706' }}
                         onMouseEnter={e => e.currentTarget.style.background = '#FFFBEB'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        <Lock size={14} strokeWidth={2.5} /> Close Session
+                        <Lock size={14} strokeWidth={2.5} /> Đóng ca
                       </button>
                       <button onClick={handleLogout}
                         className="w-full text-left px-4 py-2.5 text-sm font-semibold flex items-center gap-3 transition"
                         style={{ color: '#EF4444' }}
                         onMouseEnter={e => e.currentTarget.style.background = '#FEF2F2'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        <LogOut size={14} strokeWidth={2.5} /> Logout
+                        <LogOut size={14} strokeWidth={2.5} /> Đăng xuất
                       </button>
                     </div>
                   </div>
@@ -360,6 +375,7 @@ export default function PosTerminal() {
           <div className="relative">
             <button
               onClick={() => setMenuOpen(o => !o)}
+              aria-label="Menu tài khoản" aria-expanded={menuOpen}
               className="w-9 h-9 rounded-full text-white text-sm font-bold flex items-center justify-center border-2 border-[#1E293B] transition"
               style={{ background: ACCENT, boxShadow: '2px 2px 0px 0px #1E293B', fontFamily: FONT_HEADING }}
             >
@@ -373,11 +389,11 @@ export default function PosTerminal() {
                      style={{ background: '#fff', border: `2px solid ${BORDER}`, boxShadow: '6px 6px 0px 0px #E2E8F0' }}>
                   <div className="px-4 py-3 border-b" style={{ borderColor: BORDER }}>
                     <div className="text-sm font-bold" style={{ color: FG, fontFamily: FONT_HEADING }}>{user?.name}</div>
-                    <div className="text-xs" style={{ color: MUTED_FG }}>{user?.role}</div>
+                    <div className="text-xs" style={{ color: MUTED_FG }}>{roleLabel(user?.role)}</div>
                     {session && (
                       <div className="text-xs mt-1 flex items-center gap-1" style={{ color: '#059669' }}>
                         <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full" />
-                        Session open · {sessionTimer}
+                        Đã mở ca · {sessionTimer}
                       </div>
                     )}
                   </div>
@@ -387,7 +403,7 @@ export default function PosTerminal() {
                       style={{ color: FG }}
                       onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                      <Settings size={14} strokeWidth={2.5} color={ACCENT} /> Backend Admin
+                      <Settings size={14} strokeWidth={2.5} color={ACCENT} /> Quản lý
                     </button>
                   )}
                   <button onClick={() => { navigate('/kitchen'); setMenuOpen(false); }}
@@ -395,7 +411,7 @@ export default function PosTerminal() {
                     style={{ color: FG }}
                     onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Kitchen Display
+                    <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Màn hình bếp
                   </button>
                   <div className="border-t mt-1" style={{ borderColor: BORDER }} />
                   <button onClick={openCloseConfirm}
@@ -403,14 +419,14 @@ export default function PosTerminal() {
                     style={{ color: '#D97706' }}
                     onMouseEnter={e => e.currentTarget.style.background = '#FFFBEB'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <Lock size={14} strokeWidth={2.5} /> Close Session
+                    <Lock size={14} strokeWidth={2.5} /> Đóng ca
                   </button>
                   <button onClick={handleLogout}
                     className="w-full text-left px-4 py-2.5 text-sm font-semibold flex items-center gap-2 transition"
                     style={{ color: '#EF4444' }}
                     onMouseEnter={e => e.currentTarget.style.background = '#FEF2F2'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <LogOut size={14} strokeWidth={2.5} /> Logout
+                    <LogOut size={14} strokeWidth={2.5} /> Đăng xuất
                   </button>
                 </div>
               </>
@@ -461,7 +477,7 @@ export default function PosTerminal() {
                 </div>
                 <div>
                   <h2 className="text-lg font-black text-[#1E293B] leading-tight font-outfit">
-                    Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, {user?.name?.split(' ')[0] || 'Barista'}
+                    Chào {user?.name || 'bạn'}
                   </h2>
                   <p className="text-xs text-slate-500 font-semibold mt-0.5 font-jakarta">
                     {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
@@ -471,7 +487,7 @@ export default function PosTerminal() {
               {session && (
                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-[#1E293B] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span className="text-xs font-black text-emerald-600 font-outfit">CA ĐANG MỞ</span>
+                  <span className="text-xs font-black text-emerald-600 font-outfit">ĐÃ MỞ CA</span>
                   {sessionTimer && <span className="text-xs text-slate-500 font-semibold font-jakarta">· {sessionTimer}</span>}
                 </div>
               )}
@@ -481,28 +497,28 @@ export default function PosTerminal() {
             <div className="px-6 py-4 grid grid-cols-2 sm:grid-cols-4 gap-4 shrink-0">
               {[
                 {
-                  label: "Today's Orders",
+                  label: "Đơn hàng hôm nay",
                   value: dashStats?.totalOrders ?? dashStats?.ordersCount ?? '—',
                   icon: Package,
                   color: ACCENT,
                   bg: '#EDE9FE',
                 },
                 {
-                  label: "Today's Revenue",
+                  label: "Doanh thu hôm nay",
                   value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? formatVND(dashStats.revenue ?? dashStats.totalRevenue) : '—',
                   icon: Coins,
                   color: '#059669',
                   bg: '#D1FAE5',
                 },
                 {
-                  label: 'Avg. Order Value',
+                  label: 'Giá trị đơn trung bình',
                   value: dashStats?.avgOrderValue != null ? formatVND(dashStats.avgOrderValue) : '—',
                   icon: TrendingUp,
                   color: '#D97706',
                   bg: '#FEF3C7',
                 },
                 {
-                  label: 'Session Duration',
+                  label: 'Thời gian mở ca',
                   value: sessionTimer || '—',
                   icon: Clock,
                   color: '#0EA5E9',
@@ -532,7 +548,7 @@ export default function PosTerminal() {
               <div className="lg:col-span-2 flex flex-col gap-4">
 
                 {/* Label */}
-                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Đơn hàng mới</p>
+                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Tạo đơn</p>
 
                 {/* 2 hero cards side by side */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1" style={{ minHeight: 0 }}>
@@ -559,7 +575,7 @@ export default function PosTerminal() {
                           <LayoutGrid size={18} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
                         </div>
                         <h3 className="text-lg font-black text-white font-outfit">Đơn tại bàn</h3>
-                        <p className="text-xs mt-1 leading-relaxed text-violet-100 font-jakarta">Chọn bàn trên sơ đồ và ghi món cho khách dùng tại chỗ.</p>
+                        <p className="text-xs mt-1 leading-relaxed text-violet-100 font-jakarta">Chọn bàn trên sơ đồ để ghi món cho khách.</p>
                       </div>
                       <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[#1E293B] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                         <span>Mở sơ đồ bàn</span>
@@ -587,11 +603,11 @@ export default function PosTerminal() {
                         <div className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[#1E293B] mb-4 bg-white" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                           <ShoppingBag size={18} strokeWidth={2.5} style={{ color: 'var(--brand-quaternary)' }} />
                         </div>
-                        <h3 className="text-lg font-black text-slate-800 font-outfit">Mang đi / khách mua trực tiếp</h3>
-                        <p className="text-xs mt-1 leading-relaxed text-[#064E3B] font-jakarta">Tạo đơn tại quầy hoặc qua điện thoại — không cần chọn bàn.</p>
+                        <h3 className="text-lg font-black text-slate-800 font-outfit">Mang đi / tại quầy</h3>
+                        <p className="text-xs mt-1 leading-relaxed text-[#064E3B] font-jakarta">Tạo đơn cho khách tại quầy hoặc đặt qua điện thoại.</p>
                       </div>
                       <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[#1E293B] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
-                        <span>Bắt đầu lên đơn</span>
+                        <span>Tạo đơn</span>
                         <ChevronRight size={13} strokeWidth={3} />
                       </div>
                     </div>
@@ -604,9 +620,9 @@ export default function PosTerminal() {
                 {/* 3 utility cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
-                    { label: 'Active Orders', sub: 'View & complete orders', Icon: ClipboardList, color: '#DB2777', bg: '#FDF2F8', onClick: () => setView('orders-list') },
-                    { label: 'Customers', sub: 'Profiles & loyalty', Icon: UserCircle, color: '#2563EB', bg: '#EFF6FF', onClick: () => setView('customers') },
-                    { label: 'Kitchen KDS', sub: 'Cook tickets & queue', Icon: ChefHat, color: '#EA580C', bg: '#FFF7ED', onClick: () => navigate('/kitchen') },
+                    { label: 'Đơn đang xử lý', sub: 'Xem và hoàn tất đơn', Icon: ClipboardList, color: '#DB2777', bg: '#FDF2F8', onClick: () => setView('orders-list') },
+                    { label: 'Khách hàng', sub: 'Hồ sơ và lịch sử khách hàng', Icon: UserCircle, color: '#2563EB', bg: '#EFF6FF', onClick: () => setView('customers') },
+                    { label: 'Màn hình bếp', sub: 'Phiếu bếp và món chờ chế biến', Icon: ChefHat, color: '#EA580C', bg: '#FFF7ED', onClick: () => navigate('/kitchen') },
                   ].map(({ label, sub, Icon, color, bg, onClick }) => (
                     <button
                       key={label}
@@ -626,7 +642,7 @@ export default function PosTerminal() {
                 </div>
               </div>
 
-              {/* RIGHT: Session Info Panel (1/3 width) */}
+              {/* RIGHT: Thông tin ca Panel (1/3 width) */}
               <div className="flex flex-col gap-4">
                 <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Thông tin ca</p>
 
@@ -639,8 +655,8 @@ export default function PosTerminal() {
                         <Activity size={14} strokeWidth={2.5} color="#fff" />
                       </div>
                       <div>
-                        <p className="text-sm font-extrabold text-slate-800 font-outfit">Ca làm việc hiện tại</p>
-                        <p className="text-[10px] font-semibold font-jakarta" style={{ color: '#64748B' }}>POS Terminal · {user?.role}</p>
+                        <p className="text-sm font-extrabold text-slate-800 font-outfit">Ca hiện tại</p>
+                        <p className="text-[10px] font-semibold font-jakarta" style={{ color: '#64748B' }}>Thu ngân · {roleLabel(user?.role)}</p>
                       </div>
                     </div>
                   </div>
@@ -648,11 +664,11 @@ export default function PosTerminal() {
                   {/* Session detail rows */}
                   <div className="px-5 py-4 space-y-3 flex-1 overflow-y-auto">
                     {[
-                      { label: 'Operator', value: user?.name || '—' },
-                      { label: 'Opened At', value: session?.openedAt ? new Date(session.openedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—' },
-                      { label: 'Duration', value: sessionTimer || '—' },
-                      { label: 'Orders Today', value: dashStats?.totalOrders ?? dashStats?.ordersCount ?? '—' },
-                      { label: 'Revenue Today', value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? formatVND(dashStats.revenue ?? dashStats.totalRevenue) : '—' },
+                      { label: 'Người mở ca', value: user?.name || '—' },
+                      { label: 'Mở lúc', value: session?.openedAt ? new Date(session.openedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—' },
+                      { label: 'Thời gian mở ca', value: sessionTimer || '—' },
+                      { label: 'Đơn hàng hôm nay', value: dashStats?.totalOrders ?? dashStats?.ordersCount ?? '—' },
+                      { label: 'Doanh thu hôm nay', value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? formatVND(dashStats.revenue ?? dashStats.totalRevenue) : '—' },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-center justify-between pb-1.5 border-b border-slate-100 last:border-0 last:pb-0">
                         <span className="text-xs font-semibold font-jakarta" style={{ color: '#94A3B8' }}>{label}</span>
@@ -665,7 +681,7 @@ export default function PosTerminal() {
                   <div className="px-5 pb-4">
                     <div className="w-full rounded-xl py-2 flex items-center justify-center gap-2 border-2 border-[#1E293B] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                      <span className="text-xs font-black text-emerald-600 font-outfit">CA ĐANG HOẠT ĐỘNG</span>
+                      <span className="text-xs font-black text-emerald-600 font-outfit">ĐANG MỞ CA</span>
                     </div>
                   </div>
 
@@ -676,7 +692,7 @@ export default function PosTerminal() {
                         className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[#1E293B] bg-white transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-slate-800"
                         style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}
                       >
-                        <LayoutDashboard size={14} strokeWidth={2.5} color={ACCENT} /> Backend Dashboard
+                        <LayoutDashboard size={14} strokeWidth={2.5} color={ACCENT} /> Tổng quan quản lý
                       </button>
                     )}
                     <button
@@ -684,14 +700,14 @@ export default function PosTerminal() {
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[#1E293B] bg-[#FEF3C7] transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-slate-800"
                       style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}
                     >
-                      <Lock size={14} strokeWidth={2.5} color="#D97706" /> Close Session
+                      <Lock size={14} strokeWidth={2.5} color="#D97706" /> Đóng ca
                     </button>
                     <button
                       onClick={handleLogout}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[#1E293B] bg-[#FEE2E2] transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-red-700"
                       style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}
                     >
-                      <LogOut size={14} strokeWidth={2.5} color="#EF4444" /> Logout
+                      <LogOut size={14} strokeWidth={2.5} color="#EF4444" /> Đăng xuất
                     </button>
                   </div>
                 </div>
@@ -706,7 +722,7 @@ export default function PosTerminal() {
            style={{ boxShadow: '0 -2px 10px rgba(0,0,0,0.05)' }}>
         {tabs.map(tab => {
           const TabIcon = tab.Icon;
-          const active = currentView === tab.id;
+          const active = showFloorPopup ? tab.id === 'table-view' : currentView === tab.id;
           const accent = TAB_ACCENTS[tab.id] || ACCENT;
           return (
             <button
@@ -728,7 +744,7 @@ export default function PosTerminal() {
                   </span>
                 )}
               </div>
-              <span>{tab.label.split(' ')[0]}</span>
+              <span>{tab.label}</span>
             </button>
           );
         })}
@@ -745,14 +761,14 @@ export default function PosTerminal() {
         onClose={() => setShowCloseConfirm(false)}
         onConfirm={handleCloseSession}
         loading={closeLoading}
-        title="Close Session?"
+        title="Đóng ca?"
         icon={<Lock size={18} strokeWidth={2.5} />}
-        confirmLabel="Close Session"
+        confirmLabel="Đóng ca"
         confirmClass="bg-yellow-500 hover:bg-yellow-600"
         message={
           draftCount > 0
-            ? `This will end the current POS session. Note: ${draftCount} draft order${draftCount !== 1 ? 's' : ''} will be abandoned.`
-            : 'This will end the current POS session and generate a closing summary.'
+            ? `Ca hiện tại sẽ kết thúc và ${draftCount} đơn nháp sẽ bị bỏ.`
+            : 'Ca bán hàng hiện tại sẽ kết thúc và hệ thống sẽ tạo bản tổng kết ca.'
         }
       />
 

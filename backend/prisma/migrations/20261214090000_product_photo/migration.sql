@@ -1,0 +1,4 @@
+CREATE TABLE "ProductPhoto" (
+    "productId" TEXT PRIMARY KEY REFERENCES "Product"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    "image" TEXT NOT NULL
+);

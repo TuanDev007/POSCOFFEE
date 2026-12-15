@@ -46,7 +46,7 @@ export default function Categories() {
       else await api.put(`/categories/${selected.id}`, form);
       toast.success(modal === 'add' ? 'Đã thêm danh mục' : 'Đã cập nhật danh mục');
       setModal(null); load();
-    } catch (err) { toast.error(err.error || 'Failed'); }
+    } catch (err) { toast.error(err.error || 'Thao tác thất bại'); }
   };
 
   const handleDelete = async () => {
@@ -56,11 +56,11 @@ export default function Categories() {
       setModal(null);
       load();
     } catch {
-      toast.error('Failed to delete');
+      toast.error('Không thể xóa');
     }
   };
 
-  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Loading...</div>;
+  if (loading) return <div className="flex items-center justify-center h-64 text-slate-500 font-semibold">Đang tải…</div>;
 
   return (
     <div>
@@ -73,7 +73,7 @@ export default function Categories() {
           onClick={openAdd}
           className="bg-[#8B5CF6] hover:bg-[#7c4ee4] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
         >
-          <Plus size={16} /> Add Category
+          <Plus size={16} /> Thêm danh mục
         </button>
       </div>
 
@@ -82,7 +82,7 @@ export default function Categories() {
           <table className="w-full min-w-[550px] border-collapse">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                {['Màu sắc', 'Name', 'Products Count', 'Thao tác'].map(h => (
+                {['Màu', 'Tên', 'Số sản phẩm', 'Thao tác'].map(h => (
                   <th key={h} className="px-6 py-3.5 text-left font-bold text-slate-600">{h}</th>
                 ))}
               </tr>
@@ -102,20 +102,20 @@ export default function Categories() {
                         {c.name}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-600 font-semibold">{count} product{count !== 1 ? 's' : ''}</td>
+                    <td className="px-6 py-4 text-slate-600 font-semibold">{count} sản phẩm</td>
                     <td className="px-6 py-4">
                       <div className="flex gap-2">
                         <button
                           onClick={() => openEdit(c)}
                           className="flex items-center gap-1 text-xs font-bold text-violet-600 hover:text-violet-800 bg-violet-50 hover:bg-violet-100 border border-violet-200 px-2.5 py-1 rounded-lg transition"
                         >
-                          <Edit3 size={12} /> Edit
+                          <Edit3 size={12} /> Sửa
                         </button>
                         <button
                           onClick={() => { setSelected(c); setModal('delete'); }}
                           className="flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-750 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition"
                         >
-                          <Trash2 size={12} /> Delete
+                          <Trash2 size={12} /> Xóa
                         </button>
                       </div>
                     </td>
@@ -124,12 +124,12 @@ export default function Categories() {
               })}
             </tbody>
           </table>
-          {categories.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Chưa có danh mục nào.</div>}
+          {categories.length === 0 && <div className="p-10 text-center text-slate-400 font-semibold">Chưa có danh mục.</div>}
         </div>
       </div>
 
       {(modal === 'add' || modal === 'edit') && (
-        <Modal title={modal === 'add' ? 'Thêm danh mục' : 'Edit Category'} onClose={() => setModal(null)}>
+        <Modal title={modal === 'add' ? 'Thêm danh mục' : 'Sửa danh mục'} onClose={() => setModal(null)}>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Tên *</label>
@@ -138,7 +138,7 @@ export default function Categories() {
                 placeholder="Ví dụ: Đồ uống nóng" />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Màu sắc</label>
+              <label className="block text-sm font-bold text-slate-700 mb-2">Màu</label>
               <div className="flex items-center gap-4">
                 <input type="color" value={form.color} onChange={e => setForm({ ...form, color: e.target.value })}
                   className="w-14 h-11 rounded-xl cursor-pointer border-2 border-slate-800 bg-transparent p-0 overflow-hidden shrink-0" />
@@ -166,8 +166,8 @@ export default function Categories() {
       )}
 
       {modal === 'delete' && (
-        <Modal title="Delete Category" onClose={() => setModal(null)}>
-          <p className="text-slate-600 mb-6 font-semibold">Xóa <span className="text-slate-800 font-extrabold">"{selected?.name}"</span>? Products in this category will need to be reassigned.</p>
+        <Modal title="Xóa danh mục" onClose={() => setModal(null)}>
+          <p className="text-slate-600 mb-6 font-semibold">Xóa <span className="text-slate-800 font-extrabold">"{selected?.name}"</span>? Bạn sẽ cần chuyển các sản phẩm sang danh mục khác.</p>
           <div className="flex gap-3">
             <button onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
             <button onClick={handleDelete} className="flex-1 bg-red-500 hover:bg-red-650 text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Xóa</button>

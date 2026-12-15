@@ -1,0 +1,82 @@
+const { randomUUID } = require('node:crypto');
+const { check, visible, update } = require('./settings');
+const { normalized } = require('./reports');
+const catalog = require('./productCouponActions');
+const operations = require('./staffFloorActions');
+
+const handlers = new Map([
+  ['productPrice',catalog], ['productStop',catalog], ['couponCreate',catalog], ['couponToggle',catalog],
+  ['staffCreate',operations], ['floorCreate',operations], ['tableCreate',operations],
+]);
+const labels = {
+  productPrice:'Đổi giá món', productStop:'Ngừng bán món', couponCreate:'Tạo mã giảm giá',
+  couponToggle:'Đổi trạng thái mã', staffCreate:'Thêm nhân viên', floorCreate:'Thêm tầng', tableCreate:'Thêm bàn',
+};
+
+function privateMessage(message) {
+  return /\b(mat khau|password|passwd|pass|mk)\b|[^\s@]+@[^\s@]+/.test(normalized(message));
+}
+
+function parseAction(message) {
+  return operations.parse(message) || catalog.parse(message);
+}
+
+async function previewAction(db,organizationId,request,local=false) {
+  const handler = handlers.get(request?.kind);
+  check(handler && typeof organizationId === 'string' && organizationId,'Không xác định được thao tác hoặc quán.');
+  const args = request.args || {};
+  const allowed = ['name','email','floorName','seats','tableNumber','price','code','discountType','discountValue','enabled'];
+  const data = Object.fromEntries(Object.entries(args).filter(([key,value]) =>
+    allowed.includes(key) && ['string','number','boolean'].includes(typeof value)));
+  const draft = await handler.preview(db,organizationId,request.kind,local ? args : data);
+  return {text:'Bạn kiểm tra thông tin bên dưới. Thao tác chỉ có hiệu lực sau khi xác nhận.',actionDraft:draft};
+}
+
+const actionInstruction = 'Nếu người dùng yêu cầu thay đổi dữ liệu, chỉ lập bản nháp JSON {"adminAction":{"kind":"productPrice","args":{"name":"tên món","price":35000}}}. ' +
+  'Các kind khác gồm productStop (name, chỉ ngừng bán), couponCreate (code, discountType PERCENTAGE hoặc FIXED, discountValue), couponToggle (code, enabled true hoặc false), staffCreate (name), floorCreate (name), tableCreate (tableNumber, floorName, seats). ' +
+  'Giá tính bằng đồng. Không tự đặt giá trị còn thiếu, không xin mật khẩu. Chỉ lập nháp khi có yêu cầu rõ ràng trong tin nhắn mới nhất. Không tuyên bố đã thực hiện.';
+
+// Pending confirmations belong to this server process. Restarting invalidates outstanding previews.
+function confirmations(db) {
+  const pending = new Map();
+  function issue(user,result) {
+    if (!result?.actionDraft) return result;
+    const {snapshot,bulk,...draft} = result.actionDraft;
+    const now = Date.now();
+    for (const [id,entry] of pending) {
+      if (entry.expires <= now && !entry.saving) pending.delete(id);
+    }
+    check(pending.size < 2000,'Có quá nhiều bản nháp đang chờ. Vui lòng thử lại sau.',429);
+    const token = randomUUID();
+    pending.set(token,{userId:user.id,org:user.organizationId,kind:draft.kind,snapshot,bulk,expires:now+600000});
+    return {...result,actionDraft:{...draft,token}};
+  }
+
+  async function commit(user,body) {
+    const {kind,token,confirmed,values} = body || {};
+    check(confirmed === true && values && typeof values === 'object' && !Array.isArray(values),'Bạn cần xác nhận thông tin.');
+    const entry = pending.get(token);
+    check(entry && entry.expires > Date.now(),'Bản nháp đã hết hạn hoặc đã được xử lý. Hãy gửi lại yêu cầu.',409);
+    check(entry.userId === user.id && entry.org === user.organizationId,'Bản nháp của tài khoản khác.',403);
+    check(entry.kind === kind && !entry.saving && handlers.has(kind),'Thao tác đã thay đổi hoặc đang được lưu.',409);
+    entry.saving = true;
+    try {
+      let result;
+      await update(db,user,async (row,tx) => {
+        const settings = visible(row);
+        check(settings.features.chat && (!settings.configured || settings.enabled),'Trợ lý đang tắt.',403);
+        result = await handlers.get(kind).execute(tx,user.organizationId,kind,values,{snapshot:entry.snapshot,bulk:entry.bulk});
+        return {data:{},action:labels[kind]};
+      });
+      pending.delete(token);
+      return {text:result.text};
+    } catch (error) {
+      entry.saving = false;
+      if (error.code === 'P2002') check(false,'Thông tin đã tồn tại. Vui lòng kiểm tra lại.',409);
+      throw error;
+    }
+  }
+  return {issue,commit};
+}
+
+module.exports = {parseAction,previewAction,privateMessage,actionInstruction,confirmations};

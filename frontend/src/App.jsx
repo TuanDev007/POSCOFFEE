@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from './store/authStore';
@@ -16,6 +17,7 @@ import PosTerminal from './pages/pos/PosTerminal';
 import KitchenDisplay from './pages/kitchen/KitchenDisplay';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 
+const AiSettings = lazy(() => import('./components/ai/AiSettings'));
 
 /* ── Splash shown while localStorage is being read ───────── */
 function HydrationSplash() {
@@ -99,6 +101,7 @@ export default function App() {
             <Route path="coupons" element={<Coupons />} />
             <Route path="users" element={<Users />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="ai-settings" element={<Suspense fallback={<p role="status">Đang tải cài đặt AI…</p>}><AiSettings /></Suspense>} />
           </Route>
           <Route path="/" element={<GuestGuard><Navigate to="/login" replace /></GuestGuard>} />
         </Routes>

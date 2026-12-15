@@ -7,7 +7,7 @@ const verifyToken = async (req, res, next) => {
   const raw = req.headers.authorization?.startsWith('Bearer ')
     ? req.headers.authorization.split(' ')[1]
     : req.query.token;
-  if (!raw) return res.status(401).json({ error: 'No token' });
+  if (!raw) return res.status(401).json({ error: 'Vui lòng đăng nhập' });
   try {
     const decoded = jwt.verify(raw, process.env.JWT_SECRET);
     req.user = decoded;
@@ -21,23 +21,23 @@ const verifyToken = async (req, res, next) => {
       if (dbUser) {
         req.user.organizationId = dbUser.organizationId;
       } else {
-        return res.status(401).json({ error: 'Organization not found for user' });
+        return res.status(401).json({ error: 'Không tìm thấy cơ sở của tài khoản này' });
       }
     }
 
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Invalid or expired token' });
+    return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn' });
   }
 };
 
 const requireAdmin = (req, res, next) => {
-  if (req.user?.role !== 'ADMIN') return res.status(403).json({ error: 'Admin access required' });
+  if (req.user?.role !== 'ADMIN') return res.status(403).json({ error: 'Cần quyền quản trị viên' });
   next();
 };
 
 const requireEmployee = (req, res, next) => {
-  if (!['ADMIN','EMPLOYEE'].includes(req.user?.role)) return res.status(403).json({ error: 'Access denied' });
+  if (!['ADMIN','EMPLOYEE'].includes(req.user?.role)) return res.status(403).json({ error: 'Bạn không có quyền truy cập' });
   next();
 };
 

@@ -27,14 +27,14 @@ router.get('/', verifyToken, async (req, res) => {
     res.json(floors);
   } catch (e) {
     console.error('[floors GET]', e.message);
-    res.status(500).json({ error: 'Something went wrong', detail: e.message });
+    res.status(500).json({ error: 'Đã xảy ra lỗi', detail: 'Không thể tải danh sách tầng' });
   }
 });
 
 router.post('/', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { name } = req.body;
-    if (!name || !name.trim()) return res.status(400).json({ error: 'Floor name is required' });
+    if (!name || !name.trim()) return res.status(400).json({ error: 'Vui lòng nhập tên tầng' });
     const floor = await prisma.floor.create({
       data: {
         name: name.trim(),
@@ -44,7 +44,7 @@ router.post('/', verifyToken, requireAdmin, async (req, res) => {
     res.status(201).json(floor);
   } catch (e) {
     console.error('[floors POST]', e.message);
-    res.status(500).json({ error: 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 
@@ -53,13 +53,13 @@ router.delete('/:id', verifyToken, requireAdmin, async (req, res) => {
     const existing = await prisma.floor.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!existing) return res.status(404).json({ error: 'Floor not found' });
+    if (!existing) return res.status(404).json({ error: 'Không tìm thấy tầng' });
 
     await prisma.floor.update({ where: { id: req.params.id }, data: { isActive: false } });
-    res.json({ message: 'Floor deleted' });
+    res.json({ message: 'Đã xóa tầng' });
   } catch (e) {
     console.error('[floors DELETE]', e.message);
-    res.status(500).json({ error: 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 

@@ -10,26 +10,26 @@ router.get('/', verifyToken, async (req, res) => {
       include: { floor: true }
     });
     res.json(tables);
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 router.post('/', verifyToken, requireAdmin, async (req, res) => {
   try {
     const { tableNumber, seats, floorId, x, y, shape } = req.body;
-    if (!tableNumber) return res.status(400).json({ error: 'Table number required' });
+    if (!tableNumber) return res.status(400).json({ error: 'Vui lòng nhập số bàn' });
     const parsedSeats = parseInt(seats, 10);
-    if (isNaN(parsedSeats) || parsedSeats <= 0) return res.status(400).json({ error: 'Seats must be a positive number' });
+    if (isNaN(parsedSeats) || parsedSeats <= 0) return res.status(400).json({ error: 'Số chỗ ngồi phải lớn hơn 0' });
 
     // Verify floor belongs to user's organization
     const floor = await prisma.floor.findFirst({
       where: { id: floorId, organizationId: req.user.organizationId }
     });
-    if (!floor) return res.status(404).json({ error: 'Floor not found' });
+    if (!floor) return res.status(404).json({ error: 'Không tìm thấy tầng' });
 
     const exists = await prisma.table.findFirst({
       where: { tableNumber: tableNumber.trim().toUpperCase(), floorId, isActive: true, organizationId: req.user.organizationId }
     });
-    if (exists) return res.status(400).json({ error: 'Table number already exists on this floor' });
+    if (exists) return res.status(400).json({ error: 'Số bàn đã tồn tại trên tầng này' });
 
     const table = await prisma.table.create({
       data: {
@@ -45,7 +45,7 @@ router.post('/', verifyToken, requireAdmin, async (req, res) => {
     res.status(201).json(table);
   } catch (e) {
     console.error("Error in POST /tables:", e);
-    res.status(500).json({ error: 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 
@@ -57,19 +57,19 @@ router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
     const existingTable = await prisma.table.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!existingTable) return res.status(404).json({ error: 'Table not found' });
+    if (!existingTable) return res.status(404).json({ error: 'Không tìm thấy bàn' });
 
     let parsedSeats = undefined;
     if (seats !== undefined) {
       parsedSeats = parseInt(seats, 10);
-      if (isNaN(parsedSeats) || parsedSeats <= 0) return res.status(400).json({ error: 'Seats must be a positive number' });
+      if (isNaN(parsedSeats) || parsedSeats <= 0) return res.status(400).json({ error: 'Số chỗ ngồi phải lớn hơn 0' });
     }
 
     if (tableNumber) {
       const exists = await prisma.table.findFirst({
         where: { tableNumber: tableNumber.trim().toUpperCase(), floorId: existingTable.floorId, isActive: true, organizationId: req.user.organizationId, NOT: { id: req.params.id } }
       });
-      if (exists) return res.status(400).json({ error: 'Table number already exists on this floor' });
+      if (exists) return res.status(400).json({ error: 'Số bàn đã tồn tại trên tầng này' });
     }
 
     const table = await prisma.table.update({
@@ -86,7 +86,7 @@ router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
     res.json(table);
   } catch (e) {
     console.error("Error in PUT /tables:", e);
-    res.status(500).json({ error: 'Something went wrong' });
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
   }
 });
 
@@ -96,11 +96,11 @@ router.delete('/:id', verifyToken, requireAdmin, async (req, res) => {
     const existingTable = await prisma.table.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
     });
-    if (!existingTable) return res.status(404).json({ error: 'Table not found' });
+    if (!existingTable) return res.status(404).json({ error: 'Không tìm thấy bàn' });
 
     await prisma.table.update({ where: { id: req.params.id }, data: { isActive: false } });
-    res.json({ message: 'Table deleted' });
-  } catch (e) { res.status(500).json({ error: 'Something went wrong' }); }
+    res.json({ message: 'Đã xóa bàn' });
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
 module.exports = router;

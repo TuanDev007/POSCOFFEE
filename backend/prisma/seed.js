@@ -16,16 +16,110 @@ const today9am = () => {
 };
 const minsAgo = (n) => new Date(Date.now() - n * 60 * 1000);
 
-async function main() {
-  console.log('🌱 Seeding Cafe POS demo data…');
+const defaultOrgId = '00000000-0000-0000-0000-000000000000';
 
-  const defaultOrgId = '00000000-0000-0000-0000-000000000000';
+async function syncCatalog() {
+  return prisma.$transaction(async tx => {
+    // Serialize concurrent installers for this shop, including their first catalog import.
+    await tx.$queryRaw`SELECT id FROM "Organization" WHERE id = ${defaultOrgId} FOR UPDATE`;
+    const where = { organizationId: defaultOrgId };
+    const categories = await tx.productCategory.findMany({ where });
+    const existing = await tx.product.findMany({ where });
+    const normalize = name => name.trim().normalize('NFC').toLocaleLowerCase('vi-VN');
+
+    async function ensureEntry(model, rows, data, aliases) {
+      const key = normalize(data.name);
+      const names = [key, ...aliases.filter(Boolean).map(normalize)];
+      const linked = rows.find(row => row.demoKey === key);
+      if (linked) return linked;
+
+      const match = rows.find(row => names.includes(normalize(row.name)));
+      if (match) {
+        if (!match.demoKey) {
+          await model.update({ where: { id: match.id }, data: { demoKey: key } });
+          match.demoKey = key;
+        }
+        return match;
+      }
+      const created = await model.create({ data: { ...data, organizationId: defaultOrgId, demoKey: key } });
+      rows.push(created);
+      return created;
+    }
+
+    const upsertCategory = (name, color, ...aliases) =>
+      ensureEntry(tx.productCategory, categories, { name, color }, aliases);
+    const initialCategories = categories.length;
+    const initialProducts = existing.length;
+    const hotDrinks = await upsertCategory('Đồ uống nóng', '#E53E3E', 'Hot Drinks');
+    const coldDrinks = await upsertCategory('Đồ uống lạnh', '#3182CE', 'Cold Drinks');
+    const teaMatcha = await upsertCategory('Trà & Matcha', '#0D9488');
+    const juices = await upsertCategory('Nước ép & Sinh tố', '#F59E0B', 'Nước ép', 'Juices');
+    const snacks = await upsertCategory('Món ăn nhẹ', '#DD6B20', 'Ăn vặt & Bánh', 'Snacks');
+    const mains = await upsertCategory('Món chính', '#38A169', 'Mains');
+    const desserts = await upsertCategory('Tráng miệng', '#805AD5', 'Desserts');
+
+    /* ── 3. PRODUCTS ───────────────────────────────────── */
+    const productDefs = [
+      // Đồ uống nóng
+      { name: 'Espresso',            categoryId: hotDrinks.id,  price: 28_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Cà phê espresso nguyên chất, đậm vị.' },
+      { name: 'Cappuccino',          categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Espresso đôi phủ sữa nóng và bọt sữa mịn.' },
+      { name: 'Trà sữa Masala',         categoryId: hotDrinks.id,  price: 32_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Trà sữa Ấn Độ nấu với gia vị thơm.', legacyName: 'Masala Chai' },
+      { name: 'Latte nóng',           categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Cà phê espresso hòa quyện sữa tươi đánh nóng mịn màng, vị dịu nhẹ.', legacyName: 'Hot Latte' },
+      { name: 'Macchiato caramel',   categoryId: hotDrinks.id,  price: 52_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Espresso thơm nồng cùng sữa nóng đánh bọt và xốt caramel ngọt ngào.', legacyName: 'Caramel Macchiato' },
+      { name: 'Sô cô la nóng',       categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Sô-cô-la nóng nguyên chất sánh mịn phủ lớp bọt kem ca cao béo ngậy.', legacyName: 'Hot Chocolate' },
+      // Đồ uống lạnh
+      { name: 'Cà phê sữa lạnh',         categoryId: coldDrinks.id, price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê xay lạnh béo mịn, phủ siro sô cô la.', legacyName: 'Cold Coffee' },
+      { name: 'Americano đá',      categoryId: coldDrinks.id, price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Espresso pha cùng nước lạnh và đá.', legacyName: 'Iced Americano' },
+      { name: 'Cà phê sữa đá',       categoryId: coldDrinks.id, price: 32_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê phin truyền thống đậm đà hòa quyện sữa đặc béo thơm cùng đá lạnh.' },
+      { name: 'Bạc xỉu',             categoryId: coldDrinks.id, price: 35_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Nhiều sữa tươi và sữa đặc ngọt dịu điểm chút cà phê thơm nhẹ dễ uống.' },
+      { name: 'Cà phê muối',         categoryId: coldDrinks.id, price: 42_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê đậm vị phủ lớp kem muối biển béo mặn hài hòa, hậu vị kéo dài.' },
+      { name: 'Cà phê ủ lạnh cam sả',    categoryId: coldDrinks.id, price: 55_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê ủ lạnh 18 giờ thanh mát kết hợp hương cam vàng và sả thơm dịu.', legacyName: 'Cold Brew Cam Sả' },
+      // Trà & Matcha
+      { name: 'Trà đào cam sả',      categoryId: teaMatcha.id,  price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Trà đen ủ lạnh thanh mát cùng đào miếng giòn ngọt, cam tươi và hương sả.' },
+      { name: 'Trà vải hoa hồng',    categoryId: teaMatcha.id,  price: 48_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Trà ô long dịu nhẹ kết hợp vải thiều mọng nước và hương hoa thanh mát.' },
+      { name: 'Latte matcha',        categoryId: teaMatcha.id,  price: 52_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bột matcha Nhật Bản nguyên chất đánh mịn cùng sữa tươi và đá viên.', legacyName: 'Matcha Latte' },
+      { name: 'Trà sữa trân châu',   categoryId: teaMatcha.id,  price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Hồng trà đậm vị pha sữa béo thơm kèm trân châu đường đen dẻo dai.' },
+      // Nước ép & Sinh tố
+      { name: 'Lassi xoài',         categoryId: juices.id,     price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Sữa chua xay với xoài chín tươi.', legacyName: 'Mango Lassi' },
+      { name: 'Nước ép cam tươi',    categoryId: juices.id,     price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Cam vàng vắt tươi nguyên chất mỗi ngày, giàu vitamin C mát lành.' },
+      { name: 'Sinh tố bơ',          categoryId: juices.id,     price: 48_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bơ sáp dẻo mịn xay cùng sữa tươi và sữa đặc béo ngậy tự nhiên.' },
+      { name: 'Sinh tố dâu tây',     categoryId: juices.id,     price: 50_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Dâu tây tươi xay nhuyễn cùng sữa chua mát lạnh, chua ngọt hài hòa.' },
+      // Món ăn nhẹ
+      { name: 'Sandwich rau củ',        categoryId: snacks.id,     price: 39_000, unitOfMeasure: 'cái',  tax: 5, showOnKds: true,  description: 'Bánh mì nướng kẹp rau củ và sốt bạc hà.', legacyName: 'Veg Sandwich' },
+      { name: 'Bánh mì nướng phô mai',        categoryId: snacks.id,     price: 35_000, unitOfMeasure: 'cái',  tax: 5, showOnKds: true,  description: 'Bánh mì nướng giòn phủ phô mai cheddar tan chảy và rau thơm.', legacyName: 'Cheese Toast' },
+      { name: 'Bánh sừng bò bơ',    categoryId: snacks.id,     price: 38_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh sừng bò nướng vàng giòn ngàn lớp thơm lừng bơ Pháp.', legacyName: 'Butter Croissant' },
+      { name: 'Khoai tây chiên',     categoryId: snacks.id,     price: 35_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Khoai tây chiên giòn rụm bên ngoài, mềm bùi bên trong kèm tương ớt và mayo.' },
+      { name: 'Gà rán popcorn',      categoryId: snacks.id,     price: 49_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Ức gà cắt viên chiên giòn tẩm gia vị vừa miệng, chấm xốt cay ngọt.' },
+      // Món chính
+      { name: 'Mì Ý phô mai paneer',        categoryId: mains.id,      price: 68_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Mì penne sốt cà chua kem gia vị, ăn kèm phô mai paneer.', legacyName: 'Paneer Pasta' },
+      { name: 'Sandwich nhiều tầng',       categoryId: mains.id,      price: 58_000, unitOfMeasure: 'cái',  tax: 5, showOnKds: true,  description: 'Sandwich nhiều tầng kẹp rau củ, phô mai và sốt của quán.', legacyName: 'Club Sandwich' },
+      { name: 'Mì Ý sốt bò bằm', categoryId: mains.id,      price: 75_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Mì Ý sợi dai trộn xốt thịt bò bằm cà chua hầm chậm và phô mai Parmesan.', legacyName: 'Spaghetti Bolognese' },
+      // Tráng miệng
+      { name: 'Bánh sô cô la',      categoryId: desserts.id,   price: 48_000, unitOfMeasure: 'lát', tax: 5, showOnKds: true,  description: 'Bánh sô cô la mềm ẩm, đậm vị.', legacyName: 'Chocolate Cake' },
+      { name: 'Bánh sữa Gulab Jamun',         categoryId: desserts.id,   price: 30_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: false, description: 'Bánh sữa mềm dùng ấm, ngâm siro bạch đậu khấu.', legacyName: 'Gulab Jamun' },
+      { name: 'Tiramisu',            categoryId: desserts.id,   price: 55_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh tiramisu mềm mịn thấm đẫm cà phê espresso, kem mascarpone và ca cao.' },
+      { name: 'Bánh phô mai quả mọng',    categoryId: desserts.id,   price: 52_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh phô mai lạnh mịn béo phủ lớp mứt quả mọng chua ngọt thanh mát.', legacyName: 'Berry Cheesecake' },
+    ];
+
+    const products = {};
+    for (const { legacyName, ...def } of productDefs) {
+      products[def.name] = await ensureEntry(tx.product, existing, def, [legacyName]);
+    }
+    console.log(`Đã thêm ${categories.length - initialCategories} danh mục và ${existing.length - initialProducts} món.`);
+    return products;
+  }, { timeout: 30000 });
+}
+
+async function main() {
+  console.log('🌱 Đang tạo dữ liệu mẫu cho quán…');
+
+
 
   // Create default organization
   const defaultOrg = await prisma.organization.upsert({
     where: { id: defaultOrgId },
-    update: { name: 'Default Cafe' },
-    create: { id: defaultOrgId, name: 'Default Cafe' },
+    update: { name: 'Quán cà phê mẫu' },
+    create: { id: defaultOrgId, name: 'Quán cà phê mẫu' },
   });
 
   /* ── 1. USERS ──────────────────────────────────────── */
@@ -36,7 +130,7 @@ async function main() {
   const admin = await prisma.user.upsert({
     where: { email: 'admin@cafe.com' },
     update: { organizationId: defaultOrgId },
-    create: { name: 'Admin User', email: 'admin@cafe.com', password: adminPw, role: 'ADMIN', organizationId: defaultOrgId },
+    create: { name: 'Quản trị viên', email: 'admin@cafe.com', password: adminPw, role: 'ADMIN', organizationId: defaultOrgId },
   });
   const rahul = await prisma.user.upsert({
     where: { email: 'rahul@cafe.com' },
@@ -48,96 +142,9 @@ async function main() {
     update: { organizationId: defaultOrgId },
     create: { name: 'Priya Patel', email: 'priya@cafe.com', password: empPw2, role: 'EMPLOYEE', organizationId: defaultOrgId },
   });
-  console.log('  ✅ Users created');
+  console.log('  ✅ Đã tạo tài khoản');
 
-  /* ── 2. CATEGORIES ─────────────────────────────────── */
-  const upsertCategory = async (name, color, legacyName) => {
-    const existingNew = await prisma.productCategory.findFirst({ where: { organizationId: defaultOrgId, name } });
-    if (existingNew) {
-      return prisma.productCategory.update({ where: { id: existingNew.id }, data: { color } });
-    }
-    if (legacyName) {
-      const existingLegacy = await prisma.productCategory.findFirst({ where: { organizationId: defaultOrgId, name: legacyName } });
-      if (existingLegacy) {
-        return prisma.productCategory.update({ where: { id: existingLegacy.id }, data: { name, color } });
-      }
-    }
-    return prisma.productCategory.create({ data: { name, color, organizationId: defaultOrgId } });
-  };
-
-  const hotDrinks = await upsertCategory('Đồ uống nóng', '#E53E3E', 'Hot Drinks');
-  const coldDrinks = await upsertCategory('Đồ uống lạnh', '#3182CE', 'Cold Drinks');
-  const teaMatcha = await upsertCategory('Trà & Matcha', '#0D9488');
-  const juices = await upsertCategory('Nước ép & Sinh tố', '#F59E0B');
-  const snacks = await upsertCategory('Ăn vặt & Bánh', '#DD6B20', 'Snacks');
-  const mains = await upsertCategory('Món chính', '#38A169', 'Mains');
-  const desserts = await upsertCategory('Tráng miệng', '#805AD5', 'Desserts');
-  console.log('  ✅ Categories created (7)');
-
-  /* ── 3. PRODUCTS ───────────────────────────────────── */
-  const productDefs = [
-    // Đồ uống nóng
-    { name: 'Espresso',            categoryId: hotDrinks.id,  price: 28_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Cà phê espresso nguyên chất đậm đặc, hương thơm nồng nàn và lớp crema mịn.' },
-    { name: 'Cappuccino',          categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Espresso hai shot kết hợp sữa tươi đánh bọt mịn béo ngậy chuẩn Ý.' },
-    { name: 'Masala Chai',         categoryId: hotDrinks.id,  price: 32_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Trà đen nấu cùng sữa tươi và các loại gia vị thảo mộc Ấn Độ ấm nồng.' },
-    { name: 'Hot Latte',           categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Cà phê espresso hòa quyện sữa tươi đánh nóng mịn màng, vị dịu nhẹ.' },
-    { name: 'Caramel Macchiato',   categoryId: hotDrinks.id,  price: 52_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Espresso thơm nồng cùng sữa nóng đánh bọt và xốt caramel ngọt ngào.' },
-    { name: 'Hot Chocolate',       categoryId: hotDrinks.id,  price: 45_000, unitOfMeasure: 'tách',  tax: 5, showOnKds: true,  description: 'Sô-cô-la nóng nguyên chất sánh mịn phủ lớp bọt kem ca cao béo ngậy.' },
-    // Đồ uống lạnh
-    { name: 'Cold Coffee',         categoryId: coldDrinks.id, price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê xay lạnh sánh mịn, mát lạnh, phủ xốt sô-cô-la thơm béo.' },
-    { name: 'Iced Americano',      categoryId: coldDrinks.id, price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Espresso pha cùng nước lọc và đá viên, vị thanh mát sảng khoái.' },
-    { name: 'Cà phê sữa đá',       categoryId: coldDrinks.id, price: 32_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê phin truyền thống đậm đà hòa quyện sữa đặc béo thơm cùng đá lạnh.' },
-    { name: 'Bạc xỉu',             categoryId: coldDrinks.id, price: 35_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Nhiều sữa tươi và sữa đặc ngọt dịu điểm chút cà phê thơm nhẹ dễ uống.' },
-    { name: 'Cà phê muối',         categoryId: coldDrinks.id, price: 42_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê đậm vị phủ lớp kem muối biển béo mặn hài hòa, hậu vị kéo dài.' },
-    { name: 'Cold Brew Cam Sả',    categoryId: coldDrinks.id, price: 55_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cà phê ủ lạnh 18 giờ thanh mát kết hợp hương cam vàng và sả thơm dịu.' },
-    // Trà & Matcha
-    { name: 'Trà đào cam sả',      categoryId: teaMatcha.id,  price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Trà đen ủ lạnh thanh mát cùng đào miếng giòn ngọt, cam tươi và hương sả.' },
-    { name: 'Trà vải hoa hồng',    categoryId: teaMatcha.id,  price: 48_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Trà ô long dịu nhẹ kết hợp vải thiều mọng nước và hương hoa thanh mát.' },
-    { name: 'Matcha Latte',        categoryId: teaMatcha.id,  price: 52_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bột matcha Nhật Bản nguyên chất đánh mịn cùng sữa tươi và đá viên.' },
-    { name: 'Trà sữa trân châu',   categoryId: teaMatcha.id,  price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Hồng trà đậm vị pha sữa béo thơm kèm trân châu đường đen dẻo dai.' },
-    // Nước ép & Sinh tố
-    { name: 'Mango Lassi',         categoryId: juices.id,     price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Sữa chua xay cùng xoài chín ngọt thanh, mịn màng và giải nhiệt.' },
-    { name: 'Nước ép cam tươi',    categoryId: juices.id,     price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Cam vàng vắt tươi nguyên chất mỗi ngày, giàu vitamin C mát lành.' },
-    { name: 'Sinh tố bơ',          categoryId: juices.id,     price: 48_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bơ sáp dẻo mịn xay cùng sữa tươi và sữa đặc béo ngậy tự nhiên.' },
-    { name: 'Sinh tố dâu tây',     categoryId: juices.id,     price: 50_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Dâu tây tươi xay nhuyễn cùng sữa chua mát lạnh, chua ngọt hài hòa.' },
-    // Ăn vặt & Bánh
-    { name: 'Veg Sandwich',        categoryId: snacks.id,     price: 39_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Bánh mì nướng kẹp rau củ tươi giòn và xốt thảo mộc thanh nhẹ.' },
-    { name: 'Cheese Toast',        categoryId: snacks.id,     price: 35_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Bánh mì nướng giòn rụm phủ phô mai cheddar tan chảy và lá thơm.' },
-    { name: 'Butter Croissant',    categoryId: snacks.id,     price: 38_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh sừng bò nướng vàng giòn ngàn lớp thơm lừng bơ Pháp.' },
-    { name: 'Khoai tây chiên',     categoryId: snacks.id,     price: 35_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Khoai tây chiên giòn rụm bên ngoài, mềm bùi bên trong kèm tương ớt và mayo.' },
-    { name: 'Gà rán popcorn',      categoryId: snacks.id,     price: 49_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Ức gà cắt viên chiên giòn tẩm gia vị vừa miệng, chấm xốt cay ngọt.' },
-    // Món chính
-    { name: 'Paneer Pasta',        categoryId: mains.id,      price: 68_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Mì ống penne sốt cà chua kem béo kiểu Ý kết hợp phô mai tươi đậm vị.' },
-    { name: 'Club Sandwich',       categoryId: mains.id,      price: 58_000, unitOfMeasure: 'phần',  tax: 5, showOnKds: true,  description: 'Sandwich hai tầng đầy đặn với rau tươi, phô mai và xốt đặc biệt của quán.' },
-    { name: 'Spaghetti Bolognese', categoryId: mains.id,      price: 75_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Mì Ý sợi dai trộn xốt thịt bò bằm cà chua hầm chậm và phô mai Parmesan.' },
-    // Tráng miệng
-    { name: 'Chocolate Cake',      categoryId: desserts.id,   price: 48_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh sô-cô-la hai lớp mềm ẩm, đậm vị ca cao nguyên chất.' },
-    { name: 'Gulab Jamun',         categoryId: desserts.id,   price: 30_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: false, description: 'Bánh sữa chiên vàng mềm mịn ngâm siro thảo quả ngọt dịu ấm áp.' },
-    { name: 'Tiramisu',            categoryId: desserts.id,   price: 55_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh tiramisu mềm mịn thấm đẫm cà phê espresso, kem mascarpone và ca cao.' },
-    { name: 'Berry Cheesecake',    categoryId: desserts.id,   price: 52_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh phô mai lạnh mịn béo phủ lớp mứt quả mọng chua ngọt thanh mát.' },
-  ];
-
-  const products = {};
-  for (const def of productDefs) {
-    let p = await prisma.product.findFirst({ where: { name: def.name, organizationId: defaultOrgId } });
-    if (!p) {
-      p = await prisma.product.create({ data: { ...def, organizationId: defaultOrgId } });
-    } else {
-      p = await prisma.product.update({
-        where: { id: p.id },
-        data: {
-          categoryId: def.categoryId,
-          price: def.price,
-          unitOfMeasure: def.unitOfMeasure,
-          tax: def.tax,
-          showOnKds: def.showOnKds,
-          description: def.description,
-        },
-      });
-    }
-    products[p.name] = p;
-  }
-  console.log('  ✅ Products created/updated (32)');
+  const products = await syncCatalog();
 
   /* ── 4. PAYMENT METHODS ────────────────────────────── */
   const pmDefs = [
@@ -150,14 +157,14 @@ async function main() {
       await prisma.paymentMethod.create({ data: { ...pm, organizationId: defaultOrgId } });
     }
   }
-  console.log('  ✅ Payment methods created');
+  console.log('  ✅ Đã tạo phương thức thanh toán');
 
   /* ── 5. FLOORS & TABLES ────────────────────────────── */
-  let groundFloor = await prisma.floor.findFirst({ where: { name: 'Ground Floor', organizationId: defaultOrgId } });
-  if (!groundFloor) groundFloor = await prisma.floor.create({ data: { name: 'Ground Floor', organizationId: defaultOrgId } });
+  let groundFloor = await prisma.floor.findFirst({ where: { name: 'Tầng trệt', organizationId: defaultOrgId } });
+  if (!groundFloor) groundFloor = await prisma.floor.create({ data: { name: 'Tầng trệt', organizationId: defaultOrgId } });
 
-  let rooftop = await prisma.floor.findFirst({ where: { name: 'Rooftop', organizationId: defaultOrgId } });
-  if (!rooftop) rooftop = await prisma.floor.create({ data: { name: 'Rooftop', organizationId: defaultOrgId } });
+  let rooftop = await prisma.floor.findFirst({ where: { name: 'Sân thượng', organizationId: defaultOrgId } });
+  if (!rooftop) rooftop = await prisma.floor.create({ data: { name: 'Sân thượng', organizationId: defaultOrgId } });
 
   const tablesDef = [
     { tableNumber: 'T1', seats: 2, floorId: groundFloor.id },
@@ -176,7 +183,7 @@ async function main() {
     if (!t) t = await prisma.table.create({ data: { ...def, isActive: true, organizationId: defaultOrgId } });
     tables[t.tableNumber] = t;
   }
-  console.log('  ✅ Floors & tables created');
+  console.log('  ✅ Đã tạo các tầng và bàn');
 
   /* ── 6. COUPONS ────────────────────────────────────── */
   await prisma.coupon.upsert({
@@ -194,14 +201,14 @@ async function main() {
     update: {},
     create: { code: 'FLAT10', discountType: 'PERCENTAGE', discountValue: 10, isActive: true, organizationId: defaultOrgId },
   });
-  console.log('  ✅ Coupons created (WELCOME20, SAVE50, FLAT10)');
+  console.log('  ✅ Đã tạo mã giảm giá (WELCOME20, SAVE50, FLAT10)');
 
   /* ── 7. PROMOTION ──────────────────────────────────── */
-  const existingPromo = await prisma.promotion.findFirst({ where: { name: 'Happy Hour Deal', organizationId: defaultOrgId } });
+  const existingPromo = await prisma.promotion.findFirst({ where: { name: 'Ưu đãi giờ vàng', organizationId: defaultOrgId } });
   if (!existingPromo) {
     await prisma.promotion.create({
       data: {
-        name: 'Happy Hour Deal',
+        name: 'Ưu đãi giờ vàng',
         discountType: 'PERCENTAGE',
         discountValue: 5,
         applyTo: 'ORDER',
@@ -211,7 +218,7 @@ async function main() {
       },
     });
   }
-  console.log('  ✅ Promotion created (5% off orders ≥ 90.000 ₫)');
+  console.log('  ✅ Đã tạo ưu đãi giảm 5% cho đơn từ 90.000 ₫');
 
   /* ── 8. OPEN POS SESSION ───────────────────────────── */
   // Close any stale open sessions first
@@ -228,7 +235,7 @@ async function main() {
       organizationId: defaultOrgId,
     },
   });
-  console.log('  ✅ POS session opened (9:00 AM today, by Rahul)');
+  console.log('  ✅ Rahul đã mở ca lúc 9 giờ sáng nay');
 
   /* ── pre-clean: delete any existing seeded orders ──── */
   const seedOrderNums = ['ORD-001','ORD-002','ORD-003','ORD-004','ORD-005','ORD-006','ORD-007','ORD-008'];
@@ -248,7 +255,7 @@ async function main() {
   {
     const lines = [
       { productId: products['Cappuccino'].id,    quantity: 2, unitPrice: Number(products['Cappuccino'].price) },
-      { productId: products['Veg Sandwich'].id,  quantity: 2, unitPrice: Number(products['Veg Sandwich'].price) },
+      { productId: products['Sandwich rau củ'].id,  quantity: 2, unitPrice: Number(products['Sandwich rau củ'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -271,11 +278,11 @@ async function main() {
   // ORD-002: PAID — CARD — Table T2 — with WELCOME20 coupon
   {
     const lines = [
-      { productId: products['Cold Coffee'].id,   quantity: 2, unitPrice: Number(products['Cold Coffee'].price) },
-      { productId: products['Paneer Pasta'].id,  quantity: 1, unitPrice: Number(products['Paneer Pasta'].price) },
-      { productId: products['Chocolate Cake'].id,quantity: 1, unitPrice: Number(products['Chocolate Cake'].price) },
+      { productId: products['Cà phê sữa lạnh'].id,   quantity: 2, unitPrice: Number(products['Cà phê sữa lạnh'].price) },
+      { productId: products['Mì Ý phô mai paneer'].id,  quantity: 1, unitPrice: Number(products['Mì Ý phô mai paneer'].price) },
+      { productId: products['Bánh sô cô la'].id,quantity: 1, unitPrice: Number(products['Bánh sô cô la'].price) },
     ];
-    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0); // 198,000 VND
+    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     const discountAmount = subtotal * 0.20; // WELCOME20 = 20%
     const afterDiscount = subtotal - discountAmount;
     const taxAmount = afterDiscount * 0.05;
@@ -302,7 +309,7 @@ async function main() {
   {
     const lines = [
       { productId: products['Espresso'].id,      quantity: 3, unitPrice: Number(products['Espresso'].price) },
-      { productId: products['Cheese Toast'].id,  quantity: 3, unitPrice: Number(products['Cheese Toast'].price) },
+      { productId: products['Bánh mì nướng phô mai'].id,  quantity: 3, unitPrice: Number(products['Bánh mì nướng phô mai'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     await prisma.order.create({
@@ -325,10 +332,10 @@ async function main() {
   // ORD-004: PAID — CASH — Takeaway (no table) — with SAVE50 coupon
   {
     const lines = [
-      { productId: products['Club Sandwich'].id, quantity: 1, unitPrice: Number(products['Club Sandwich'].price) },
-      { productId: products['Mango Lassi'].id,   quantity: 2, unitPrice: Number(products['Mango Lassi'].price) },
+      { productId: products['Sandwich nhiều tầng'].id, quantity: 1, unitPrice: Number(products['Sandwich nhiều tầng'].price) },
+      { productId: products['Lassi xoài'].id,   quantity: 2, unitPrice: Number(products['Lassi xoài'].price) },
     ];
-    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0); // 126,000 VND
+    const subtotal = lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0);
     const discountAmount = 15_000; // SAVE50
     const afterDiscount = subtotal - discountAmount;
     const taxAmount = afterDiscount * 0.05;
@@ -348,14 +355,14 @@ async function main() {
       },
     });
   }
-  console.log('  ✅ 4 PAID orders created');
+  console.log('  ✅ Đã tạo 4 đơn đã thanh toán');
 
   // ORD-005: SENT_TO_KITCHEN — Table T3 (shows on KDS)
   {
     const lines = [
-      { productId: products['Masala Chai'].id,   quantity: 2, unitPrice: Number(products['Masala Chai'].price) },
-      { productId: products['Paneer Pasta'].id,  quantity: 1, unitPrice: Number(products['Paneer Pasta'].price) },
-      { productId: products['Gulab Jamun'].id,   quantity: 2, unitPrice: Number(products['Gulab Jamun'].price) },
+      { productId: products['Trà sữa Masala'].id,   quantity: 2, unitPrice: Number(products['Trà sữa Masala'].price) },
+      { productId: products['Mì Ý phô mai paneer'].id,  quantity: 1, unitPrice: Number(products['Mì Ý phô mai paneer'].price) },
+      { productId: products['Bánh sữa Gulab Jamun'].id,   quantity: 2, unitPrice: Number(products['Bánh sữa Gulab Jamun'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -393,9 +400,9 @@ async function main() {
   // ORD-006: SENT_TO_KITCHEN — Table R2 (shows on KDS — URGENT, 18 min old)
   {
     const lines = [
-      { productId: products['Cold Coffee'].id,     quantity: 1, unitPrice: Number(products['Cold Coffee'].price) },
-      { productId: products['Club Sandwich'].id,   quantity: 2, unitPrice: Number(products['Club Sandwich'].price) },
-      { productId: products['Chocolate Cake'].id,  quantity: 1, unitPrice: Number(products['Chocolate Cake'].price) },
+      { productId: products['Cà phê sữa lạnh'].id,     quantity: 1, unitPrice: Number(products['Cà phê sữa lạnh'].price) },
+      { productId: products['Sandwich nhiều tầng'].id,   quantity: 2, unitPrice: Number(products['Sandwich nhiều tầng'].price) },
+      { productId: products['Bánh sô cô la'].id,  quantity: 1, unitPrice: Number(products['Bánh sô cô la'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -429,13 +436,13 @@ async function main() {
       },
     });
   }
-  console.log('  ✅ 2 SENT_TO_KITCHEN orders created (visible on KDS)');
+  console.log('  ✅ Đã tạo 2 đơn gửi bếp');
 
   // ORD-007: DRAFT — Table T4
   {
     const lines = [
-      { productId: products['Iced Americano'].id, quantity: 2, unitPrice: Number(products['Iced Americano'].price) },
-      { productId: products['Veg Sandwich'].id,   quantity: 1, unitPrice: Number(products['Veg Sandwich'].price) },
+      { productId: products['Americano đá'].id, quantity: 2, unitPrice: Number(products['Americano đá'].price) },
+      { productId: products['Sandwich rau củ'].id,   quantity: 1, unitPrice: Number(products['Sandwich rau củ'].price) },
     ];
     const { subtotal, taxAmount, total } = buildOrder(lines);
     const order = await prisma.order.create({
@@ -453,7 +460,7 @@ async function main() {
     });
     await prisma.table.update({ where: { id: tables['T4'].id }, data: { currentOrderId: order.id } });
   }
-  console.log('  ✅ 1 DRAFT order created (Table T4 shows as occupied)');
+  console.log('  ✅ Đã tạo 1 đơn nháp tại bàn T4');
 
   // ORD-008: CANCELLED — Table T5
   {
@@ -475,7 +482,7 @@ async function main() {
       },
     });
   }
-  console.log('  ✅ 1 CANCELLED order created');
+  console.log('  ✅ Đã tạo 1 đơn đã hủy');
 
   /* ── 10. Session totals snapshot ───────────────────── */
   const paidOrders = await prisma.order.findMany({
@@ -487,17 +494,25 @@ async function main() {
     data: { totalOrders: paidOrders.length, totalRevenue: sessionRevenue },
   });
 
-  console.log('\n🎉 Seed complete! Summary:');
-  console.log(`   👤 Users:       3 (1 admin, 2 employees)`);
-  console.log(`   🏷️  Categories:  7`);
-  console.log(`   🛍️  Products:    32`);
-  console.log(`   🪑 Tables:      8 (2 floors)`);
-  console.log(`   🎫 Coupons:     3`);
-  console.log(`   📋 Orders:      8 (4 PAID, 2 KITCHEN, 1 DRAFT, 1 CANCELLED)`);
-  console.log(`   💰 Revenue:     ${sessionRevenue.toLocaleString('vi-VN')} ₫`);
-  console.log(`\n   🔑 Login: admin@cafe.com / Admin@123`);
+  console.log('\n🎉 Đã tạo xong dữ liệu mẫu.');
+  console.log(`   👤 Tài khoản:       3 (1 quản trị viên, 2 nhân viên)`);
+  console.log(`   🏷️  Danh mục:  7`);
+  console.log(`   🛍️  Món:    32`);
+  console.log(`   🪑 Bàn:      8 (2 tầng)`);
+  console.log(`   🎫 Mã giảm giá:     3`);
+  console.log(`   📋 Đơn hàng:      8 (4 đã thanh toán, 2 đã gửi bếp, 1 nháp, 1 đã hủy)`);
+  console.log(`   💰 Doanh thu:     ${sessionRevenue.toLocaleString('vi-VN')} ₫`);
+  console.log(`\n   🔑 Đăng nhập: admin@cafe.com / Admin@123`);
 }
 
-main()
+async function setup() {
+  const existingShop = await prisma.organization.findUnique({ where: { id: defaultOrgId } });
+  if (existingShop && await prisma.user.count({ where: { organizationId: defaultOrgId } })) {
+    return syncCatalog();
+  }
+  return main();
+}
+
+(process.argv.includes('--setup') ? setup() : main())
   .catch((e) => { console.error(e); process.exit(1); })
   .finally(() => prisma.$disconnect());
