@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const { discounts, discountTopics } = require('./discounts');
+const { shopQuery } = require('./shopQueries');
 
 test('best coupon asks for a subtotal then compares fixed and percentage amounts locally', async () => {
   const db = { coupon:{findMany:async ({where})=>{
@@ -14,6 +15,9 @@ test('best coupon asks for a subtotal then compares fixed and percentage amounts
   assert.match(prompt.text,/bao nhiêu tiền/);
   const history = [{role:'user',content:question},{role:'assistant',content:prompt.text}];
   assert.deepEqual(discountTopics('tầm 50k nha',history),['bestCoupon']);
+  assert.deepEqual(discountTopics('100.000 đồng',history),['bestCoupon']);
+  assert.match((await shopQuery(db,'shop','100.000 đồng',history)).text,/RATE.*20\.000.*80\.000/);
+  assert.match((await discounts.bestCoupon.run(db,'shop','Đơn 100000 đồng thì nên dùng mã giảm giá nào lợi nhất?')).text,/RATE.*20\.000.*80\.000/);
   assert.match((await discounts.bestCoupon.run(db,'shop','tầm 50k nha')).text,/FIX.*15\.000.*35\.000/);
   assert.match((await discounts.bestCoupon.run(db,'shop','đơn 120.000đ')).text,/RATE.*24\.000.*96\.000/);
   assert.match((await discounts.bestCoupon.run(db,'shop','50k hay 120k')).text,/bao nhiêu tiền/);

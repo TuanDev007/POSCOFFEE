@@ -27,7 +27,7 @@ function discountTopics(question, history = []) {
   if (direct.length) return direct;
   const last = history.at(-1);
   if (last?.role === 'assistant' && last.content === subtotalPrompt &&
-      /^(?:(?:don|tam|khoang|la|het|gia|nay|minh|co)\s+)*[\d.,]+\s*(?:k|nghin|ngan|d|vnd|₫)(?:\s+(?:nha|nhe|a|thoi|em|do))*[.!?]*$/.test(q.trim())) return ['bestCoupon'];
+      /^(?:(?:don|tam|khoang|la|het|gia|nay|minh|co)\s+)*[\d.,]+\s*(?:k|nghin|ngan|d|dong|vnd|₫)(?:\s+(?:nha|nhe|a|thoi|em|do))*[.!?]*$/.test(q.trim())) return ['bestCoupon'];
   const reference = /^(?:con\b|the\b|vay\b|chung\b|ma do\b|chuong trinh do\b|cac ma\b|co ma nao\b)/.test(q);
   const detail = /tat|bat|ap dung|hoat dong|hieu luc|su dung|dung|luot|tat ca|het han|giam/.test(q);
   if (!reference || !detail || /\b(doanh thu|nhan vien|so ban|don hang)\b/.test(q)) return [];
@@ -126,7 +126,7 @@ async function bestCoupon(db, organizationId, question) {
   check(typeof organizationId === 'string' && organizationId.trim(), 'Thiếu cơ sở.', 403);
   const q = normalized(question);
   if (historicalPattern.test(q)) return {text:'Mình chỉ so sánh được các mã đang hoạt động.'};
-  const values = [...q.matchAll(/(?<![\w.,])(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(k\b|nghin\b|ngan\b|d\b|vnd\b|₫)/g)];
+  const values = [...q.matchAll(/(?<![\w.,])(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(k\b|nghin\b|ngan\b|d\b|dong\b|vnd\b|₫)/g)];
   const subtotal = values.length === 1 && Number(values[0][1].replace(/[.,]/g, '')) *
     (['k','nghin','ngan'].includes(values[0][2]) ? 1000 : 1);
   if (!Number.isSafeInteger(subtotal) || subtotal <= 0) {

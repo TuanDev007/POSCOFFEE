@@ -113,6 +113,22 @@ test('admin user activity never needs the provider or menu, even after greeting'
   await assert.rejects(prepare(db,{...row,features:{reports:false}},body),{status:403});
 });
 
+test('attachments and alerts do not misrepresent an unqueried menu as empty', async () => {
+  const row = {organizationId:'test',secret:'mock',enabled:true};
+  const db = {order:{count:async()=>0},kdsTicket:{count:async()=>0}};
+  for (const input of [
+    {message:'Phân tích cảnh báo pha chế'},
+    {message:'Đọc món trong tệp',document:'Trà đào,2,35000'},
+    {message:'Đọc món trong ảnh',image:'data:image/png;base64,AAAA'},
+  ]) {
+    const task = await prepare(db,row,{scope:'admin',...input});
+    const payload = JSON.parse(task.prompt);
+    assert.equal(payload.menu,undefined);
+    assert.equal(payload.menuSummary,undefined);
+    if (!input.document && !input.image) assert.deepEqual(payload.warnings,[]);
+  }
+});
+
 test('revenue advice retains the chart period, provides actions on timeout and respects a new period', async () => {
   const db = {order:{findMany:async()=>[]},orderLine:{groupBy:async()=>[]}};
   const row = {organizationId:'test',secret:'mock',enabled:true};
@@ -122,6 +138,7 @@ test('revenue advice retains the chart period, provides actions on timeout and r
   const task = await prepare(db,row,body);
   assert.ok(task.system);
   assert.doesNotMatch(task.prompt,/999999/);
+  assert.equal(JSON.parse(task.prompt).goal,body.message);
   assert.match(task.fallback.text,/7 ngày gần nhất/);
   assert.match(task.fallback.text,/kiểm tra/i);
   assert.equal(task.fallback.chart,undefined);

@@ -12,8 +12,9 @@ function combine(results) {
   return {text: valid.map(result => result.text).join('\n\n')};
 }
 
-function directTopics(q, history) {
-  const ids = new Set(discountTopics(q, history));
+function directTopics(q, history, message = q) {
+  // Preserve thousands separators in replies such as "100.000 đồng".
+  const ids = new Set(discountTopics(message, history));
   if (isUserActivity(q)) ids.add('userActivity');
   for (const [id, tool] of Object.entries(operations)) {
     if (tool.matches.test(q)) ids.add(id);
@@ -93,7 +94,7 @@ async function tableSummary(db, organizationId) {
 async function shopQuery(db, organizationId, message, history, now = Date.now()) {
   check(typeof organizationId === 'string' && organizationId.trim(), 'Thiếu cơ sở.', 403);
   const q = resolveQuestion(message,history);
-  const topics = directTopics(q, history);
+  const topics = directTopics(q, history, message);
   if (topics.length) {
     const result = combine(await Promise.all(topics.map(id => runTopic(id, db, organizationId, message, q, history, now))));
     if (result) return result;

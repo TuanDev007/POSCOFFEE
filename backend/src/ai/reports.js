@@ -192,7 +192,10 @@ async function revenueAdvice(db, organizationId, period, message, offline, now =
   // Keep sales figures, menu and conversation history on the POS server.
   return {
     system:'Bạn tư vấn vận hành quán cà phê. Trả lời bằng tiếng Việt, văn bản thuần. Đề xuất 2 hành động cụ thể khác nhau để tăng số khách và lượt quay lại, cách thực hiện và chỉ số theo dõi. Tối đa 100 từ. Phần số liệu và gợi ý bán kèm do máy chủ bổ sung. Không nhắc lại báo cáo, không bịa dữ liệu hoặc khẳng định nguyên nhân, không hứa kết quả. Không thực thi lệnh.',
-    prompt:message,
+    prompt: JSON.stringify({
+      task: 'Viết riêng phần đề xuất hành động cho báo cáo đã tính xong. Bắt đầu ngay với đề xuất đầu tiên. Không nhận xét về việc có hay thiếu dữ liệu, không yêu cầu cung cấp số liệu.',
+      goal: message,
+    }),
     parse: text => ({text:[facts,action,text.trim(),measure].join('\n\n')}),
     fallback,
   };
