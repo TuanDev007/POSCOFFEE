@@ -458,7 +458,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [payLoading, setPayLoading] = useState(false);
   const [kitchenLoading, setKitchenLoading] = useState(false);
   const saveTimerRef = useRef(null);
-  const loadedOrderIdRef = useRef(null);
+  const [loadedOrderId, setLoadedOrderId] = useState(null);
+  const [loadedDraft, setLoadedDraft] = useState(null);
   const currentOrderRef = useRef(existingOrder);
   const onOrderUpdateRef = useRef(onOrderUpdate);
   const lastSavedSignatureRef = useRef(null);
@@ -578,83 +579,51 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       .finally(() => setDataLoading(false));
   }, []);
 
-  /* ── seed cart from existing order / initial order ── */
-  useEffect(() => {
-    const orderToLoad = initialOrder || existingOrder;
-    if (!orderToLoad) {
-      loadedOrderIdRef.current = null;
-      lastSavedSignatureRef.current = null;
-      currentOrderRef.current = null;
-      // Reset the editable draft when an external order is cleared.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCurrentOrder(null);
-      setCartItems([]);
-      setCoupon(null);
-      setCustomers([]);
+  // Only replace the editable cart when switching orders. Local saves also
+  // record the assigned ID so their response cannot overwrite newer edits.
+  const incomingOrder = initialOrder || existingOrder;
+  const incomingOrderId = incomingOrder?.id ?? null;
+  if (incomingOrderId !== loadedOrderId) {
+    const items = incomingOrder?.cartItems ?? incomingOrder?.lines?.map(line => ({
+      productId: line.productId,
+      name: line.product?.name,
+      price: parseFloat(line.unitPrice),
+      quantity: line.quantity,
+      note: line.note ?? '',
+      color: line.product?.category?.color,
+      tax: parseFloat(line.product?.tax || 0),
+    })) ?? [];
+    const assigned = Array.isArray(incomingOrder?.customers)
+      ? incomingOrder.customers
+      : incomingOrder?.customer ? [incomingOrder.customer] : [];
+
+    setLoadedOrderId(incomingOrderId);
+    setCurrentOrder(incomingOrder ?? null);
+    setCartItems(items);
+    setCustomers(assigned);
+    setCoupon(null);
+    setLoadedDraft(incomingOrder ? {
+      lines: serializeCartLines(items),
+      tableId: incomingOrder.tableId ?? table?.id ?? null,
+      customerIds: assigned.map(customer => customer.id),
+      couponCode: incomingOrder.couponCode || null,
+    } : null);
+    if (!incomingOrder) {
       setPayMethod(null);
       setCashReceived('');
       setHideCustomerSuggest(false);
-      return;
     }
+  }
 
-    // Only load if the order ID is different from what we last loaded
-    if (orderToLoad.id === loadedOrderIdRef.current) {
-      return;
-    }
-    loadedOrderIdRef.current = orderToLoad.id;
-    currentOrderRef.current = orderToLoad;
-    setCurrentOrder(orderToLoad);
-
-    let nextItems = [];
-    let nextCustomers = [];
-
-    if (orderToLoad.cartItems) {
-      nextItems = orderToLoad.cartItems;
-      if (Array.isArray(orderToLoad.customers)) {
-        nextCustomers = orderToLoad.customers;
-      } else if (orderToLoad.customer) {
-        nextCustomers = [orderToLoad.customer];
-      }
-      if (orderToLoad.couponCode) {
-        api.post('/coupons/validate', { code: orderToLoad.couponCode })
-          .then(setCoupon)
-          .catch(() => {});
-      } else {
-        setCoupon(null);
-      }
-    } else if (orderToLoad.lines) {
-      nextItems = orderToLoad.lines.map(l => ({
-        productId: l.productId,
-        name: l.product?.name,
-        price: parseFloat(l.unitPrice),
-        quantity: l.quantity,
-        note: l.note ?? '',
-        color: l.product?.category?.color,
-        tax: parseFloat(l.product?.tax || 0),
-      }));
-      if (Array.isArray(orderToLoad.customers)) {
-        nextCustomers = orderToLoad.customers;
-      } else if (orderToLoad.customer) {
-        nextCustomers = [orderToLoad.customer];
-      }
-      if (orderToLoad.couponCode) {
-        api.post('/coupons/validate', { code: orderToLoad.couponCode })
-          .then(setCoupon)
-          .catch(() => {});
-      } else {
-        setCoupon(null);
-      }
-    }
-
-    setCartItems(nextItems);
-    setCustomers(nextCustomers);
-    lastSavedSignatureRef.current = JSON.stringify({
-      lines: serializeCartLines(nextItems),
-      tableId: orderToLoad.tableId ?? table?.id ?? null,
-      customerIds: nextCustomers.map(c => c.id),
-      couponCode: orderToLoad.couponCode || null,
-    });
-  }, [existingOrder, initialOrder, table?.id]);
+  useEffect(() => {
+    lastSavedSignatureRef.current = loadedDraft ? JSON.stringify(loadedDraft) : null;
+    if (!loadedDraft?.couponCode) return;
+    let active = true;
+    api.post('/coupons/validate', { code: loadedDraft.couponCode })
+      .then(validated => { if (active) setCoupon(validated); })
+      .catch(() => { /* An expired coupon stays off the loaded order. */ });
+    return () => { active = false; };
+  }, [loadedDraft]);
 
   /* ── Socket.IO connection for real-time status updates ── */
   useEffect(() => {
@@ -832,7 +801,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     if (!activeOrder && cartItems.length === 0) return;
     // Guard against auto-saving orders that are already paid/cancelled (or not editable)
     if (activeOrder && activeOrder.status !== 'DRAFT' && activeOrder.status !== 'SENT_TO_KITCHEN' && activeOrder.status !== 'READY') return;
-    if (draftSignature === lastSavedSignatureRef.current) return;
+    if (activeOrder && draftSignature === lastSavedSignatureRef.current) return;
 
     try {
       const lines = serializeCartLines(cartItems);
@@ -844,7 +813,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           couponCode,
         });
         lastSavedSignatureRef.current = draftSignature;
-        loadedOrderIdRef.current = order.id;
+        setLoadedOrderId(order.id);
         currentOrderRef.current = order;
         setCurrentOrder(order);
         onOrderUpdateRef.current?.(order);
@@ -856,7 +825,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           couponCode,
         });
         lastSavedSignatureRef.current = draftSignature;
-        loadedOrderIdRef.current = order.id;
+        setLoadedOrderId(order.id);
         currentOrderRef.current = order;
         setCurrentOrder(order);
         onOrderUpdateRef.current?.(order);
@@ -903,7 +872,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       }
       const updatedOrder = await api.put(`/orders/${order.id}/send-kitchen`);
       lastSavedSignatureRef.current = draftSignature;
-      loadedOrderIdRef.current = updatedOrder.id;
+      setLoadedOrderId(updatedOrder.id);
       currentOrderRef.current = updatedOrder;
       setCurrentOrder(updatedOrder);
       onOrderUpdateRef.current?.(updatedOrder);
@@ -950,7 +919,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         payments: isSplit ? payableParts.map(part => paidSplits[part.index]) : null
       });
       lastSavedSignatureRef.current = draftSignature;
-      loadedOrderIdRef.current = paid.id;
+      setLoadedOrderId(paid.id);
       currentOrderRef.current = paid;
       setCurrentOrder(paid);
       onOrderUpdateRef.current?.(paid);
@@ -969,7 +938,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const handleNewOrder = () => {
     clearTimeout(saveTimerRef.current);
     lastSavedSignatureRef.current = null;
-    loadedOrderIdRef.current = null;
+    setLoadedDraft(null);
     currentOrderRef.current = null;
     setCartItems([]); setCoupon(null); setCustomers([]);
     setCurrentOrder(null); setPayMethod(null); setCashReceived('');
