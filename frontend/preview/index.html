@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      if (sessionStorage.getItem('preview-theme') === 'light') document.documentElement.dataset.theme = 'light'
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/fonts/be-vietnam-pro/font.css" />
+    <title>Cafe POS · Xem thử giao diện</title>
+  </head>
+  <body>
+    <div id="preview-tools"></div>
+    <div id="root"></div>
+    <script type="module" src="/main.jsx"></script>
+  </body>
+</html>
