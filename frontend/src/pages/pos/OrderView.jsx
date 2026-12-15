@@ -338,7 +338,9 @@ function CustomerModal({ onAssign, onClose }) {
         const url = search.trim() ? `/customers?search=${search}` : '/customers';
         const res = await api.get(url);
         setCustomers(res || []);
-      } catch {}
+      } catch {
+        // Keep the previous results available if the search request fails.
+      }
     };
 
     if (search.length === 0) {
@@ -413,14 +415,13 @@ function CustomerModal({ onAssign, onClose }) {
 /* ─────────────────────────────────────────────────────────
    MAIN: ORDER VIEW
 ───────────────────────────────────────────────────────── */
-export default function OrderView({ table, session, existingOrder, initialOrder, onOrderComplete, onOrderUpdate, onTableClick }) {
+export default function OrderView({ table, session, existingOrder, initialOrder, onOrderComplete, onOrderUpdate }) {
   const { user } = useAuthStore();
   /* ── data ── */
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [promotions, setPromotions] = useState([]);
-  const [activePromos, setActivePromos] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
 
   /* ── cart ── */
@@ -478,16 +479,15 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [activeSplitIdx, setActiveSplitIdx] = useState(null);
   const [itemAssignments, setItemAssignments] = useState({});
 
-  useEffect(() => {
-    if (!showPayment) {
-      setIsSplit(false);
-      setSplitMode('equal');
-      setEqualCount(2);
-      setPaidSplits([]);
-      setActiveSplitIdx(null);
-      setItemAssignments({});
-    }
-  }, [showPayment]);
+  const closePayment = () => {
+    setShowPayment(false);
+    setIsSplit(false);
+    setSplitMode('equal');
+    setEqualCount(2);
+    setPaidSplits([]);
+    setActiveSplitIdx(null);
+    setItemAssignments({});
+  };
 
   const getEqualSplits = () => {
     const share = Math.floor(total / equalCount);
@@ -585,6 +585,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       loadedOrderIdRef.current = null;
       lastSavedSignatureRef.current = null;
       currentOrderRef.current = null;
+      // Reset the editable draft when an external order is cleared.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCurrentOrder(null);
       setCartItems([]);
       setCoupon(null);
@@ -693,8 +695,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   /* ── sync external search ── */
 
   /* ─── Promotions check ─── */
-  const checkPromotions = (cartItems) => {
-    const subtotal = cartItems.reduce((s, i) => s + (i.price || i.unitPrice || 0) * i.quantity, 0);
+  const subtotal = cartItems.reduce((s, i) => s + (i.price || i.unitPrice || 0) * i.quantity, 0);
+  const getActivePromotions = () => {
     const triggered = [];
 
     promotions.forEach(promo => {
@@ -719,17 +721,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       }
     });
 
-    setActivePromos(triggered);
+    return triggered;
   };
-
-  useEffect(() => {
-    checkPromotions(cartItems);
-  }, [cartItems, promotions]);
 
 
 
   /* ────── computed values ────── */
-  const subtotal = cartItems.reduce((s, i) => s + (i.price || i.unitPrice || 0) * i.quantity, 0);
+  const activePromos = getActivePromotions();
   const promoDiscount = activePromos.reduce((s, p) => s + p.discount, 0);
   
   const couponData = coupon;
@@ -818,11 +816,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const removeItem = (idx) => setCartItems(prev => prev.filter((_, i) => i !== idx));
 
   /* ────── save draft ────── */
+  const tableId = table?.id || null;
+  const couponCode = coupon?.code || null;
   const draftSignature = JSON.stringify({
     lines: serializeCartLines(cartItems),
-    tableId: table?.id || null,
+    tableId,
     customerIds: customers.map(c => c.id),
-    couponCode: coupon?.code || null,
+    couponCode,
   });
 
   const saveDraft = useCallback(async () => {
@@ -839,9 +839,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       if (activeOrder) {
         const order = await api.put(`/orders/${activeOrder.id}`, {
           lines,
-          tableId: table?.id || null,
+          tableId,
           customerIds: customers.map(c => c.id),
-          couponCode: coupon?.code || null,
+          couponCode,
         });
         lastSavedSignatureRef.current = draftSignature;
         loadedOrderIdRef.current = order.id;
@@ -851,9 +851,9 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       } else {
         const order = await api.post('/orders', {
           lines, sessionId: session.id,
-          tableId: table?.id || null,
+          tableId,
           customerIds: customers.map(c => c.id),
-          couponCode: coupon?.code || null,
+          couponCode,
         });
         lastSavedSignatureRef.current = draftSignature;
         loadedOrderIdRef.current = order.id;
@@ -861,8 +861,10 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         setCurrentOrder(order);
         onOrderUpdateRef.current?.(order);
       }
-    } catch {}
-  }, [cartItems, session, table?.id, customers, coupon?.code, draftSignature]);
+    } catch {
+      // Retain the draft in the cart for the next save attempt.
+    }
+  }, [cartItems, session, tableId, customers, couponCode, draftSignature]);
 
   /* debounce draft save */
   useEffect(() => {
@@ -954,7 +956,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       onOrderUpdateRef.current?.(paid);
       setPaidOrder(paid);
       setShowReceipt(true);
-      setShowPayment(false);
+      closePayment();
       toast.success(`Đã thu ${formatVND(paid.total)}`, {
         duration: 3000,
         style: { background: '#064e3b', color: '#a7f3d0', border: '1px solid #059669' },
@@ -983,7 +985,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const MUTED  = '#64748B';
   const BORDER = '#E2E8F0';
   const ACCENT = '#8B5CF6';
-  const AMBER  = '#FBBF24';
   const EMERALD= '#34D399';
   const PINK   = '#F472B6';
   const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
@@ -1431,7 +1432,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 <div className="text-3xl font-black mt-0.5" style={{ color: ACCENT, fontFamily: FONT_H }}>{formatVND(total)}</div>
                 {table && <div className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>Bàn {table.tableNumber.toUpperCase()}</div>}
               </div>
-              <button onClick={() => setShowPayment(false)} aria-label="Đóng thanh toán"
+              <button onClick={closePayment} aria-label="Đóng thanh toán"
                 className="w-9 h-9 rounded-xl flex items-center justify-center transition border-2"
                 style={{ background: WHITE, color: MUTED, borderColor: BORDER }}>
                 <X size={16} strokeWidth={2.5} />

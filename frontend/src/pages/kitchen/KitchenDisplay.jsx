@@ -4,7 +4,7 @@ import { io } from 'socket.io-client';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
-import { Coffee, ArrowLeft, Flame, Clock, CheckCircle2, Settings, Utensils, Loader2, Check, AlertCircle, AlertTriangle, Volume2, VolumeX, Play, ShoppingBag, RotateCcw, ChefHat } from 'lucide-react';
+import { Coffee, Flame, Clock, CheckCircle2, Utensils, Loader2, Check, AlertCircle, AlertTriangle, ShoppingBag, RotateCcw, ChefHat } from 'lucide-react';
 
 /* ─────────────────────────────────────────────────────────
    HELPERS
@@ -257,7 +257,7 @@ export default function KitchenDisplay() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('');
   const [categories, setCategories] = useState([]);
-  const [soundEnabled, setSoundEnabled] = useState(() => {
+  const [soundEnabled] = useState(() => {
     const saved = localStorage.getItem('kds_sound_enabled');
     return saved !== null ? saved === 'true' : true;
   });
@@ -280,27 +280,10 @@ export default function KitchenDisplay() {
       if (!audioRef.current) audioRef.current = new Audio('/notify.mp3');
       audioRef.current.currentTime = 0;
       audioRef.current.play().catch(() => { });
-    } catch { }
-  }, [soundEnabled]);
-
-  const toggleSound = () => {
-    setSoundEnabled(prev => {
-      const next = !prev;
-      localStorage.setItem('kds_sound_enabled', String(next));
-      return next;
-    });
-  };
-
-  const handleTestSound = () => {
-    try {
-      if (!audioRef.current) audioRef.current = new Audio('/notify.mp3');
-      audioRef.current.currentTime = 0;
-      audioRef.current.play().catch(() => { });
-      toast.success('Đã phát âm báo thử.');
     } catch {
-      toast.error('Không thể phát âm báo');
+      // Audio may be unavailable while the kitchen display continues updating.
     }
-  };
+  }, [soundEnabled]);
 
   /* ── Fetch initial tickets ── */
   useEffect(() => {
@@ -390,7 +373,7 @@ export default function KitchenDisplay() {
     });
 
     return () => { socket.disconnect(); };
-  }, [playNotify]);
+  }, [playNotify, user?.organizationId]);
 
   /* ── Stage Update ── */
   const handleStageUpdate = async (ticketId, stage) => {

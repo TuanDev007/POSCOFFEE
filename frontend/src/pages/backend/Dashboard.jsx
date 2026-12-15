@@ -207,7 +207,7 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {recentOrders.map((o, i) => {
+                {recentOrders.map(o => {
                   const st = STATUS_MAP[o.status] || { label: o.status, color: '#94A3B8', icon: Clock };
                   const StatusIcon = st.icon;
                   return (

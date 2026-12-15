@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell, ResponsiveContainer
@@ -9,7 +9,7 @@ import { formatVND } from '../../utils/currency.js';
 import toast from 'react-hot-toast';
 import {
   BarChart3, Clipboard, Coins, Trophy, CreditCard, Tag,
-  Printer, FileSpreadsheet, FileText, AlertTriangle
+  Printer, FileSpreadsheet, FileText
 } from 'lucide-react';
 
 const REPORT_PERIODS = { today: 'Hôm nay', week: 'Tuần này', month: 'Tháng này', custom: 'Khoảng thời gian tùy chọn' };
@@ -97,35 +97,46 @@ function buildPrintHTML(data, period) {
   ].join('');
 }
 
+const INITIAL_PERIOD = 'today';
+
+function requestReport({ period, employeeId, customFrom, customTo }) {
+  const params = new URLSearchParams({ period });
+  if (period === 'custom') {
+    if (customFrom) params.set('from', customFrom);
+    if (customTo) params.set('to', customTo);
+  }
+  if (employeeId) params.set('employeeId', employeeId);
+  return api.get(`/reports/dashboard?${params}`);
+}
+
 export default function Reports() {
-  const [period, setPeriod]         = useState('today');
+  const [period, setPeriod]         = useState(INITIAL_PERIOD);
   const [employeeId, setEmployeeId] = useState('');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo]     = useState('');
   const [employees, setEmployees]   = useState([]);
   const [data, setData]             = useState(null);
-  const [loading, setLoading]       = useState(false);
+  const [loading, setLoading]       = useState(true);
 
   useEffect(() => {
-    api.get('/users').then(setEmployees).catch(() => {});
-    fetchReport();
-    // eslint-disable-next-line
+    let active = true;
+    api.get('/users')
+      .then(users => { if (active) setEmployees(users); })
+      .catch(() => {});
+    requestReport({ period: INITIAL_PERIOD })
+      .then(report => { if (active) setData(report); })
+      .catch(() => { if (active) toast.error('Không thể tải báo cáo'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
-  const fetchReport = useCallback(async () => {
+  const fetchReport = async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({ period });
-      if (period === 'custom') {
-        if (customFrom) params.set('from', customFrom);
-        if (customTo) params.set('to', customTo);
-      }
-      if (employeeId) params.set('employeeId', employeeId);
-      const res = await api.get(`/reports/dashboard?${params}`);
-      setData(res);
+      setData(await requestReport({ period, employeeId, customFrom, customTo }));
     } catch { toast.error('Không thể tải báo cáo'); }
     finally { setLoading(false); }
-  }, [period, employeeId, customFrom, customTo]);
+  };
 
   /* ── PDF: hidden iframe (no popup blocker) ──────────── */
   const handleExportPDF = () => {
@@ -460,7 +471,7 @@ export default function Reports() {
                     <th className="px-4 py-2.5 text-right font-bold">Thời gian</th>
                   </tr></thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(data.topOrders||[]).map((o,i) => (
+                    {(data.topOrders||[]).map(o => (
                       <tr key={o.id} className="hover:bg-slate-50/50 transition">
                         <td className="px-4 py-2.5 text-blue-500 font-mono font-bold text-xs">{o.orderNumber}</td>
                         <td className="px-4 py-2.5 text-right text-slate-800 font-black">{formatVND(o.total)}</td>

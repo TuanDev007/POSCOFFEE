@@ -37,7 +37,7 @@ function orderLabel(order) {
   return order.status === 'READY' ? 'Đã xong' : order.status === 'SENT_TO_KITCHEN' ? 'Đang chế biến' : 'Đơn nháp';
 }
 
-export default function FloorPopup({ onSelect, onNoTable, onClose, session, isInline = false }) {
+export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = false }) {
   const [previewId, setPreviewId] = useState(null);
   const [floors, setFloors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,7 +51,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, session, isIn
         if (floorsRes.length > 0) {
           setSelectedFloorId(floorsRes[0].id);
         }
-      } catch (e) {
+      } catch {
         toast.error('Không tải được sơ đồ bàn');
       } finally {
         setLoading(false);

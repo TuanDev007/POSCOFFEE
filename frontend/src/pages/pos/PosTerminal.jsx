@@ -23,7 +23,7 @@ import {
 function useSessionTimer(openedAt) {
   const [elapsed, setElapsed] = useState('');
   useEffect(() => {
-    if (!openedAt) { setElapsed(''); return; }
+    if (!openedAt) return;
     const tick = () => {
       const ms = Date.now() - new Date(openedAt);
       const totalMins = Math.floor(ms / 60000);
@@ -31,11 +31,14 @@ function useSessionTimer(openedAt) {
       const mins = totalMins % 60;
       setElapsed(hrs > 0 ? `${hrs} giờ ${mins} phút` : `${mins} phút`);
     };
-    tick();
+    const initialTick = setTimeout(tick, 0);
     const id = setInterval(tick, 60000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(initialTick);
+      clearInterval(id);
+    };
   }, [openedAt]);
-  return elapsed;
+  return openedAt ? elapsed : '';
 }
 
 const FONT_HEADING = "'Be Vietnam Pro', system-ui, sans-serif";
@@ -93,13 +96,6 @@ export default function PosTerminal() {
 
   const sessionTimer = useSessionTimer(session?.openedAt);
 
-  const fetchDashStats = async () => {
-    try {
-      const data = await api.get('/reports/dashboard?period=today');
-      setDashStats(data);
-    } catch { /* silent */ }
-  };
-
   useEffect(() => {
     const init = async () => {
       setSessionLoading(true);
@@ -114,18 +110,29 @@ export default function PosTerminal() {
   }, []);
 
   useEffect(() => {
-    if (currentView === 'welcome') fetchDashStats();
+    if (currentView !== 'welcome') return;
+    let active = true;
+    api.get('/reports/dashboard?period=today').then(data => {
+      if (active) setDashStats(data);
+    }).catch(() => { /* The dashboard cards are optional. */ });
+    return () => { active = false; };
   }, [currentView]);
 
+  const loadOrder = location.state?.loadOrder;
+  const [handledOrderLocation, setHandledOrderLocation] = useState(null);
+  if (loadOrder && handledOrderLocation !== location.key) {
+    setHandledOrderLocation(location.key);
+    setCurrentOrder(loadOrder);
+    setSelectedTable(loadOrder.table);
+    // A specific order comes from navigation state, so keep the persisted tab.
+    setCurrentView('order');
+  }
+
   useEffect(() => {
-    if (location.state?.loadOrder) {
-      const { loadOrder } = location.state;
-      setCurrentOrder(loadOrder);
-      setSelectedTable(loadOrder.table);
-      setCurrentView('order');   // intentionally raw — 'order' tab without a specific item doesn't make sense to persist
-      window.history.replaceState({}, document.title);
+    if (loadOrder) {
+      window.history.replaceState({ ...window.history.state, usr: null }, document.title);
     }
-  }, [location.state]);
+  }, [loadOrder]);
 
   useEffect(() => {
     if (!sessionLoading && !session && !showSummaryModal) {
@@ -144,7 +151,7 @@ export default function PosTerminal() {
   };
   const handleLogout = async () => {
     sessionStorage.removeItem('pos-active-tab');
-    try { await api.post('/auth/logout'); } catch {}
+    try { await api.post('/auth/logout'); } catch { /* Clear the local session even if the server is unavailable. */ }
     logout(); navigate('/login'); toast.success('Đã đăng xuất');
   };
 
@@ -166,14 +173,6 @@ export default function PosTerminal() {
     finally { setCloseLoading(false); }
   };
 
-  const handleNewSession = async () => {
-    try {
-      const s = await api.post('/session/open');
-      setSession(s); setClosingSummary(null); setShowFloorPopup(false);
-      toast.success('Đã mở ca mới');
-    } catch { toast.error('Không mở được ca mới'); }
-  };
-
   const tabs = [
     { id: 'order',        label: 'Tạo đơn',   Icon: Receipt },
     { id: 'orders-list',  label: 'Đơn hàng',      Icon: ClipboardList },
@@ -193,7 +192,6 @@ export default function PosTerminal() {
     setMenuOpen(false);
   };
 
-  const handleOpenFloorPopup = useCallback(() => setShowFloorPopup(true), []);
   const handleOrderComplete = useCallback(() => {
     setSelectedTable(null);
     setCurrentOrder(null);
@@ -443,7 +441,6 @@ export default function PosTerminal() {
             session={session}
             existingOrder={currentOrder}
             initialOrder={currentOrder}
-            onTableClick={handleOpenFloorPopup}
             onOrderComplete={handleOrderComplete}
             onOrderUpdate={setCurrentOrder}
           />
@@ -456,7 +453,6 @@ export default function PosTerminal() {
               onSelect={handleTableSelect}
               onNoTable={handleNoTable}
               isInline={true}
-              session={session}
             />
           </div>
         )}
@@ -752,7 +748,7 @@ export default function PosTerminal() {
 
       {/* ── Floor Popup ── */}
       {showFloorPopup && (
-        <FloorPopup onSelect={handleTableSelect} onNoTable={handleNoTable} onClose={() => setShowFloorPopup(false)} session={session} />
+        <FloorPopup onSelect={handleTableSelect} onNoTable={handleNoTable} onClose={() => setShowFloorPopup(false)} />
       )}
 
       {/* ── Close Session Confirm ── */}

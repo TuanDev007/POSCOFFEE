@@ -1,10 +1,9 @@
 import { formatVND } from '../../utils/currency';
-import { paymentLabel, paymentReferenceLabel } from '../../components/pos/labels';
+import { paymentLabel } from '../../components/pos/labels';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
-import StatusBadge from '../../components/ui/StatusBadge';
 import { TableSkeleton } from '../../components/ui/SkeletonLoader';
 import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import {
@@ -19,9 +18,7 @@ const FG     = '#1E293B';
 const MUTED  = '#64748B';
 const BORDER = '#E2E8F0';
 const ACCENT = '#8B5CF6';
-const AMBER  = '#FBBF24';
 const EMERALD= '#34D399';
-const PINK   = '#F472B6';
 const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
 const FONT_B = "'Be Vietnam Pro', system-ui, sans-serif";
 
@@ -35,26 +32,33 @@ const STATUS_CONFIG = {
 
 export default function OrdersList({ session }) {
   const navigate = useNavigate();
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const sessionId = session?.id;
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [result, setResult] = useState(null);
+  const orders = result?.sessionId === sessionId ? result?.orders ?? [] : [];
+  const loading = result?.sessionId !== sessionId || result?.refreshCount !== refreshCount;
   const [cancelTarget, setCancelTarget] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
   const [expanded, setExpanded] = useState(null);
 
-  const fetchOrders = async () => {
-    if (!session?.id) return;
-    try {
-      setLoading(true);
-      const data = await api.get(`/orders?sessionId=${session.id}`);
-      setOrders(data || []);
-    } catch {
-      toast.error('Không tải được danh sách đơn hàng');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchOrders = () => setRefreshCount(count => count + 1);
 
-  useEffect(() => { fetchOrders(); }, [session?.id]);
+  useEffect(() => {
+    if (!sessionId) return;
+    let active = true;
+    api.get(`/orders?sessionId=${sessionId}`).then(data => {
+      if (active) setResult({ sessionId, refreshCount, orders: data || [] });
+    }).catch(() => {
+      if (!active) return;
+      toast.error('Không tải được danh sách đơn hàng');
+      setResult(previous => ({
+        sessionId,
+        refreshCount,
+        orders: previous?.sessionId === sessionId ? previous.orders : [],
+      }));
+    });
+    return () => { active = false; };
+  }, [sessionId, refreshCount]);
 
   const handleCancel = async () => {
     if (!cancelTarget) return;

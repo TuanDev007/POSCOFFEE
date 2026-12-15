@@ -14,7 +14,11 @@ export const getToken = () => accessToken || useAuthStore.getState().accessToken
 
 // Clears persisted auth so GuestGuard sees the user as logged out
 const clearAuth = () => {
-  try { localStorage.removeItem('cafe-pos-auth'); } catch { }
+  try {
+    localStorage.removeItem('cafe-pos-auth');
+  } catch {
+    // The in-memory session is already cleared if storage is unavailable.
+  }
 };
 
 api.interceptors.request.use((config) => {
@@ -37,7 +41,7 @@ api.interceptors.response.use(
         useAuthStore.getState().setAuth(useAuthStore.getState().user, newAccessToken);
         original.headers.Authorization = `Bearer ${newAccessToken}`;
         return api(original);
-      } catch (err2) {
+      } catch {
         // Clear auth state so GuestGuard redirects properly
         setToken(null);
         useAuthStore.getState().logout();
