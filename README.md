@@ -2,7 +2,9 @@
 
 POSCOFFEE kết nối **quầy thu ngân, bếp và trang quản trị** trong cùng một ứng dụng web. Thu ngân tạo đơn tại bàn hoặc mang đi, bếp nhận phiếu theo thời gian thực và quản lý theo dõi doanh thu theo ca. Giao diện dùng tiếng Việt, giá bán và báo cáo tính bằng đồng Việt Nam (VND).
 
-[Chạy trên Windows](#chạy-trên-windows) · [Thử một đơn hàng](#thử-một-đơn-hàng) · [Trợ lý AI](#trợ-lý-ai) · [Phát triển](#phát-triển) · [Kiểm thử](#kiểm-thử)
+[Giao diện](#giao-diện) · [Chạy trên Windows](#chạy-trên-windows) · [Thử một đơn hàng](#thử-một-đơn-hàng) · [Trợ lý AI](#trợ-lý-ai) · [Phát triển](#phát-triển) · [Kiểm thử](#kiểm-thử)
+
+![Quầy thu ngân với thực đơn, giỏ hàng và ưu đãi theo món](screenshots/current/cart.png)
 
 ## Chạy trên Windows
 
@@ -60,9 +62,137 @@ Các đơn đã thanh toán được ghi vào PostgreSQL và tính vào báo cá
 | Quản trị | Tìm và sửa sản phẩm, thay ảnh, quản lý danh mục, nhân viên, tầng, bàn, mã giảm giá, chương trình khuyến mãi và phương thức thanh toán. |
 | Báo cáo | Lọc theo kỳ và nhân viên, xem doanh thu và món bán chạy, xuất CSV hoặc Excel, in hoặc lưu PDF qua trình duyệt. |
 
+## Giao diện
+
+Các ảnh chụp dùng dữ liệu của quán mẫu. Mở từng nhóm và nhấn vào ảnh để xem ở kích thước gốc.
+
+<details>
+<summary><strong>Tài khoản và quầy thu ngân</strong></summary>
+
+| Đăng nhập | Đăng ký cơ sở mới |
+| --- | --- |
+| ![Đăng nhập](screenshots/current/login.png) | ![Đăng ký cơ sở mới](screenshots/current/signup.png) |
+
+| Bắt đầu nhận đơn | Chọn bàn theo tầng |
+| --- | --- |
+| ![Bắt đầu nhận đơn](screenshots/current/welcome.png) | ![Chọn bàn theo tầng](screenshots/current/floor.png) |
+
+| Chọn món theo danh mục | Tra cứu khách hàng |
+| --- | --- |
+| ![Chọn món theo danh mục](screenshots/current/menu.png) | ![Tra cứu khách hàng](screenshots/current/customers.png) |
+
+| Theo dõi đơn hàng | Phiếu pha chế tại bếp |
+| --- | --- |
+| ![Theo dõi đơn hàng](screenshots/current/orders.png) | ![Đơn đã gửi xuống bếp](screenshots/current/kitchen.png) |
+
+</details>
+
+<details>
+<summary><strong>Ưu đãi, gửi bếp và thanh toán</strong></summary>
+
+| Nhập mã WELCOME20 | Xem số tiền được giảm |
+| --- | --- |
+| ![Nhập mã WELCOME20](screenshots/current/coupon.png) | ![Xem số tiền được giảm](screenshots/current/discount.png) |
+
+| Đơn đã gửi xuống bếp | Chia đều hóa đơn cho hai khách |
+| --- | --- |
+| ![Đơn đã gửi xuống bếp](screenshots/current/sent.png) | ![Chia đều hóa đơn cho hai khách](screenshots/current/split.png) |
+
+| Tính tiền thừa khi khách trả tiền mặt | Hóa đơn sau khi thanh toán |
+| --- | --- |
+| ![Tính tiền thừa khi khách trả tiền mặt](screenshots/current/payment.png) | ![Hóa đơn sau khi thanh toán](screenshots/current/receipt.png) |
+
+</details>
+
+<details>
+<summary><strong>Tổng quan và báo cáo</strong></summary>
+
+| Tổng quan ca bán hàng | Doanh thu và món bán chạy |
+| --- | --- |
+| ![Tổng quan ca bán hàng](screenshots/current/admin-dashboard.png) | ![Doanh thu và món bán chạy](screenshots/current/admin-reports.png) |
+
+</details>
+
+<details>
+<summary><strong>Thực đơn, sơ đồ bàn và cài đặt quán</strong></summary>
+
+| Danh sách sản phẩm | Chỉnh sửa thông tin món |
+| --- | --- |
+| ![Danh sách sản phẩm](screenshots/current/admin-products.png) | ![Chỉnh sửa thông tin món](screenshots/current/edit-product.png) |
+
+| Phân loại món | Sắp xếp bàn theo tầng |
+| --- | --- |
+| ![Phân loại món](screenshots/current/admin-categories.png) | ![Sắp xếp bàn theo tầng](screenshots/current/admin-tables.png) |
+
+| Quản lý mã giảm giá | Chương trình khuyến mãi |
+| --- | --- |
+| ![Quản lý mã giảm giá](screenshots/current/admin-coupons.png) | ![Chương trình khuyến mãi](screenshots/current/promotions.png) |
+
+| Tài khoản nhân viên | Phương thức thanh toán |
+| --- | --- |
+| ![Tài khoản nhân viên](screenshots/current/admin-users.png) | ![Phương thức thanh toán](screenshots/current/admin-payment-methods.png) |
+
+</details>
+
+<details>
+<summary><strong>Thu ngân trên điện thoại · khung nhìn 390 × 844</strong></summary>
+
+| Duyệt thực đơn | Hai ly trà đào với ghi chú riêng |
+| --- | --- |
+| ![Duyệt thực đơn](screenshots/current/mobile-menu.png) | ![Hai ly trà đào với ghi chú riêng](screenshots/current/mobile-cart.png) |
+
+</details>
+
 ## Trợ lý AI
 
 Ứng dụng có hai trợ lý. **Trợ lý quản trị** hỗ trợ tra cứu, phân tích và lập biểu mẫu thay đổi dữ liệu. **Trợ lý gọi món** hỗ trợ tư vấn và chuẩn bị giỏ hàng cho thu ngân.
+
+<details>
+<summary><strong>Trợ lý gọi món tại quầy</strong></summary>
+
+| Gợi ý trà trái cây dưới 50.000 đồng | Tách hai ly theo yêu cầu về lượng đá |
+| --- | --- |
+| ![Gợi ý trà trái cây dưới 50.000 đồng](screenshots/current/pos-ai-advice.png) | ![Tách hai ly theo yêu cầu về lượng đá](screenshots/current/pos-ai-draft.png) |
+
+</details>
+
+<details>
+<summary><strong>Trợ lý quản trị · cấu hình và phân tích</strong></summary>
+
+| Cài đặt nhà cung cấp và ngân sách | Biểu đồ doanh thu 7 ngày |
+| --- | --- |
+| ![Cài đặt nhà cung cấp và ngân sách](screenshots/current/admin-ai-settings.png) | ![Biểu đồ doanh thu 7 ngày](screenshots/current/ai-chart.png) |
+
+| Đề xuất tăng doanh thu | Cảnh báo phiếu bếp chờ lâu |
+| --- | --- |
+| ![Đề xuất tăng doanh thu](screenshots/current/ai-advice.png) | ![Cảnh báo phiếu bếp chờ lâu](screenshots/current/ai-alerts.png) |
+
+| Tìm mã giảm giá cho đơn 180.000 đồng | Tính tổng đơn từ tệp CSV |
+| --- | --- |
+| ![Tìm mã giảm giá cho đơn 180.000 đồng](screenshots/current/ai-best.png) | ![Tính tổng đơn từ tệp CSV](screenshots/current/ai-file.png) |
+
+</details>
+
+<details>
+<summary><strong>Trợ lý quản trị · xem lại thay đổi trước khi xác nhận</strong></summary>
+
+| Thêm món Trà mận | Đổi giá cà phê sữa đá |
+| --- | --- |
+| ![Thêm món Trà mận](screenshots/current/ai-product.png) | ![Đổi giá cà phê sữa đá](screenshots/current/ai-price.png) |
+
+| Ngừng bán Espresso | Thêm nhân viên |
+| --- | --- |
+| ![Ngừng bán Espresso](screenshots/current/ai-stop.png) | ![Thêm nhân viên](screenshots/current/ai-staff.png) |
+
+| Tạo mã HE2026 giảm 15% | Tắt mã WELCOME20 |
+| --- | --- |
+| ![Tạo mã HE2026 giảm 15%](screenshots/current/ai-coupon.png) | ![Tắt mã WELCOME20](screenshots/current/ai-toggle.png) |
+
+| Thêm tầng Sân vườn | Thêm bàn T9 cho bốn khách |
+| --- | --- |
+| ![Thêm tầng Sân vườn](screenshots/current/ai-floor.png) | ![Thêm bàn T9 cho bốn khách](screenshots/current/ai-table.png) |
+
+</details>
 
 ### Bật HHTech
 
