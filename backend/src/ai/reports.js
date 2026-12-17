@@ -38,6 +38,10 @@ function dateRange(phrase, now) {
     const days = Number(namedDays[1]);
     if (days < 1 || days > 31) return null;
     const from = today - (days - 1) * DAY_MS;
+    if (/\bky truoc \d{1,3}\s*ngay\b/.test(phrase)) {
+      return { from: from - days * DAY_MS, to: now - days * DAY_MS, previousFrom: from - 2 * days * DAY_MS,
+        previousTo: now - 2 * days * DAY_MS, label: `Kỳ ${days} ngày trước kỳ gần nhất` };
+    }
     return { from, to: now, previousFrom: from - days * DAY_MS, previousTo: now - days * DAY_MS, label: `${days} ngày gần nhất` };
   }
   if (/\bthang (nay|truoc)\b/.test(phrase)) {
@@ -79,26 +83,48 @@ async function topProducts(db, organizationId, where, phrase, label) {
     where: { order: where, product: { organizationId } },
     _sum: { [field]: true },
     orderBy: [{ _sum: { [field]: 'desc' } }, { productId: 'asc' }],
-    take: limit,
   });
   const unit = byRevenue ? 'đ' : 'món';
   if (!leaders.length) return { text: `${label} chưa có món nào trong đơn đã thanh toán.`, chart: [], unit };
 
+  const cutoff = Number(leaders[Math.min(limit,leaders.length)-1]._sum[field]);
+  const tied = leaders.filter(item => Number(item._sum[field]) === cutoff);
   const products = await db.product.findMany({
-    where: { organizationId, id: { in: leaders.map(item => item.productId) } },
-    select: { id: true, name: true },
+    where: { organizationId, id: { in: leaders.slice(0,limit).map(item => item.productId) } },
+    select: { id: true, name: true, isActive:true, category:{select:{isActive:true}} },
   });
-  const names = new Map(products.map(product => [product.id, product.name]));
-  const chart = leaders
-    .filter(item => names.has(item.productId))
+  const names = new Map(products.map(product => [product.id, product.name +
+    (product.isActive === false || product.category?.isActive === false ? ' (ngừng bán)' : '')]));
+  const chart = leaders.slice(0,limit).filter(item => names.has(item.productId))
     .map(item => ({ label: names.get(item.productId), value: Number(item._sum[field]) }));
   const format = byRevenue ? value => money.format(value) : value => `${quantity.format(value)} món`;
   const lines = chart.map(item => `${item.label} — ${format(item.value)}`);
+  if (tied.length > 1) lines.push(`${tied.length} món đồng hạng ở mức ${format(cutoff)}.`);
   return {
     text: `${label} · xếp hạng theo ${byRevenue ? 'doanh thu dòng hàng' : 'số lượng bán'}\n${lines.join('\n')}`,
     chart,
     unit,
   };
+}
+
+async function leastSoldProducts(db, organizationId, where, label, limit) {
+  const active = { organizationId, isActive: true, category: { organizationId, isActive: true } };
+  const [products, totals] = await Promise.all([
+    db.product.findMany({ where: active, select: { id: true, name: true } }),
+    db.orderLine.groupBy({
+      by: ['productId'], where: { order: where, product: active }, _sum: { quantity: true },
+    }),
+  ]);
+  const quantities = new Map(totals.map(row => [row.productId, Number(row._sum.quantity ?? 0)]));
+  const zero = products.filter(product => !quantities.get(product.id)).length;
+  const chart = products.map(({ id, name }) => ({ label: name, value: quantities.get(id) ?? 0 }))
+    .sort((a, b) => a.value - b.value || a.label.localeCompare(b.label, 'vi')).slice(0, limit);
+  const text = chart.length
+    ? [`${label} · các món hiện đang bán có số lượng bán thấp nhất (tính cả món chưa bán trong kỳ, chỉ đơn đã thanh toán)`,
+      `${zero}/${products.length} món đang bán chưa bán được (${(zero*100/products.length).toFixed(2)}%).`,
+      ...chart.map(row => `${row.label} — ${quantity.format(row.value)} món`)].join('\n')
+    : 'Quán không có món đang bán để xếp hạng.';
+  return { text, chart, unit: 'món' };
 }
 
 function comparisonText(previous, current, format) {
@@ -118,6 +144,10 @@ async function report(db, organizationId, message, now = Date.now()) {
   if (!range) return { text: 'Vui lòng chọn kỳ báo cáo từ 1 đến 31 ngày.', chart: [] };
   const { from, to, previousFrom, previousTo, label } = range;
   const where = paidOrders(organizationId, from, to);
+  if (/\bban cham nhat\b/.test(phrase)) {
+    const limit = Math.max(1, Math.min(10, Number(phrase.match(/\b(\d+) mon ban cham/)?.[1] || 5)));
+    return leastSoldProducts(db, organizationId, where, label, limit);
+  }
   if (/\b(top|ban chay|ban nhieu nhat|mon noi bat|goi nhieu|dat nhieu|ua chuong|ban tot nhat|ban nhat)\b/.test(phrase)) {
     return topProducts(db, organizationId, where, phrase, label);
   }
@@ -152,6 +182,11 @@ async function report(db, organizationId, message, now = Date.now()) {
     : Array.from(days, ([day, total]) => ({ label: dayLabel(day), value: total }));
   const lines = [`${label} có ${quantity.format(orders.length)} đơn đã thanh toán, tổng ${money.format(revenue)}.`];
   if (compare) lines.push(comparisonText(previousValue, value, format));
+  if (compare && !byCount) {
+    const daysWithSales = [...days.values()].filter(total => total > 0).length;
+    lines.push(`Kỳ trước có ${previous._count?._all ?? 0} đơn. ${daysWithSales}/${days.size} ngày kỳ này có doanh thu dương.`);
+    if (!previousValue) lines.push('Kỳ trước bằng 0 nên không tính được tỷ lệ tăng trưởng.');
+  }
   return { text: lines.join('\n'), chart, unit: byCount ? 'đơn' : 'đ' };
 }
 

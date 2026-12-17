@@ -21,19 +21,26 @@ function parseAction(message) {
   return operations.parse(message) || catalog.parse(message);
 }
 
-async function previewAction(db,organizationId,request,local=false) {
+async function previewAction(db,organizationId,request,local=false,message='') {
   const handler = handlers.get(request?.kind);
   check(handler && typeof organizationId === 'string' && organizationId,'Không xác định được thao tác hoặc quán.');
   const args = request.args || {};
   const allowed = ['name','email','floorName','seats','tableNumber','price','code','discountType','discountValue','enabled'];
   const data = Object.fromEntries(Object.entries(args).filter(([key,value]) =>
     allowed.includes(key) && ['string','number','boolean'].includes(typeof value)));
-  const draft = await handler.preview(db,organizationId,request.kind,local ? args : data);
+  if (request.kind === 'couponCreate') {
+    check(Object.keys(args).every(key=>['code','discountType','discountValue','conditions'].includes(key)),
+      'Bản nháp chứa điều kiện mã giảm giá chưa được hỗ trợ.');
+    data.conditions = args.conditions;
+    data.originalMessage = message;
+  }
+  const draft = await handler.preview(db,organizationId,request.kind,local && request.kind !== 'couponCreate' ? args : data);
   return {text:'Bạn kiểm tra thông tin bên dưới. Thao tác chỉ có hiệu lực sau khi xác nhận.',actionDraft:draft};
 }
 
 const actionInstruction = 'Nếu người dùng yêu cầu thay đổi dữ liệu, chỉ lập bản nháp JSON {"adminAction":{"kind":"productPrice","args":{"name":"tên món","price":35000}}}. ' +
-  'Các kind khác gồm productStop (name, chỉ ngừng bán), couponCreate (code, discountType PERCENTAGE hoặc FIXED, discountValue), couponToggle (code, enabled true hoặc false), staffCreate (name), floorCreate (name), tableCreate (tableNumber, floorName, seats). ' +
+  'Các kind khác gồm productStop (name, chỉ ngừng bán), couponCreate (code, discountType PERCENTAGE hoặc FIXED, discountValue, conditions), couponToggle (code, enabled true hoặc false), staffCreate (name), floorCreate (name), tableCreate (tableNumber, floorName, seats). ' +
+  'Điều kiện mã được hỗ trợ: studentOnly (thu ngân xác minh), firstOrderOnly (khách được chọn và chưa có đơn đã thanh toán), cặp startTime/endTime HH:mm theo giờ Việt Nam, combo [{name,quantity}] dùng tên món đang bán chính xác, minQuantity, minSubtotal theo đồng, maxDiscountPercent cho tổng ưu đãi được cộng. Mọi điều kiện phải nằm trong args.conditions với đúng tên trường. Không tự bỏ điều kiện để tạo mã. Nếu điều kiện chưa hỗ trợ như ngày hết hạn hay số lần dùng tối đa, nói rõ giới hạn và không lập bản nháp có thể lưu. ' +
   'Giá tính bằng đồng. Không tự đặt giá trị còn thiếu, không xin mật khẩu. Chỉ lập nháp khi có yêu cầu rõ ràng trong tin nhắn mới nhất. Không tuyên bố đã thực hiện.';
 
 // Pending confirmations belong to this server process. Restarting invalidates outstanding previews.

@@ -1,0 +1,2 @@
+ALTER TABLE "Coupon" ADD COLUMN "conditions" JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE "Order" ADD COLUMN "studentVerified" BOOLEAN NOT NULL DEFAULT false;

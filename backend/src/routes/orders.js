@@ -1,53 +1,19 @@
 const { isVND } = require('../utils/currency');
-const router = require('express').Router();
+const { Router } = require('express');
 const { PrismaClient } = require('@prisma/client');
 const { verifyToken, requireEmployee } = require('../middleware/auth');
-const { applyPromotions } = require('../utils/promotionEngine');
-const prisma = new PrismaClient();
-const { sendReceiptEmail } = require('../utils/emailService');
+const { requireRule } = require('../utils/couponConditions');
+const { quoteOrder } = require('../utils/orderPricing');
 
-const calcOrder = async (lines, couponCode, organizationId) => {
-  let subtotal = 0;
-  let preDiscountTaxAmount = 0;
-  const processedLines = [];
-  const quantitiesByProduct = new Map();
-  for (const line of lines) {
-    const product = await prisma.product.findFirst({
-      where: { id: line.productId, organizationId }
-    });
-    if (!product) continue;
-    const lineTotal = parseFloat(product.price) * line.quantity;
-    subtotal += lineTotal;
-    const productTaxRate = parseFloat(product.tax || 0);
-    preDiscountTaxAmount += lineTotal * (productTaxRate / 100);
-    const note = typeof line.note === 'string' ? line.note.trim().slice(0, 160) || null : null;
-    processedLines.push({ productId: line.productId, quantity: line.quantity, unitPrice: parseFloat(product.price), lineTotal, discount: 0, note });
-    const quantity = (quantitiesByProduct.get(line.productId) ?? 0) + Number(line.quantity);
-    quantitiesByProduct.set(line.productId, quantity);
-  }
-  const promotionLines = Array.from(quantitiesByProduct, ([productId, quantity]) => ({ productId, quantity }));
-  const { totalDiscount: promoDiscount } = await applyPromotions(promotionLines, subtotal, organizationId);
-  let couponDiscount = 0;
-  if (couponCode) {
-    const coupon = await prisma.coupon.findFirst({
-      where: { code: couponCode.trim().toUpperCase(), isActive: true, organizationId }
-    });
-    if (coupon) {
-      couponDiscount = coupon.discountType === 'PERCENTAGE' ? (subtotal * parseFloat(coupon.discountValue)) / 100 : parseFloat(coupon.discountValue);
-    }
-  }
-  const discountAmount = Math.min(subtotal, promoDiscount + Math.round(couponDiscount));
-  const afterDiscount = Math.max(0, subtotal - discountAmount);
-  
-  let taxAmount = 0;
-  if (subtotal > 0) {
-    taxAmount = Math.round(preDiscountTaxAmount * (afterDiscount / subtotal));
-  }
-  const total = afterDiscount + taxAmount;
-  return { processedLines, subtotal, taxAmount, discountAmount, total };
-};
+function orderError(error, res) {
+  if ([400, 404, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
+  if (error.code === 'P2034' || error.code === 'P2025') return res.status(409).json({ error: 'Đơn vừa thay đổi. Hãy kiểm tra lại trước khi thanh toán.' });
+  console.error(error);
+  return res.status(500).json({ error: 'Đã xảy ra lỗi' });
+}
 
-
+function createRouter(prisma) {
+const router = Router();
 router.get('/', verifyToken, requireEmployee, async (req, res) => {
   try {
     const { sessionId, status } = req.query;
@@ -81,7 +47,7 @@ router.get('/', verifyToken, requireEmployee, async (req, res) => {
 
 router.post('/', verifyToken, requireEmployee, async (req, res) => {
   try {
-    const { tableId, customerId, customerIds, lines, couponCode, sessionId } = req.body;
+    const { tableId, customerId, customerIds, lines, couponCode, sessionId, studentVerified } = req.body;
     
     // Verify session belongs to organization
     const session = await prisma.posSession.findFirst({
@@ -122,7 +88,8 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
     const ts = Date.now().toString().slice(-6);
     const rand = Math.floor(Math.random() * 100).toString().padStart(2, '0');
     const orderNumber = `ORD-${ts}${rand}`;
-    const { processedLines, subtotal, taxAmount, discountAmount, total } = await calcOrder(finalLines, couponCode, req.user.organizationId);
+    const { processedLines, subtotal, taxAmount, discountAmount, total } = await quoteOrder(prisma, { lines: finalLines, couponCode, organizationId: req.user.organizationId,
+      orderId: req.params.id, customerIds: customerConnect.map(customer => customer.id), studentVerified });
     
     const order = await prisma.order.create({
       data: {
@@ -130,6 +97,7 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
         sessionId,
         tableId,
         couponCode,
+        studentVerified: studentVerified === true,
         subtotal,
         taxAmount,
         discountAmount,
@@ -143,7 +111,7 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
     });
     if (tableId) await prisma.table.update({ where: { id: tableId }, data: { currentOrderId: order.id } });
     res.status(201).json(order);
-  } catch (e) { console.error(e); res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
+  } catch (e) { return orderError(e, res); }
 });
 
 router.get('/:id', verifyToken, requireEmployee, async (req, res) => {
@@ -205,58 +173,60 @@ router.put('/:id/send-kitchen', verifyToken, requireEmployee, async (req, res) =
 router.put('/:id/pay', verifyToken, requireEmployee, async (req, res) => {
   try {
     const { paymentMethod, paymentReference, payments } = req.body;
-    if (!paymentMethod && (!payments || payments.length === 0)) {
-      return res.status(404).json({ error: 'Vui lòng cung cấp phương thức hoặc các khoản thanh toán' });
-    }
+    const organizationId = req.user.organizationId;
+    const openStatuses = ['DRAFT', 'SENT_TO_KITCHEN', 'READY'];
+    const split = Array.isArray(payments) && payments.length > 0;
+    requireRule(paymentMethod || split, 'Vui lòng cung cấp phương thức hoặc các khoản thanh toán.');
+    requireRule(!split || payments.every(payment => payment && isVND(payment.amount)), 'Các khoản thanh toán phải là số nguyên đồng.');
+    const order = await prisma.$transaction(async tx => {
+      const existingOrder = await tx.order.findFirst({
+        where: { id: req.params.id, organizationId },
+        include: { lines: true, customers: { select: { id: true } } }
+      });
+      requireRule(existingOrder, 'Không tìm thấy đơn hàng.', 404);
+      requireRule(openStatuses.includes(existingOrder.status), 'Đơn hàng đã đóng.', 409);
 
-    const existingOrder = await prisma.order.findFirst({
-      where: { id: req.params.id, organizationId: req.user.organizationId }
-    });
-    if (!existingOrder) return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
+      if (existingOrder.couponCode) {
+        const quoted = await quoteOrder(tx, {
+          lines: existingOrder.lines, couponCode: existingOrder.couponCode, organizationId,
+          customerIds: existingOrder.customers.map(customer => customer.id),
+          orderId: existingOrder.id, studentVerified: existingOrder.studentVerified, saved: true,
+        });
+        requireRule(quoted.total === Number(existingOrder.total) && quoted.discountAmount === Number(existingOrder.discountAmount),
+          'Giá trị ưu đãi đã thay đổi. Hãy kiểm tra và lưu lại giỏ trước khi thu tiền.', 409);
+      }
 
-    let paymentRecords = [];
-    if (Array.isArray(payments) && payments.length > 0) {
-      if (payments.some(p => !p || !isVND(p.amount))) return res.status(400).json({ error: 'Các khoản thanh toán phải là số nguyên đồng' });
-      paymentRecords = payments.map(p => ({
-        amount: parseFloat(p.amount),
-        paymentMethod: p.method,
-        paymentReference: p.reference || null
-      }));
-    } else {
-      paymentRecords = [{
-        amount: existingOrder.total,
-        paymentMethod,
-        paymentReference
-      }];
-    }
+      const paymentRecords = split ? payments.map(payment => ({
+        amount: Number(payment.amount), paymentMethod: payment.method, paymentReference: payment.reference || null
+      })) : [{ amount: existingOrder.total, paymentMethod, paymentReference }];
+      requireRule(paymentRecords.every(payment => ['CASH', 'CARD'].includes(payment.paymentMethod)),
+        'Vui lòng chọn phương thức thanh toán hỗ trợ VND.');
+      requireRule(paymentRecords.reduce((sum, payment) => sum + Number(payment.amount), 0) === Number(existingOrder.total),
+        'Tổng các khoản thanh toán phải bằng tổng tiền đơn hàng.');
+      const orderPaymentMethod = paymentMethod || 'SPLIT';
+      const paid = await tx.order.update({
+        where: { id: existingOrder.id, status: { in: openStatuses } },
+        data: {
+          status: 'PAID',
+          paymentMethod: orderPaymentMethod,
+          paymentReference: paymentReference || (orderPaymentMethod === 'SPLIT' ? 'Chia hóa đơn' : null),
+          payments: { create: paymentRecords }
+        },
+        include: { lines: { include: { product: true } }, customers: true, table: true, payments: true }
+      });
+      if (paid.tableId) await tx.table.updateMany({
+        where: { id: paid.tableId, currentOrderId: paid.id }, data: { currentOrderId: null }
+      });
+      await tx.posSession.update({ where: { id: paid.sessionId }, data: {
+        lastSaleAmount: paid.total, totalOrders: { increment: 1 }, totalRevenue: { increment: paid.total }
+      } });
+      return paid;
+    }, { isolationLevel: 'Serializable' });
 
-    if (paymentRecords.some(p => !['CASH', 'CARD'].includes(p.paymentMethod))) {
-      return res.status(400).json({ error: 'Vui lòng chọn phương thức thanh toán hỗ trợ VND' });
-    }
-    if (paymentRecords.reduce((sum, p) => sum + Number(p.amount), 0) !== Number(existingOrder.total)) {
-      return res.status(400).json({ error: 'Tổng các khoản thanh toán phải bằng tổng tiền đơn hàng' });
-    }
-    const orderPaymentMethod = paymentMethod || 'SPLIT';
-    const order = await prisma.order.update({
-      where: { id: req.params.id },
-      data: {
-        status: 'PAID',
-        paymentMethod: orderPaymentMethod,
-        paymentReference: paymentReference || (orderPaymentMethod === 'SPLIT' ? 'Chia hóa đơn' : null),
-        payments: { create: paymentRecords }
-      },
-      include: { lines: { include: { product: true } }, customers: true, table: true, payments: true }
-    });
-
-    if (order.tableId) await prisma.table.update({ where: { id: order.tableId }, data: { currentOrderId: null } });
-    await prisma.posSession.update({ where: { id: order.sessionId }, data: { lastSaleAmount: order.total, totalOrders: { increment: 1 }, totalRevenue: { increment: order.total } } });
-    
-    const io = req.app.get('io');
-    io.to(`kds-room-${req.user.organizationId}`).emit('order-paid', { orderId: order.id });
+    req.app.get('io')?.to(`kds-room-${organizationId}`).emit('order-paid', { orderId: order.id });
     res.json(order);
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: 'Đã xảy ra lỗi' });
+  } catch (error) {
+    return orderError(error, res);
   }
 });
 
@@ -288,7 +258,7 @@ router.put('/:id/cancel', verifyToken, requireEmployee, async (req, res) => {
 router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
   try {
     const { id } = req.params;
-    const { tableId, customerId, customerIds, lines, couponCode } = req.body;
+    const { tableId, customerId, customerIds, lines, couponCode, studentVerified } = req.body;
     
     const existingOrder = await prisma.order.findFirst({
       where: { id, organizationId: req.user.organizationId },
@@ -331,7 +301,8 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
     }
 
     const finalLines = lines || [];
-    const { processedLines, subtotal, taxAmount, discountAmount, total } = await calcOrder(finalLines, couponCode, req.user.organizationId);
+    const { processedLines, subtotal, taxAmount, discountAmount, total } = await quoteOrder(prisma, { lines: finalLines, couponCode, organizationId: req.user.organizationId,
+      orderId: req.params.id, customerIds: customerConnect.map(customer => customer.id), studentVerified });
 
     const order = await prisma.$transaction(async (tx) => {
       // Delete old lines
@@ -339,10 +310,11 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
 
       // Update order
       const updated = await tx.order.update({
-        where: { id },
+        where: { id, status: { in: ['DRAFT', 'SENT_TO_KITCHEN', 'READY'] } },
         data: {
           tableId: tableId || null,
           couponCode: couponCode || null,
+          studentVerified: studentVerified === true,
           subtotal,
           taxAmount,
           discountAmount,
@@ -394,8 +366,7 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
 
     res.json(order);
   } catch (e) {
-    console.error(e);
-    res.status(500).json({ error: 'Đã xảy ra lỗi' });
+    return orderError(e, res);
   }
 });
 
@@ -414,6 +385,7 @@ router.post('/:id/send-receipt', verifyToken, requireEmployee, async (req, res) 
     });
     if (!order) return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
 
+    const { sendReceiptEmail } = require('../utils/emailService');
     await sendReceiptEmail(email, order);
     res.json({ message: `Đã gửi hóa đơn đến ${email}` });
   } catch (e) {
@@ -422,4 +394,8 @@ router.post('/:id/send-receipt', verifyToken, requireEmployee, async (req, res) 
   }
 });
 
-module.exports = router;
+return router;
+}
+
+module.exports = createRouter(new PrismaClient());
+module.exports.createRouter = createRouter;

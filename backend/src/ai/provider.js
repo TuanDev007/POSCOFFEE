@@ -97,7 +97,7 @@ function parseChatResponse(data) {
   };
 }
 
-async function complete({ provider, model = models[provider], key, system, prompt, image }) {
+async function complete({ provider, model = models[provider], key, system, prompt, image, conversation, tools, thinking, onDelta, deadline, maxTokens = maxOutputTokens, json }) {
   if (!Object.hasOwn(models, provider) || typeof model !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(model)) {
     throw new ProviderError('Nhà cung cấp hoặc tên mô hình AI không hợp lệ.', 400);
   }
@@ -109,7 +109,7 @@ async function complete({ provider, model = models[provider], key, system, promp
     throw new ProviderError('Hãy chọn mô hình deepseek-flash để phân tích ảnh.', 400);
   }
 
-  const signal = AbortSignal.timeout(providerTimeoutMs);
+  const signal = AbortSignal.timeout(deadline ? Math.max(1, deadline - Date.now()) : providerTimeoutMs);
   const headers = { 'Content-Type': 'application/json' };
   let endpoint;
   let body;
@@ -141,7 +141,16 @@ async function complete({ provider, model = models[provider], key, system, promp
         ? { max_completion_tokens: maxOutputTokens, store: false }
         : { max_tokens: maxOutputTokens }),
     };
-    if (provider === 'deepseek') body.thinking = { type: 'disabled' };
+    if (provider === 'deepseek') {
+      body.thinking = { type: thinking ? 'enabled' : 'disabled' };
+      if (conversation) {
+        body.messages = conversation;
+        body.max_tokens = maxTokens;
+        if (json) body.response_format = { type:'json_object' };
+        if (tools?.length) body.tools = tools;
+        if (onDelta) Object.assign(body, {stream:true,stream_options:{include_usage:true}});
+      }
+    }
   }
 
   try {
@@ -156,7 +165,12 @@ async function complete({ provider, model = models[provider], key, system, promp
       await response.body?.cancel();
       throw upstreamError(response.status, provider);
     }
-    const data = await response.json();
+    const data = body.stream ? await readStream(response, onDelta) : await response.json();
+    if (conversation && data.choices?.[0]?.finish_reason === 'length') {
+      throw new ProviderError('Câu trả lời vượt giới hạn. Hãy thu hẹp phạm vi hoặc chia nhỏ yêu cầu.',502);
+    }
+    const turn = data.choices?.[0]?.message;
+    if (conversation && turn?.tool_calls?.length) return {...parseChatResponse(data),turn};
     const result = provider === 'hhtech' ? parseClaudeResponse(data)
       : provider === 'gemini' ? parseGeminiResponse(data) : parseChatResponse(data);
     if (typeof result.text !== 'string' || !result.text.trim()) {
@@ -180,6 +194,10 @@ const defaultRates = {
 };
 
 function estimateVnd(provider, model, inputTokens, outputTokens) {
+  if (provider === 'deepseek' && model === 'deepseek-v4-pro') {
+    if (tokenCount(inputTokens) === null || tokenCount(outputTokens) === null) return null;
+    return (inputTokens * 1.32 + outputTokens * 3.96) * 26000 / 1_000_000;
+  }
   if (models[provider] !== model) return null;
   if (tokenCount(inputTokens) === null || tokenCount(outputTokens) === null) return null;
   // User's prepaid Claude + GPT offer. This is a planning estimate, not a balance API.
@@ -189,6 +207,40 @@ function estimateVnd(provider, model, inputTokens, outputTokens) {
   if (!Object.hasOwn(defaultRates, provider)) return null;
   const [inputRate, outputRate] = defaultRates[provider];
   return (inputTokens * inputRate + outputTokens * outputRate) * 26_000 / 1_000_000;
+}
+
+// DeepSeek may split a UTF-8 character or tool arguments across SSE frames.
+async function readStream(response, onDelta) {
+  const message = {role:'assistant',content:'',reasoning_content:'',tool_calls:[]};
+  let usage, finish, pending = '';
+  for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+    pending += chunk;
+    const lines = pending.split('\n');
+    pending = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const raw = line.slice(5).trim();
+      if (!raw || raw === '[DONE]') continue;
+      const frame = JSON.parse(raw);
+      if (frame.usage) usage = frame.usage;
+      const choice = frame.choices?.[0];
+      if (!choice) continue;
+      finish = choice.finish_reason || finish;
+      const delta = choice.delta || {};
+      if (delta.content) {
+        message.content += delta.content;
+        onDelta(delta.content);
+      }
+      message.reasoning_content += delta.reasoning_content || '';
+      for (const part of delta.tool_calls || []) {
+        const call = message.tool_calls[part.index] ??= {id:part.id,type:'function',function:{name:'',arguments:''}};
+        call.function.name += part.function?.name || '';
+        call.function.arguments += part.function?.arguments || '';
+      }
+    }
+  }
+  if (!finish) throw new ProviderError('Luồng trả lời bị gián đoạn. Vui lòng thử lại.',502);
+  return {choices:[{message,finish_reason:finish}],usage};
 }
 
 module.exports = { complete, models, estimateVnd };

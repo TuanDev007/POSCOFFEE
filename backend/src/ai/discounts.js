@@ -1,5 +1,6 @@
 const { normalized } = require('./reports');
 const { check } = require('./settings');
+const { conditionLabels } = require('./productCouponActions');
 
 const couponPattern = /\b(ma giam|ma uu dai|phieu giam|coupon|voucher|ma khuyen mai|ma (?:co ten )?[a-z0-9_-]*\d[a-z0-9_-]*|ma [a-z][a-z0-9_-]+ (?:co |da |duoc |con |giam |bao nhieu))\b/;
 const promotionPattern = /\b(chuong trinh khuyen mai|chuong trinh uu dai|khuyen mai|uu dai tu dong|giam gia tu dong|uu dai|promotion)\b/;
@@ -86,13 +87,20 @@ async function coupons(db, organizationId, question, history = []) {
   const status = statusFilter(q, code);
   const rows = await db.coupon.findMany({
     where: { organizationId, ...status, ...(code ? { code: { equals: code, mode: 'insensitive' } } : {}) },
-    select: { code: true, discountType: true, discountValue: true, usageCount: true, isActive: true },
+    select: { code: true, discountType: true, discountValue: true, usageCount: true, isActive: true, conditions: true },
     orderBy: { code: 'asc' },
     take: limit + 1,
   });
-  return result(rows, label(code ? 'mã giảm giá ' + code.toUpperCase() : 'mã giảm giá', status), row =>
-    row.code + ' — giảm ' + discount(row) + ', ' + label('', { isActive: row.isActive }).trim() +
-    ', ' + row.usageCount + ' lượt sử dụng');
+  const productIds = [...new Set(rows.flatMap(row => (row.conditions?.combo || []).map(item => item.productId)))];
+  const products = productIds.length ? await db.product.findMany({
+    where:{organizationId,id:{in:productIds}},select:{id:true,name:true,isActive:true},
+  }) : [];
+  const productNames = new Map(products.map(row=>[row.id,row.name + (row.isActive ? '' : ' (đã ngừng bán)')]));
+  return result(rows, label(code ? 'mã giảm giá ' + code.toUpperCase() : 'mã giảm giá', status), row => {
+    const restrictions = conditionLabels(row.conditions,productNames);
+    return row.code + ' — giảm ' + discount(row) + ', ' + label('', { isActive: row.isActive }).trim() +
+      ', ' + row.usageCount + ' lượt sử dụng' + (restrictions.length ? '. Điều kiện: ' + restrictions.join('; ') : '');
+  });
 }
 
 function promotionLine(row, organizationId) {
@@ -133,15 +141,27 @@ async function bestCoupon(db, organizationId, question) {
     return {text:subtotalPrompt};
   }
   const rows = await db.coupon.findMany({
-    where: { organizationId, isActive:true }, select:{ code:true, discountType:true, discountValue:true },
+    where: { organizationId, isActive:true }, select:{ code:true, discountType:true, discountValue:true, conditions:true },
     orderBy:{ code:'asc' }
   });
   if (!rows.length) return {text:'Hiện chưa có mã giảm giá đang hoạt động.'};
   const savings = row => Math.min(subtotal, Math.round(row.discountType === 'PERCENTAGE'
     ? subtotal * Number(row.discountValue) / 100 : Number(row.discountValue)));
-  const best = rows.reduce((a,b) => savings(a) >= savings(b) ? a : b);
-  return {text:'Với đơn ' + amount.format(subtotal) + ' ₫, mã ' + best.code + ' giúp tiết kiệm ' +
-    amount.format(savings(best)) + ' ₫, còn ' + amount.format(subtotal - savings(best)) + ' ₫ trước các điều chỉnh khác.'};
+  const eligible = [];
+  const unverified = [];
+  for (const row of rows) {
+    const conditions = row.conditions ?? {};
+    if (conditions.minSubtotal > subtotal) continue;
+    const subtotalOnly = Object.keys(conditions).every(key => key === 'minSubtotal');
+    (subtotalOnly ? eligible : unverified).push(row);
+  }
+  const best = eligible.reduce((a,b) => !a || savings(a) < savings(b) ? b : a, null);
+  const recommendation = best ? 'Với đơn ' + amount.format(subtotal) + ' ₫, mã ' + best.code + ' giúp tiết kiệm ' +
+    amount.format(savings(best)) + ' ₫, còn ' + amount.format(subtotal - savings(best)) + ' ₫ trước các điều chỉnh khác.'
+    : 'Chưa có mã xác định được mức giảm chỉ từ tạm tính đơn hàng này.';
+  const caveat = unverified.length ? ' Các mã ' + unverified.slice(0,limit).map(row=>row.code).join(', ') +
+    ' cần xác minh thêm điều kiện tại quầy.' : '';
+  return {text:recommendation + caveat};
 }
 
 const discounts = {

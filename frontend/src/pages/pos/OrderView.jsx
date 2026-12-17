@@ -289,8 +289,9 @@ function ReceiptModal({ order, onClose, onNewOrder }) {
 /* ─────────────────────────────────────────────────────────
    COUPON MODAL
 ───────────────────────────────────────────────────────── */
-function CouponModal({ onApply, onClose }) {
-  const [code, setCode] = useState('');
+function CouponModal({ coupon, context, contextKey, onApply, onClose }) {
+  const [code, setCode] = useState(coupon?.code || '');
+  const [studentVerified, setStudentVerified] = useState(Boolean(coupon?.studentVerified));
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
 
@@ -298,9 +299,9 @@ function CouponModal({ onApply, onClose }) {
     e.preventDefault();
     setErr(''); setLoading(true);
     try {
-      const coupon = await api.post('/coupons/validate', { code });
-      onApply(coupon);
-      toast.success(`Đã áp dụng mã "${coupon.code}"`);
+      const validated = await api.post('/coupons/validate', { ...context, code, studentVerified });
+      onApply({ ...validated, studentVerified: studentVerified && Boolean(validated.conditions?.studentOnly), contextKey });
+      toast.success(`Đã áp dụng mã "${validated.code}"`);
       onClose();
     } catch (e) { setErr(e.error || 'Mã giảm giá không hợp lệ'); }
     finally { setLoading(false); }
@@ -309,10 +310,14 @@ function CouponModal({ onApply, onClose }) {
   return (
     <Modal title="Áp dụng mã giảm giá" onClose={onClose}>
       <form onSubmit={handleApply} className="space-y-4 font-jakarta">
-        <input required value={code} onChange={e => setCode(e.target.value.toUpperCase())}
+        <input required aria-label="Mã giảm giá" value={code} onChange={e => setCode(e.target.value.toUpperCase())}
           placeholder="Nhập mã giảm giá"
           className="w-full bg-white border-2 border-slate-300 text-slate-800 rounded-xl px-3 py-2.5 tabular-nums uppercase focus:outline-none focus:border-slate-800 transition" />
-        {err && <div className="text-rose-600 text-sm bg-rose-50 border-2 border-rose-200 rounded-xl px-3 py-2">{err}</div>}
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input type="checkbox" checked={studentVerified} onChange={event => setStudentVerified(event.target.checked)} />
+          Đã kiểm tra thẻ sinh viên của khách (nếu mã yêu cầu)
+        </label>
+        {err && <div role="alert" className="text-rose-600 text-sm bg-rose-50 border-2 border-rose-200 rounded-xl px-3 py-2">{err}</div>}
         <div className="flex gap-4 font-outfit">
           <button type="button" onClick={onClose} className="flex-1 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 py-2.5 rounded-xl font-bold transition shadow-pop-sm">Hủy</button>
           <button type="submit" disabled={loading} className="flex-1 bg-violet-600 hover:bg-violet-700 border-2 border-slate-800 text-white py-2.5 rounded-xl font-bold disabled:opacity-50 transition shadow-pop-sm">
@@ -430,6 +435,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [activeCat, setActiveCat] = useState('all');
   const [localSearch, setLocalSearch] = useState('');
   const [coupon, setCoupon] = useState(null);
+  const [couponFailure, setCouponFailure] = useState(null);
   const [customers, setCustomers] = useState([]);
   const [currentOrder, setCurrentOrder] = useState(existingOrder);
   const [mobileTab, setMobileTab] = useState('products');
@@ -611,12 +617,18 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     setCurrentOrder(incomingOrder ?? null);
     setCartItems(items);
     setCustomers(assigned);
-    setCoupon(null);
+    setCoupon(incomingOrder?.couponCode ? {
+      code: incomingOrder.couponCode,
+      studentVerified: Boolean(incomingOrder.studentVerified),
+      verifiedCustomers: JSON.stringify(assigned.map(customer => customer.id)),
+    } : null);
+    setCouponFailure(null);
     setLoadedDraft(incomingOrder ? {
       lines: serializeCartLines(items),
       tableId: incomingOrder.tableId ?? table?.id ?? null,
       customerIds: assigned.map(customer => customer.id),
       couponCode: incomingOrder.couponCode || null,
+      studentVerified: Boolean(incomingOrder.studentVerified),
     } : null);
     if (!incomingOrder) {
       setPayMethod(null);
@@ -627,13 +639,36 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
   useEffect(() => {
     lastSavedSignatureRef.current = loadedDraft ? JSON.stringify(loadedDraft) : null;
-    if (!loadedDraft?.couponCode) return;
-    let active = true;
-    api.post('/coupons/validate', { code: loadedDraft.couponCode })
-      .then(validated => { if (active) setCoupon(validated); })
-      .catch(() => { /* An expired coupon stays off the loaded order. */ });
-    return () => { active = false; };
   }, [loadedDraft]);
+
+  const couponContextKey = JSON.stringify({
+    lines: serializeCartLines(cartItems),
+    customerIds: customers.map(customer => customer.id),
+  });
+  const verifiedCustomers = JSON.stringify(customers.map(customer => customer.id));
+  const studentVerified = Boolean(coupon?.studentVerified && coupon.verifiedCustomers === verifiedCustomers);
+  const couponCode = coupon?.code || null;
+  const couponOrderId = currentOrder?.id || null;
+  const couponReady = !couponCode || coupon.contextKey === couponContextKey;
+  const couponError = couponFailure?.contextKey === couponContextKey && couponFailure?.code === couponCode ? couponFailure.error : '';
+  useEffect(() => {
+    if (!couponCode || couponReady) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const validated = await api.post('/coupons/validate', {
+          ...JSON.parse(couponContextKey), code: couponCode, studentVerified, orderId: couponOrderId,
+        }, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setCoupon({ ...validated, studentVerified, verifiedCustomers, contextKey: couponContextKey });
+        setCouponFailure(null);
+      } catch (error) {
+        if (!controller.signal.aborted) setCouponFailure({ code: couponCode, contextKey: couponContextKey,
+          error: error.error || 'Không kiểm tra được mã. Hãy thử lại hoặc bỏ mã.' });
+      }
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [couponCode, couponReady, couponOrderId, couponContextKey, studentVerified, verifiedCustomers]);
 
   /* ── Socket.IO connection for real-time status updates ── */
   useEffect(() => {
@@ -711,13 +746,10 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   
   const couponData = coupon;
   const setCouponData = setCoupon;
-  const couponDiscountAmt = couponData
-    ? Math.round(couponData.discountType === 'PERCENTAGE'
-      ? (subtotal * parseFloat(couponData.discountValue)) / 100
-      : parseFloat(couponData.discountValue))
-    : 0;
+  const couponDiscountAmt = couponReady ? Number(couponData?.couponDiscount || 0) : 0;
   
-  const totalDiscount = Math.min(subtotal, promoDiscount + couponDiscountAmt);
+  const totalDiscount = couponReady && couponData?.discountAmount != null
+    ? Number(couponData.discountAmount) : Math.min(subtotal, promoDiscount + couponDiscountAmt);
   const afterDiscount = subtotal - totalDiscount;
 
   const preDiscountTaxAmount = cartItems.reduce((s, i) => {
@@ -796,16 +828,16 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
   /* ────── save draft ────── */
   const tableId = table?.id || null;
-  const couponCode = coupon?.code || null;
   const draftSignature = JSON.stringify({
     lines: serializeCartLines(cartItems),
     tableId,
     customerIds: customers.map(c => c.id),
     couponCode,
+    studentVerified,
   });
 
   const saveDraft = useCallback(async () => {
-    if (!session) return;
+    if (!session || !couponReady || couponError) return;
     const activeOrder = currentOrderRef.current;
     // Never create an empty draft order before the cashier adds an item
     if (!activeOrder && cartItems.length === 0) return;
@@ -821,6 +853,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           tableId,
           customerIds: customers.map(c => c.id),
           couponCode,
+          studentVerified,
         });
         lastSavedSignatureRef.current = draftSignature;
         setLoadedOrderId(order.id);
@@ -833,6 +866,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           tableId,
           customerIds: customers.map(c => c.id),
           couponCode,
+          studentVerified,
         });
         lastSavedSignatureRef.current = draftSignature;
         setLoadedOrderId(order.id);
@@ -843,7 +877,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
     } catch {
       // Retain the draft in the cart for the next save attempt.
     }
-  }, [cartItems, session, tableId, customers, couponCode, draftSignature]);
+  }, [cartItems, session, tableId, customers, couponCode, studentVerified, couponReady, couponError, draftSignature]);
 
   /* debounce draft save */
   useEffect(() => {
@@ -855,6 +889,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   /* ────── send to kitchen ────── */
   const handleSendKitchen = async () => {
     if (!cartItems.length) return toast.error('Giỏ hàng trống');
+    if (!couponReady || couponError) return toast.error(couponError || 'Đang kiểm tra mã giảm giá');
     clearTimeout(saveTimerRef.current);
     setKitchenLoading(true);
     try {
@@ -867,6 +902,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             tableId: table?.id || null,
             customerIds: customers.map(c => c.id),
             couponCode: coupon?.code || null,
+            studentVerified,
           });
           setCurrentOrder(order);
           onOrderUpdate?.(order);
@@ -876,6 +912,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           lines: serializeCartLines(cartItems),
           sessionId: session.id, tableId: table?.id || null,
           customerIds: customers.map(c => c.id), couponCode: coupon?.code || null,
+          studentVerified,
         });
         setCurrentOrder(order);
         onOrderUpdate?.(order);
@@ -896,6 +933,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   /* ────── payment ────── */
   const handlePay = async () => {
     if (!cartItems.length) return toast.error('Giỏ hàng trống');
+    if (!couponReady || couponError) return toast.error(couponError || 'Đang kiểm tra mã giảm giá');
     if (!isSplit && !payMethod) return toast.error('Chọn phương thức thanh toán');
     if (!isSplit && invalidCash) return toast.error('Nhập số tiền nguyên đồng');
     clearTimeout(saveTimerRef.current);
@@ -910,6 +948,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             tableId: table?.id || null,
             customerIds: customers.map(c => c.id),
             couponCode: coupon?.code || null,
+            studentVerified,
           });
           setCurrentOrder(order);
           onOrderUpdate?.(order);
@@ -919,6 +958,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           lines: serializeCartLines(cartItems),
           sessionId: session.id, tableId: table?.id || null,
           customerIds: customers.map(c => c.id), couponCode: coupon?.code || null,
+          studentVerified,
         });
         setCurrentOrder(order);
         onOrderUpdate?.(order);
@@ -1327,10 +1367,14 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}40`, color: '#6D28D9' }}>
                 <Ticket size={13} />
                 <span className="flex-1 font-semibold">Mã giảm giá: {couponData.code}</span>
-                <span className="font-black">-{formatVND(couponDiscountAmt)}</span>
+                {couponReady && <span className="font-black">-{formatVND(couponDiscountAmt)}</span>}
                 <button onClick={() => setCouponData(null)} aria-label="Bỏ mã giảm giá" style={{ color: '#EF4444' }}><X size={13} /></button>
               </div>
             )}
+            {couponData && !couponReady && <p className="mb-1 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900" role="status">
+              {couponError || 'Đang kiểm tra điều kiện mã giảm giá…'}
+              {couponError && <button type="button" onClick={() => setShowCoupon(true)} className="ml-2 font-bold underline">Kiểm tra lại</button>}
+            </p>}
           </div>
         )}
 
@@ -1747,7 +1791,12 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           }}
         />
       )}
-      {showCoupon && <CouponModal onApply={setCoupon} onClose={() => setShowCoupon(false)} />}
+      {showCoupon && <CouponModal coupon={coupon ? { ...coupon, studentVerified } : null} contextKey={couponContextKey}
+        context={{ ...JSON.parse(couponContextKey), orderId: couponOrderId }}
+        onApply={value => {
+          setCoupon({ ...value, verifiedCustomers });
+          setCouponFailure(null);
+        }} onClose={() => setShowCoupon(false)} />}
       {showCustomer && (
         <CustomerModal
           onAssign={(c) => {

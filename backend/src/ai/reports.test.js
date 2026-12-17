@@ -59,14 +59,14 @@ test('rankings query paid quantities and only select current organization produc
       assert.equal(where.order.status, 'PAID');
       assert.equal(where.order.organizationId, 'coffee-a');
       assert.equal(where.product.organizationId, 'coffee-a');
-      assert.equal(take, 3);
+      assert.equal(take, undefined); // Include rows tied at the display cutoff.
       assert.deepEqual(_sum, { quantity: true });
       return [{ productId: 'drink-1', _sum: { quantity: 27 } }];
     } },
     product: { findMany: async query => {
       assert.deepEqual(query, {
         where: { organizationId: 'coffee-a', id: { in: ['drink-1'] } },
-        select: { id: true, name: true },
+        select: { id: true, name: true, isActive:true, category:{select:{isActive:true}} },
       });
       return [{ id: 'drink-1', name: 'Bạc xỉu' }];
     } },

@@ -202,6 +202,16 @@ test('local Postgres with mock provider and rollback', { skip: !process.env.AI_T
         await call('settings',staff,undefined,403);
         await call('ask',staff,{ scope:'admin', message:'doanh thu' },403);
         assert.equal((await call('ask',admin,{ scope:'admin', message:'Doanh thu 7 ngày qua' })).chart.length,7);
+        await call('history', staff, undefined, 403);
+        assert.deepEqual((await call('history',second)).messages, []);
+        const reader = await token('ADMIN',jwt.verify(second,process.env.JWT_SECRET).organizationId);
+        await call('ask',reader,{scope:'admin',message:'Doanh thu 7 ngày qua'});
+        assert.deepEqual((await call('history',second)).messages, []);
+        const savedHistory = (await call('history',reader)).messages;
+        assert.equal(savedHistory.length,2);
+        assert.equal(savedHistory[0].content,'Doanh thu 7 ngày qua');
+        await call('history',reader,undefined,200,'DELETE');
+        assert.deepEqual((await call('history',reader)).messages, []);
         await call('ask',admin,{ scope:'admin', message:'Món bán chạy hôm nay' });
         await call('alerts',admin);
         const ask = async (message,history=[]) => call('ask',admin,{scope:'admin',message,history});

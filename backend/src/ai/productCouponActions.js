@@ -1,6 +1,7 @@
 const { formatVND } = require('../utils/currency');
 const { normalized } = require('./reports');
 const { check } = require('./settings');
+const { normalizeConditions, validateComboProducts, validateCouponValue } = require('../utils/couponConditions');
 
 const nameKey = value => normalized(value).replace(/\s+/g,' ').trim();
 const codeKey = value => typeof value === 'string' ? value.trim().toUpperCase() : '';
@@ -47,6 +48,75 @@ function productCandidates(rows, name) {
   return (exact.length ? exact : rows.filter(row => nameKey(row.name).includes(target))).slice(0,50);
 }
 
+function conditionLabels(conditions = {}, productNames = new Map()) {
+  const labels = [];
+  if (conditions.studentOnly) labels.push('Chỉ sinh viên, thu ngân cần xác minh');
+  if (conditions.firstOrderOnly) labels.push('Chỉ đơn đầu tiên của khách đã chọn');
+  if (conditions.startTime) labels.push('Từ ' + conditions.startTime + ' đến ' + conditions.endTime + ' theo giờ Việt Nam');
+  if (conditions.combo?.length) labels.push('Đủ combo: ' + conditions.combo.map(({productId,quantity}) =>
+    quantity + ' × ' + (productNames.get(productId) || 'món được chỉ định')).join(', '));
+  if (conditions.minQuantity) labels.push('Từ ' + conditions.minQuantity + ' món');
+  if (conditions.minSubtotal) labels.push('Tạm tính từ ' + formatVND(conditions.minSubtotal));
+  if (conditions.maxDiscountPercent) labels.push('Tổng mức giảm tối đa ' + conditions.maxDiscountPercent + '%');
+  return labels;
+}
+
+async function resolveConditions(db, organizationId, input) {
+  if (Array.isArray(input?.combo)) {
+    check(input.combo.every(item => item && typeof item === 'object' &&
+      Object.keys(item).every(key=>['name','productId','quantity'].includes(key)) &&
+      !(Object.hasOwn(item,'name') && Object.hasOwn(item,'productId'))), 'Thông tin món trong combo không hợp lệ.');
+  }
+  if (!Array.isArray(input?.combo) || !input.combo.some(item => item?.name !== undefined)) {
+    const conditions = normalizeConditions(input);
+    await validateComboProducts(db, organizationId, conditions);
+    return conditions;
+  }
+  check(input.combo.length <= 20, 'Combo có quá nhiều mục.');
+  const rows = await db.product.findMany({
+    where:{organizationId,isActive:true,category:{organizationId,isActive:true}},
+    select:{id:true,name:true},
+  });
+  const combo = input.combo.map(item=>{
+    if (!Object.hasOwn(item || {},'name')) return item;
+    check(Object.keys(item).every(key=>['name','quantity'].includes(key)) && typeof item.name === 'string' && item.name.trim(),
+      'Thông tin món trong combo không hợp lệ.');
+    const options = rows.filter(row=>nameKey(row.name) === nameKey(item.name));
+    check(options.length === 1,'Hãy dùng đúng tên một món đang bán trong combo.');
+    return {productId:options[0].id,quantity:item.quantity};
+  });
+  const conditions = normalizeConditions({...input,combo});
+  await validateComboProducts(db, organizationId, conditions);
+  return conditions;
+}
+
+function checkRequestedConditions(message, conditions) {
+  const original = normalized(message);
+  const caps = [...original.matchAll(/(?:toi da|khong qua|khong vuot(?: qua)?|tran giam)\s+(\d+(?:[.,]\d+)?)\s*%/g)]
+    .map(match=>Number(match[1].replace(',','.')));
+  const explicitWindow = original.match(/\b(\d{1,2})(?:\s*[:h]\s*(\d{2})|\s*h|\s+gio)\s*(?:den|toi|[-–])\s*(\d{1,2})(?:\s*[:h]\s*(\d{2})|\s*h|\s+gio)\b/);
+  const required = [
+    [/sinh vien|the sinh vien/, conditions.studentOnly],
+    [/don (?:hang )?dau tien|khach (?:hang )?moi/, conditions.firstOrderOnly],
+    [/khung gio|\b\d{1,2}[:h]\d{0,2}(?:\s|[-–]|$)|\b\d{1,2}\s+gio\s+(?:den|toi)\s+\d/, conditions.startTime && conditions.endTime],
+    [/\bcombo\b/, conditions.combo?.length],
+    [/(?:toi thieu|tu)\s+\d+\s+mon/, conditions.minQuantity],
+    [/(?:don|hoa don|tam tinh)\s+(?:tu|toi thieu)\s+\d+/, conditions.minSubtotal],
+  ];
+  check(!required.some(([pattern,present])=>pattern.test(original) && !present),
+    'Bản nháp đang thiếu điều kiện trong yêu cầu. Hãy diễn đạt lại điều kiện trước khi tạo mã.');
+  check(!caps.length || (conditions.maxDiscountPercent && conditions.maxDiscountPercent <= Math.min(...caps)),
+    'Bản nháp chưa giữ đúng trần giảm giá trong yêu cầu.');
+  if (explicitWindow) {
+    const toTime = (hour,minute) => hour.padStart(2,'0') + ':' + (minute ?? '00');
+    check(conditions.startTime === toTime(explicitWindow[1],explicitWindow[2]) &&
+      conditions.endTime === toTime(explicitWindow[3],explicitWindow[4]),
+      'Khung giờ trong bản nháp chưa khớp yêu cầu.');
+  }
+  check(!/moi tai khoan|moi khach mot lan|\bngay het han\b|het han vao|gioi han (?:luot|so lan)|(?:thu hai|chu nhat)|tang mien phi|mien phi van chuyen|\b(?:den|het) ngay \d|(?:chi|rieng) (?:cho|danh cho) (?:khach vip|thanh vien|nhan vien)/.test(original),
+    'Mã giảm giá hiện chưa hỗ trợ đầy đủ điều kiện này.');
+}
+
 async function preview(db, organizationId, kind, args) {
   if (kind === 'productPrice' || kind === 'productStop') {
     const rows = await db.product.findMany({
@@ -63,11 +133,19 @@ async function preview(db, organizationId, kind, args) {
       warning:kind==='productStop'?'Món sẽ ẩn khỏi menu bán hàng. Lịch sử đơn hàng vẫn được giữ.':undefined};
   }
   if (kind === 'couponCreate') {
+    const conditions = await resolveConditions(db, organizationId, args.conditions ?? {});
+    checkRequestedConditions(args.originalMessage || '', conditions);
+    if (args.discountValue !== undefined) validateCouponValue(args.discountType || 'PERCENTAGE', args.discountValue, conditions);
+    const rows = conditions.combo?.length ? await db.product.findMany({
+      where:{organizationId,id:{in:conditions.combo.map(item=>item.productId)}},select:{id:true,name:true},
+    }) : [];
+    const labels = conditionLabels(conditions,new Map(rows.map(row=>[row.id,row.name])));
     return {kind,title:'Tạo mã giảm giá',fields:[
       {name:'code',label:'Mã giảm giá',type:'text',value:codeKey(args.code)},
       select('discountType','Cách giảm',args.discountType || 'PERCENTAGE',types),
       {...amount('discountValue','Mức giảm',args.discountValue),step:0.01},
-    ],confirmLabel:'Xác nhận tạo mã',warning:'Mã sẽ được bật sau khi tạo.'};
+    ], snapshot:{conditions}, confirmLabel:'Xác nhận tạo mã',
+    warning:['Mã sẽ được bật sau khi tạo.', ...labels].join('\n')};
   }
   check(kind==='couponToggle','Thao tác chưa được hỗ trợ.');
   const enabled = args.enabled;
@@ -115,11 +193,12 @@ async function execute(tx, organizationId, kind, values, draft) {
     check(/^[A-Z0-9_-]{3,50}$/.test(code),'Mã phải có 3–50 ký tự chữ, số, dấu gạch dưới hoặc gạch ngang.');
     check(types.some(type=>type.value===discountType),'Chọn cách giảm hợp lệ.');
     const percentage = discountType==='PERCENTAGE';
-    check(typeof discountValue==='number' && discountValue>0 && (percentage
-      ? discountValue<=100 && Math.abs(Math.round(discountValue*100)-discountValue*100)<1e-7
-      : Number.isSafeInteger(discountValue) && discountValue<=maxAmount),'Mức giảm không hợp lệ. Phần trăm tối đa 100 và tiền giảm phải là số nguyên đồng.');
+    const conditions = draft?.snapshot?.conditions ?? {};
+    check(typeof discountValue === 'number', 'Mức giảm phải là số hợp lệ.');
+    validateCouponValue(discountType, discountValue, conditions);
+    await validateComboProducts(tx, organizationId, conditions);
     try {
-      await tx.coupon.create({data:{organizationId,code,discountType,discountValue}});
+      await tx.coupon.create({data:{organizationId,code,discountType,discountValue,conditions}});
     } catch (error) {
       if(error.code==='P2002') check(false,'Mã giảm giá đã tồn tại trong quán.',409);
       throw error;
@@ -136,4 +215,4 @@ async function execute(tx, organizationId, kind, values, draft) {
   return {text:'Đã '+(enabled?'bật':'tắt')+' '+items.map(row=>row.code).join(', ')+'.'};
 }
 
-module.exports = {parse,preview,execute};
+module.exports = {parse,preview,execute,conditionLabels};

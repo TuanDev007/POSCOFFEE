@@ -23,6 +23,17 @@ test('best coupon asks for a subtotal then compares fixed and percentage amounts
   assert.match((await discounts.bestCoupon.run(db,'shop','50k hay 120k')).text,/bao nhiêu tiền/);
 });
 
+test('coupon lookup describes eligibility without treating conditional codes as generally usable', async () => {
+  const row = { code:'SV50', discountType:'PERCENTAGE', discountValue:50, usageCount:0, isActive:true,
+    conditions:{studentOnly:true,startTime:'14:00',endTime:'16:00',minSubtotal:80000} };
+  const db = { coupon:{findMany:async()=>[row,{code:'REG10',discountType:'PERCENTAGE',discountValue:10}]} };
+  const list = await discounts.coupons.run(db,'shop','Các mã đang hoạt động');
+  assert.match(list.text,/SV50.*sinh viên.*14:00.*16:00/s);
+  const comparison = await discounts.bestCoupon.run(db,'shop','cho đơn 100k');
+  assert.match(comparison.text,/REG10.*10\.000/);
+  assert.match(comparison.text,/SV50.*điều kiện/);
+});
+
 test('the screenshot question lists active coupons with their actual values', async () => {
   const question = 'Cho tôi xem các mã giảm giá đang hoạt động';
   assert.deepEqual(discountTopics(question), ['coupons']);

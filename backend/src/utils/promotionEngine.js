@@ -1,8 +1,8 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-const applyPromotions = async (lines, subtotal, organizationId) => {
-  const promotions = await prisma.promotion.findMany({
+const applyPromotions = async (lines, subtotal, organizationId, db = prisma) => {
+  const promotions = await db.promotion.findMany({
     where: { isActive: true, organizationId },
     include: { product: true }
   });

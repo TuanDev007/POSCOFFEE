@@ -9,6 +9,8 @@ const { alerts } = require('../ai/reports');
 const { models, complete, estimateVnd } = require('../ai/provider');
 const { createProduct } = require('../ai/productDraft');
 const { confirmations } = require('../ai/adminActions');
+const { readMemory, appendMemory, clearMemory } = require('../ai/adminMemory');
+const { runPlan } = require('../ai/adminPlan');
 
 function createRouter(db, invoke = complete) {
   const router = express.Router();
@@ -31,6 +33,14 @@ function createRouter(db, invoke = complete) {
   });
 
   router.get('/settings', requireAdmin, (req, res) => res.json(visible(req.settings)));
+  router.get('/history', requireAdmin, async (req,res) => {
+    const {messages} = await readMemory(db,req.user);
+    res.json({messages});
+  });
+  router.delete('/history', requireAdmin, async (req,res) => {
+    await clearMemory(db,req.user);
+    res.json({messages:[]});
+  });
   router.post('/actions',requireAdmin,async (req,res) => {
     res.json(await actions.commit(req.user,req.body));
   });
@@ -58,11 +68,33 @@ function createRouter(db, invoke = complete) {
 
   async function run(req, res) {
     const test = req.path === '/test';
-    const body = req.body || {};
+    const body = {...req.body};
+    const admin = !test && body.scope === 'admin';
     if (!test && body.scope !== 'pos') check(req.user.role === 'ADMIN', 'Cần quyền quản trị viên.', 403);
+    const remember = admin && !body.document && !body.image;
+    if (remember) {
+      const memory = await readMemory(db,req.user);
+      if (!body.history?.length && memory.messages.length) body.history = memory.messages;
+      body.summary = memory.summary;
+    }
     const task = test ? { system: 'Chỉ trả lời OK.', prompt: 'Kiểm tra kết nối.',
-      parse: () => ({ ok: true, text: 'Kết nối thành công.' }) } : await prepare(db, req.settings, body);
-    if (task.local) return res.json(actions.issue(req.user,task.local));
+      parse: () => ({ ok: true, text: 'Kết nối thành công.' }) } : await prepare(db, req.settings, body, req.user);
+    const emit = task.agent && body.stream === true ? event => {
+      if (res.destroyed) return;
+      if (!res.headersSent) res.type('application/x-ndjson');
+      res.write(JSON.stringify(event) + '\n');
+    } : null;
+    async function reply(answer) {
+      const result = actions.issue(req.user,answer);
+      if (remember && result.text && !result.productDraft && !result.actionDraft) {
+        try { await appendMemory(db,req.user,body.message,result.text); }
+        catch { result.warning = 'Không lưu được hội thoại. Hãy kiểm tra kết nối cơ sở dữ liệu.'; }
+      }
+      if (!emit) return res.json(result);
+      emit({result});
+      res.end();
+    }
+    if (task.local) return reply(task.local);
 
     const requestId = randomUUID();
     const now = month();
@@ -74,26 +106,33 @@ function createRouter(db, invoke = complete) {
     // One live request per organization prevents concurrent budget overruns.
     const reserve = Math.ceil(estimateVnd(provider, model,
       Buffer.byteLength(task.prompt + task.system) + 64 + (task.image ? 10000 : 0), 4096));
-    let key;
+    let key, remaining;
+    const deadline = Date.now() + 165000;
     try {
       await update(db, req.user, row => {
         check(test || (row.enabled && row.secret === req.settings.secret &&
           JSON.stringify(row.features) === JSON.stringify(req.settings.features)), 'Cấu hình vừa thay đổi. Hãy thử lại.', 409);
         check(!row.busyUntil || row.busyUntil <= new Date(), 'AI đang xử lý yêu cầu khác. Vui lòng thử lại.', 429);
         const spent = visible(row).spent;
+        remaining = row.budget - spent;
         check(spent + reserve <= row.budget, 'Ngân sách AI còn lại không đủ cho lượt này.', 429);
         key = credential(test ? body : {}, row);
-        return { data: { month: now, spent, busyUntil: new Date(Date.now() + 60000), requestId } };
+        return { data: { month: now, spent, busyUntil: new Date(task.agent ? deadline + 10000 : Date.now() + 60000), requestId } };
       });
     } catch (err) {
-      if (err.status === 429 && task.fallback) return res.json({ ...task.fallback, warning: err.message });
+      if (err.status === 429 && task.fallback) return reply({ ...task.fallback, warning: err.message });
       throw err;
     }
-    let cost = 0, result;
+    let cost = 0, result, usedModel;
     try {
-      const output = await invoke({ provider, model, key, system: task.system, prompt: task.prompt, image: task.image });
-      cost = Math.ceil(estimateVnd(provider, model, output.inputTokens, output.outputTokens) ?? reserve);
-      result = await task.parse(output.text);
+      if (task.agent) {
+        result = await runPlan({task, db, user:req.user, key, invoke, remaining, deadline, emit,
+          charge(amount, name) { cost += amount; usedModel = name; }});
+      } else {
+        const output = await invoke({ provider, model, key, system: task.system, prompt: task.prompt, image: task.image });
+        cost = Math.ceil(estimateVnd(provider, model, output.inputTokens, output.outputTokens) ?? reserve);
+        result = await task.parse(output.text);
+      }
     } catch (err) {
       if (task.fallback && err.name === 'ProviderError') return res.json({ ...task.fallback, warning: err.message });
       throw err;
@@ -101,10 +140,10 @@ function createRouter(db, invoke = complete) {
       await update(db, req.user, row => ({
         data: { ...(row.requestId === requestId ? { requestId: null, busyUntil: null } : {}),
           spent: row.spent + (row.month === now ? cost : 0) },
-        action: action + (result ? '' : ' (lỗi)'), cost
+        action: action + (usedModel ? ' · ' + usedModel : '') + (result ? '' : ' (lỗi)'), cost
       }));
     }
-    res.json(actions.issue(req.user,result));
+    return reply(result);
   }
 
   router.post('/test', requireAdmin, run);
@@ -113,6 +152,7 @@ function createRouter(db, invoke = complete) {
     const status = err.statusCode || err.status || 500;
     const error = err.publicMessage || (err.name === 'ProviderError' ? err.message :
       status === 413 ? 'Tệp quá lớn.' : 'Không thể xử lý yêu cầu AI.');
+    if (res.headersSent) return res.end(JSON.stringify({error}) + '\n');
     res.status(status).json({ error, ...(status === 403 ? { code: 'AI_DISABLED' } : {}) });
   });
   return router;

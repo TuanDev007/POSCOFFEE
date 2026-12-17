@@ -3,14 +3,18 @@ import api from '../../api/client';
 import { formatVND } from '../../utils/currency.js';
 import toast from 'react-hot-toast';
 import { Ticket, Trash2, X, Plus } from 'lucide-react';
+import CouponConditions from '../../components/pos/CouponConditions.jsx';
+import { describeCoupon, serializeConditions } from '../../components/pos/couponConditions.js';
+
+const emptyCoupon = { code: '', discountType: 'PERCENTAGE', discountValue: '', conditions: {} };
 
 function Modal({ title, onClose, children }) {
   return (
     <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-md shadow-pop-lg animate-popIn">
+      <div className="max-h-[90dvh] overflow-y-auto bg-white border-2 border-slate-800 rounded-2xl w-full max-w-md shadow-pop-lg motion-safe:animate-popIn" role="dialog" aria-modal="true" aria-label={title}>
         <div className="flex items-center justify-between p-5 border-b-2 border-slate-100">
           <h2 className="text-lg font-bold text-slate-800 font-outfit">{title}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-800 transition">
+          <button onClick={onClose} aria-label="Đóng" className="text-slate-400 hover:text-slate-800 transition">
             <X size={20} />
           </button>
         </div>
@@ -27,7 +31,8 @@ export default function Coupons() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modal, setModal] = useState(null);
-  const [couponForm, setCouponForm] = useState({ code: '', discountType: 'PERCENTAGE', discountValue: '' });
+  const [couponForm, setCouponForm] = useState(emptyCoupon);
+  const [saving, setSaving] = useState(false);
   const [promoForm, setPromoForm] = useState({ name: '', applyTo: 'ORDER', productId: '', minQuantity: '', minOrderAmount: '', discountType: 'PERCENTAGE', discountValue: '' });
 
   const load = async () => {
@@ -46,16 +51,19 @@ export default function Coupons() {
 
   const addCoupon = async (e) => {
     e.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
-      await api.post('/coupons', {
-        ...couponForm,
-        discountValue: parseFloat(couponForm.discountValue)
-      });
-      toast.success('Đã thêm mã giảm giá');
+      const conditions = serializeConditions(couponForm.conditions);
+      const discountValue = Number(couponForm.discountValue);
+      if (modal.id) await api.put(`/coupons/${modal.id}`, { discountValue, conditions });
+      else await api.post('/coupons', { ...couponForm, discountValue, conditions });
+      toast.success(modal.id ? 'Đã cập nhật mã giảm giá' : 'Đã thêm mã giảm giá');
       setModal(null);
-      setCouponForm({ code: '', discountType: 'PERCENTAGE', discountValue: '' });
-      load();
+      setCouponForm(emptyCoupon);
+      await load();
     } catch (err) { toast.error(err.error || 'Thao tác thất bại'); }
+    finally { setSaving(false); }
   };
 
   const toggleCoupon = async (c) => {
@@ -105,7 +113,10 @@ export default function Coupons() {
           <h1 className="text-2xl font-black text-slate-800 font-outfit">Mã giảm giá và khuyến mãi</h1>
         </div>
         <button
-          onClick={() => setModal(tab === 'coupons' ? 'addCoupon' : 'addPromo')}
+          onClick={() => {
+            if (tab === 'coupons') setCouponForm(emptyCoupon);
+            setModal(tab === 'coupons' ? { id: null } : 'addPromo');
+          }}
           className="bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
         >
           <Plus size={16} /> {tab === 'coupons' ? 'Thêm mã giảm giá' : 'Thêm khuyến mãi'}
@@ -135,7 +146,7 @@ export default function Coupons() {
             <table className="w-full min-w-[600px] border-collapse">
               <thead>
                 <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                  {['Mã', 'Loại', 'Giá trị', 'Đã dùng', 'Đang hoạt động', 'Thao tác'].map(h => (
+                  {['Mã', 'Loại', 'Giá trị', 'Điều kiện', 'Đã dùng', 'Đang hoạt động', 'Thao tác'].map(h => (
                     <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                   ))}
                 </tr>
@@ -148,6 +159,9 @@ export default function Coupons() {
                     <td className="px-5 py-4 text-slate-800 font-extrabold text-sm">
                       {c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : formatVND(c.discountValue)}
                     </td>
+                    <td className="min-w-40 max-w-64 px-5 py-4 text-sm text-slate-600">
+                      {describeCoupon(c.conditions, products).join(' · ') || 'Áp dụng chung'}
+                    </td>
                     <td className="px-5 py-4 text-slate-500 font-semibold text-sm">{c.usageCount}×</td>
                     <td className="px-5 py-4">
                       <button
@@ -157,9 +171,12 @@ export default function Coupons() {
                         <span className={`absolute top-0.5 w-5 h-5 bg-white border-2 border-slate-800 rounded-full shadow transition-all ${c.isActive ? 'left-[calc(100%-1.375rem)]' : 'left-0.5'}`} />
                       </button>
                     </td>
-                    <td className="px-5 py-4">
-                      <button
-                        onClick={() => deleteCoupon(c.id)}
+                    <td className="space-y-2 px-5 py-4">
+                      <button type="button" className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold hover:bg-slate-100" onClick={() => {
+                        setCouponForm({ code: c.code, discountType: c.discountType, discountValue: c.discountValue, conditions: c.conditions || {} });
+                        setModal({ id: c.id });
+                      }}>Sửa điều kiện</button>
+                      <button onClick={() => deleteCoupon(c.id)}
                         className="flex items-center gap-1 text-xs font-bold text-red-500 hover:text-red-750 bg-red-50 hover:bg-red-100 border border-red-200 px-2.5 py-1 rounded-lg transition"
                       >
                         <Trash2 size={12} /> Xóa
@@ -225,18 +242,18 @@ export default function Coupons() {
         </div>
       )}
 
-      {modal === 'addCoupon' && (
-        <Modal title="Thêm mã giảm giá" onClose={() => setModal(null)}>
+      {modal && modal !== 'addPromo' && (
+        <Modal title={modal.id ? 'Sửa mã giảm giá' : 'Thêm mã giảm giá'} onClose={() => !saving && setModal(null)}>
           <form onSubmit={addCoupon} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Mã giảm giá *</label>
-              <input required value={couponForm.code} onChange={e => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
+              <input required minLength="3" readOnly={Boolean(modal.id)} value={couponForm.code} onChange={e => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-mono uppercase font-semibold"
                 placeholder="Ví dụ SAVE20" />
             </div>
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Hình thức giảm</label>
-              <select value={couponForm.discountType} onChange={e => setCouponForm({ ...couponForm, discountType: e.target.value })}
+              <select disabled={Boolean(modal.id)} value={couponForm.discountType} onChange={e => setCouponForm({ ...couponForm, discountType: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
                 <option value="PERCENTAGE">Phần trăm (%)</option>
                 <option value="FIXED">Số tiền cố định (VND)</option>
@@ -246,13 +263,14 @@ export default function Coupons() {
               <label className="block text-sm font-bold text-slate-700 mb-1">
                 Giá trị ({couponForm.discountType === 'PERCENTAGE' ? '%' : 'VND'}) *
               </label>
-              <input required type="number" step={couponForm.discountType === 'PERCENTAGE' ? '0.01' : '1'} min="0" value={couponForm.discountValue}
+              <input required type="number" step={couponForm.discountType === 'PERCENTAGE' ? '0.01' : '1'} min={couponForm.discountType === 'PERCENTAGE' ? '0.01' : '1'} max={couponForm.discountType === 'PERCENTAGE' ? 100 : undefined} value={couponForm.discountValue}
                 onChange={e => setCouponForm({ ...couponForm, discountValue: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
             </div>
+            <CouponConditions value={couponForm.conditions} products={products} onChange={conditions => setCouponForm(form => ({ ...form, conditions }))} />
             <div className="flex gap-3 pt-2">
-              <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
-              <button type="submit" className="flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">Thêm mã giảm giá</button>
+              <button type="button" disabled={saving} onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
+              <button type="submit" disabled={saving} className="flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm disabled:opacity-60">{saving ? 'Đang lưu…' : modal.id ? 'Lưu thay đổi' : 'Thêm mã giảm giá'}</button>
             </div>
           </form>
         </Modal>

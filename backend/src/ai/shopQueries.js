@@ -131,7 +131,7 @@ async function shopQuery(db, organizationId, message, history, now = Date.now())
     const lines = Object.entries(labels).map(([s,label])=>(groups.find(g=>g.status===s)?._count||0)+' đơn '+label);
     return {text:(dated ? when.label : 'Từ trước đến nay') + ' có ' + total + ' đơn được tạo, gồm ' + lines.join(', ') + '.'};
   }
-  if (ranking.test(q)) return report(db,organizationId,q,now);
+  if (ranking.test(q) || /\bban cham nhat\b/.test(q)) return report(db,organizationId,q,now);
   if (/\b(ly|coc|mon|phan|san pham)\b/.test(q) && /ban duoc|da ban|ban bao nhieu|ban may|duoc goi|da goi|so luong ban/.test(q)) {
     const products = await db.product.findMany({where:{organizationId},select:{id:true,name:true,unitOfMeasure:true}});
     const matched = products.filter(p=>(' '+q+' ').includes(' '+normalized(p.name)+' ')).sort((a,b)=>b.name.length-a.name.length);
@@ -157,10 +157,20 @@ async function shopQuery(db, organizationId, message, history, now = Date.now())
 const lookups = {
   tables:'bao nhieu ban trong', staff:'may nhan vien', customers:'bao nhieu khach hang', userActivity:'luong nguoi dung thuc te',
   menu:'bao nhieu mon', revenue:'doanh thu', orders:'tong cong don hang',
-  popular:'mon ban chay', quantity:'ban duoc bao nhieu mon'
+  popular:'5 mon ban chay', leastPopular:'5 mon ban cham nhat',
+  revenueComparison:'so sanh doanh thu', quantity:'ban duoc bao nhieu mon'
 };
 const periods = { today:'hom nay', yesterday:'hom qua', week:'tuan nay', lastWeek:'tuan truoc',
-  month:'thang nay', lastMonth:'thang truoc', sevenDays:'7 ngay qua', thirtyDays:'30 ngay qua' };
+  month:'thang nay', lastMonth:'thang truoc', sevenDays:'7 ngay qua', thirtyDays:'30 ngay qua',
+  previousThirtyDays:'ky truoc 30 ngay' };
+
+async function namedLookup(db, organizationId, id, range, message, history, now) {
+  check(typeof organizationId === 'string' && organizationId.trim(), 'Thiếu cơ sở.', 403);
+  if (Object.hasOwn(liveQueries, id)) return runTopic(id, db, organizationId, message, resolveQuestion(message, history), history, now);
+  if (Object.hasOwn(lookups, id) && Object.hasOwn(periods, range))
+    return shopQuery(db, organizationId, lookups[id] + ' ' + periods[range], [], now);
+  return null;
+}
 const lookupInstruction = [
   actionInstruction,
   'Khi quản trị viên muốn tạo một món mới trong menu, chỉ trả JSON {"newProduct":{"name":"tên đúng như yêu cầu","price":35000}} để lập nháp cho người dùng xác nhận. Giá tính bằng đồng, thiếu giá để null. Không tạo nháp khi hỏi cách làm, sửa món cũ hoặc thêm vào giỏ.',
@@ -187,7 +197,7 @@ async function readAnswer(db, organizationId, text, message = '', history = []) 
   const unsupported = {text:'Mình chưa xác định được dữ liệu cần tra. Bạn cho biết chỉ số và khoảng thời gian nhé.'};
   let choice;
   try { choice = JSON.parse(raw); } catch { return unsupported; }
-  if (choice.adminAction) return previewAction(db,organizationId,choice.adminAction);
+  if (choice.adminAction) return previewAction(db,organizationId,choice.adminAction,false,message);
   if (choice.newProduct) {
     const {name,price} = choice.newProduct;
     if (typeof name !== 'string' || !name.trim() || name.length > 150) return {text:'Bạn muốn đặt tên món mới là gì?'};
@@ -198,13 +208,10 @@ async function readAnswer(db, organizationId, text, message = '', history = []) 
   if (!Array.isArray(names) || !names.length || names.length > 4 || typeof range !== 'string' ||
     !Object.hasOwn(periods,range) || names.some(id => typeof id !== 'string' ||
       (!Object.hasOwn(lookups,id) && !Object.hasOwn(liveQueries,id)))) return unsupported;
-  const q = resolveQuestion(message,history);
-  const results = await Promise.all([...new Set(names)].map(id => {
-    if (Object.hasOwn(liveQueries,id)) return runTopic(id, db, organizationId, message, q, history);
-    return shopQuery(db,organizationId,lookups[id]+' '+periods[range],[]);
-  }));
+  const results = await Promise.all([...new Set(names)].map(id =>
+    namedLookup(db, organizationId, id, range, message, history)));
   const answer = combine(results);
   return answer ? {...answer,offline:true} : unsupported;
 }
 
-module.exports = { shopQuery, lookupInstruction, readAnswer, directTopics };
+module.exports = { shopQuery, lookupInstruction, readAnswer, directTopics, namedLookup, lookups, periods, liveQueries };

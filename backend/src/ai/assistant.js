@@ -3,6 +3,8 @@ const { alerts, advicePeriod, revenueAdvice } = require('./reports');
 const { shopQuery, lookupInstruction, readAnswer, directTopics } = require('./shopQueries');
 const { productRequest, previewProduct } = require('./productDraft');
 const {parseAction,previewAction,privateMessage} = require('./adminActions');
+const {adminPlan, recent} = require('./adminPlan');
+const {campaignDraft} = require('./campaign');
 
 const normalize = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
 
@@ -65,12 +67,12 @@ function validateDraft(raw, menu, cart) {
   return { items, choices, text: typeof answer.text === 'string' ? answer.text.trim().slice(0, 1200) : invalid };
 }
 
-async function prepare(db, row, body) {
+async function prepare(db, row, body, user) {
   const { scope, message, document, image, history = [] } = body;
   const { organizationId } = row;
   const { features, configured, enabled } = visible(row);
-  check(['pos','admin'].includes(scope) && typeof message === 'string' && message.trim() && message.length <= 2000,
-    'Cần nhập yêu cầu không quá 2.000 ký tự.');
+  check(['pos','admin'].includes(scope) && typeof message === 'string' && message.trim() && message.length <= (scope === 'admin' ? 20000 : 2000),
+    scope === 'admin' ? 'Cần nhập yêu cầu không quá 20.000 ký tự.' : 'Cần nhập yêu cầu không quá 2.000 ký tự.');
   const pos = scope === 'pos';
   const file = !!(image || document);
   const offline = !configured || !enabled;
@@ -89,11 +91,14 @@ async function prepare(db, row, body) {
   if (!pos) check(!/\b(mat khau|password|passwd|pass|mk)\b/.test(query),'Chỉ nhập mật khẩu trong biểu mẫu nhân viên.');
   let stats, warnings;
   if (!pos && !file) {
-    const request = parseAction(message);
-    if (request) return {local:await previewAction(db,organizationId,request,true)};
+    const native = !offline && row.provider === 'deepseek';
+    const simple = !native || (message.length < 180 && !/[;\n?]|\b(va|sau do|dong thoi|phan tich|neu|khong|hay la)\b/.test(query));
+    const request = simple && (campaignDraft(message,history,user) || parseAction(message));
+    if (request) return {local:await previewAction(db,organizationId,request,true,message)};
     check(!privateMessage(message),'Hãy nhập email trong biểu mẫu thêm nhân viên.');
-    const draft = productRequest(message);
+    const draft = simple && productRequest(message);
     if (draft) return {local:await previewProduct(db,organizationId,draft)};
+    if (native) return adminPlan(message,history,features,body.summary);
     const advice = advicePeriod(message, history);
     if (advice) {
       check(features.reports, disabled, 403);
@@ -122,7 +127,7 @@ async function prepare(db, row, body) {
     where: { organizationId, isActive: true, category: { isActive: true, organizationId } },
     select: { id: true, name: true, price: true }, orderBy: { name: 'asc' }, take: 300
   }) : undefined;
-  const context = history.slice(-8).filter(h => ['user','assistant'].includes(h?.role) && typeof h.content === 'string' && !privateMessage(h.content))
+  const context = !pos ? recent(history) : history.slice(-8).filter(h => ['user','assistant'].includes(h?.role) && typeof h.content === 'string' && !privateMessage(h.content))
     .map(({ role, content }) => ({ role, content: content.slice(0, 1500) }));
   if (pos) {
     const cart = body.cart ?? [];

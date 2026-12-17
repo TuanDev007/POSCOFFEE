@@ -1,15 +1,19 @@
 /* Lucian UX/UI Prompt #215 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#215 */
 import { useEffect, useRef, useState } from 'react';
-import { Bell, Paperclip, Send, Sparkles, X } from 'lucide-react';
+import { Bell, Paperclip, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { formatVND } from '../../utils/currency';
 import ProductDraft from './ProductDraft';
 import ActionDraft from './ActionDraft';
+import AiMessage from './AiMessage';
+import { readChatError, readChatResponse } from './chatResponse';
 import './AiCopilot.css';
 
 const QUICK_QUESTIONS = ['Doanh thu hôm nay', 'Biểu đồ doanh thu 7 ngày qua'];
 const MAX_DOCUMENT_LENGTH = 24000;
+const MAX_QUESTION_LENGTH = 20000;
+const REQUEST_TIMEOUT = 200000;
 const MAX_FILE_SIZE = 3 * 1024 * 1024;
 const IMAGE_TYPES = ['image/jpeg', 'image/png'];
 const numberFormatter = new Intl.NumberFormat('vi-VN');
@@ -19,6 +23,20 @@ const emailMention = /\b[^\s@]+@[^\s@]+\.[^\s@]+\b/;
 function hasPasswordMention(message) {
   const normalized = message.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
   return passwordMention.test(normalized);
+}
+
+function recentContext(messages) {
+  const history = [];
+  let remaining = 48000;
+  for (let i = messages.length - 1; i >= 0 && history.length < 40; i--) {
+    const { role, failed, privateTurn, content } = messages[i];
+    if (failed || privateTurn || !content || (role !== 'user' && role !== 'assistant') ||
+      emailMention.test(content) || hasPasswordMention(content)) continue;
+    if (content.length > remaining) break;
+    history.unshift({ role, content });
+    remaining -= content.length;
+  }
+  return history;
 }
 
 async function readAttachment(file) {
@@ -84,6 +102,9 @@ export default function AiCopilot({ open, onOpenChange }) {
   const [question, setQuestion] = useState('');
   const [attachment, setAttachment] = useState(null);
   const [busy, setBusy] = useState('');
+  const [historyReady, setHistoryReady] = useState(false);
+  const [progress, setProgress] = useState('');
+  const [partial, setPartial] = useState('');
   const [productDraft, setProductDraft] = useState(null);
   const [actionDraft, setActionDraft] = useState(null);
   const [productError, setProductError] = useState('');
@@ -96,11 +117,44 @@ export default function AiCopilot({ open, onOpenChange }) {
 
   useEffect(() => {
     if (open && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }, [messages, busy, error, open]);
+  }, [messages, busy, error, open, partial, progress]);
 
   useEffect(() => {
     if (open) composer.current?.focus({ preventScroll: true });
   }, [open]);
+
+  useEffect(() => {
+    if (!open || historyReady) return;
+    const controller = new AbortController();
+    api.get('/ai/history', { signal: controller.signal, timeout: 15000 }).then(({ messages: saved }) => {
+      if (controller.signal.aborted) return;
+      if (Array.isArray(saved)) setMessages(saved.filter(item => item &&
+        (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string'));
+      setHistoryReady(true);
+    }).catch(failure => {
+      if (controller.signal.aborted) return;
+      if (failure?.status !== 404) setError(failure?.error || 'Không tải được lịch sử đã lưu.');
+      setHistoryReady(true);
+    });
+    return () => controller.abort();
+  }, [open, historyReady]);
+
+  async function clearHistory() {
+    if (busy || !historyReady || !window.confirm('Xóa toàn bộ lịch sử chat quản trị của tài khoản này?')) return;
+    setBusy('clear');
+    setError('');
+    try {
+      await api.delete('/ai/history', { timeout: 15000 });
+      setMessages([]);
+      setProductDraft(null);
+      setActionDraft(null);
+      setProductError('');
+    } catch (failure) {
+      setError(failure.error || 'Không xóa được lịch sử.');
+    } finally {
+      setBusy('');
+    }
+  }
 
   function changeOpen(value) {
     onOpenChange(value);
@@ -108,7 +162,7 @@ export default function AiCopilot({ open, onOpenChange }) {
   }
 
   async function ask(input, fromComposer = false, retry = null) {
-    if (busy) return;
+    if (busy || !historyReady) return;
     const file = fromComposer ? attachment : retry?.file;
     const message = input.trim() || (file ? 'Trích xuất và tóm tắt nội dung tệp này.' : '');
     if (!message) return;
@@ -116,7 +170,7 @@ export default function AiCopilot({ open, onOpenChange }) {
       setError('Hãy bỏ phần mật khẩu khỏi tin nhắn. Bạn có thể nhập mật khẩu trong biểu mẫu tạo tài khoản.');
       return;
     }
-    const outgoing = { role: 'user', content: message, filename: file?.name, privateTurn: emailMention.test(message) };
+    const outgoing = { role: 'user', content: message, filename: file?.name, privateTurn: Boolean(file) || emailMention.test(message) };
     setProductDraft(null);
     setActionDraft(null);
     setProductError('');
@@ -131,18 +185,25 @@ export default function AiCopilot({ open, onOpenChange }) {
     setError('');
     setBusy('ask');
     try {
-      const history = messages.filter(({ role, failed, privateTurn, content }) => !failed && !privateTurn &&
-        !emailMention.test(content) && !hasPasswordMention(content) && (role === 'user' || role === 'assistant'))
-        .slice(-8).map(({ role, content }) => ({ role, content: content.slice(0, 2000) }));
-      const result = await api.post('/ai/ask', {
+      const response = await api.post('/ai/ask', {
         scope: 'admin',
         message,
-        history,
+        history: recentContext(messages),
+        stream: true,
         ...(file?.image ? { image: file.image } : {}),
         ...(file?.document ? { document: file.document } : {}),
-      }, { timeout: 40000 });
+      }, {
+        adapter: 'fetch',
+        responseType: 'stream',
+        headers: { Accept: 'application/x-ndjson, application/json' },
+        timeout: REQUEST_TIMEOUT,
+      });
+      const result = await readChatResponse(response, ({ delta, status }) => {
+        if (typeof status === 'string') setProgress(status);
+        if (typeof delta === 'string') setPartial(previous => previous + delta);
+      });
       const draftId = result.actionDraft || result.productDraft ? ++draftSequence.current : undefined;
-      const privateTurn = outgoing.privateTurn || result.actionDraft?.fields.some(field => field.type === 'password');
+      const privateTurn = outgoing.privateTurn || result.actionDraft?.fields?.some(field => field.type === 'password');
       if (result.actionDraft) {
         setActionDraft({ ...result.actionDraft, draftId });
       } else if (result.productDraft) {
@@ -150,13 +211,16 @@ export default function AiCopilot({ open, onOpenChange }) {
       }
       setMessages((previous) => [
         ...previous.map(item => item === outgoing && privateTurn ? { ...item, privateTurn } : item),
-        { role: 'assistant', content: result.text, chart: result.chart, unit: result.unit, offline: result.offline, draftId, privateTurn },
+        { role: 'assistant', content: result.text, chart: result.chart, unit: result.unit, offline: result.offline,
+          warning: result.warning, draftId, privateTurn },
       ]);
     } catch (failure) {
-      const failed = failure.error || 'Chưa nhận được câu trả lời.';
+      const failed = await readChatError(failure);
       setMessages(previous => previous.map(item => item === outgoing ? { ...outgoing, failed, file } : item));
     } finally {
       setBusy('');
+      setPartial('');
+      setProgress('');
     }
   }
 
@@ -246,15 +310,22 @@ export default function AiCopilot({ open, onOpenChange }) {
             <h2 id="cafe-copilot-title" className="text-base font-extrabold">Trợ lý quản trị</h2>
             <p className="mt-1 text-xs text-violet-100">Tra cứu dữ liệu và thực hiện thao tác quản trị</p>
           </div>
-          <Link className="shrink-0 rounded-md px-1 py-2 text-xs font-bold underline underline-offset-4" to="/backend/ai-settings">Cài đặt AI</Link>
+          <div className="flex shrink-0 items-center gap-1">
+            <Link className="rounded-md px-1 py-2 text-xs font-bold underline underline-offset-4" to="/backend/ai-settings">Cài đặt AI</Link>
+            <button type="button" className="grid size-11 place-items-center rounded-lg hover:bg-white/10"
+              aria-label="Xóa lịch sử chat Admin" title="Xóa lịch sử chat" disabled={!historyReady || Boolean(busy)}
+              onClick={clearHistory}><Trash2 size={17} aria-hidden="true" /></button>
+          </div>
         </header>
         <div className="u215-ms" ref={transcript} role="log" aria-live="polite" aria-label="Lịch sử hội thoại">
-          {!messages.length && <p className="u215-b bt">Bạn có thể hỏi về doanh thu hoặc yêu cầu thêm món, tạo mã giảm giá, thêm nhân viên hoặc bàn.</p>}
-          {messages.map(({ role, content, chart, unit, filename, offline, failed, draftId, productCreated }, index) => (
+          {!historyReady && <p role="status" className="u215-b bt">Đang tải lịch sử hội thoại…</p>}
+          {historyReady && !messages.length && <p className="u215-b bt">Bạn có thể hỏi về doanh thu hoặc yêu cầu thêm món, tạo mã giảm giá, thêm nhân viên hoặc bàn.</p>}
+          {messages.map(({ role, content, chart, unit, filename, offline, warning, failed, draftId, productCreated }, index) => (
             <div className={`u215-b ${role === 'user' ? 'me' : 'bt'}`} key={index}>
               {role === 'notice' && <p className="mb-1 font-extrabold">Cảnh báo</p>}
               {offline && <p className="mb-1 text-xs font-bold text-violet-800">Dữ liệu từ hệ thống</p>}
-              <p className="whitespace-pre-wrap break-words">{content}</p>
+              {role === 'assistant' ? <AiMessage content={content} /> : <p className="whitespace-pre-wrap break-words">{content}</p>}
+              {warning && <p className="mt-2 break-words text-xs font-bold">{warning}</p>}
               {filename && <p className="mt-1 break-all text-xs">Tệp: {filename}</p>}
               {failed && <div role="alert" className="mt-2 border-t border-white/40 pt-2 text-xs">
                 <p>{failed}</p>
@@ -281,15 +352,16 @@ export default function AiCopilot({ open, onOpenChange }) {
               )}
             </div>
           ))}
+          {partial && <div className="u215-b bt whitespace-pre-wrap break-words" aria-live="off">{partial}</div>}
           {busy && <div className="u215-ty" role="status">
-            <span className="sr-only">{busy === 'file' ? 'Đang đọc tệp' : busy === 'alerts' ? 'Đang tải cảnh báo' : 'Đang chuẩn bị câu trả lời'}</span>
-            <i /><i /><i />
+            <span>{busy === 'clear' ? 'Đang xóa lịch sử…' : busy === 'file' ? 'Đang đọc tệp…' : busy === 'alerts' ? 'Đang tải cảnh báo…' :
+              busy === 'product' || busy === 'action' ? 'Đang xác nhận thao tác…' : progress || 'Đang chuẩn bị câu trả lời…'}</span>
           </div>}
           {error && <p role="alert" className="break-words rounded-xl bg-red-50 p-2 text-xs font-semibold text-red-800">{error}</p>}
         </div>
         <div className="u215-qs">
-          {QUICK_QUESTIONS.map((prompt) => <button type="button" key={prompt} className="u215-qk" disabled={Boolean(busy)} onClick={() => ask(prompt)}>{prompt}</button>)}
-          <button type="button" className="u215-qk inline-flex items-center gap-1.5" disabled={Boolean(busy)} onClick={showAlerts}><Bell size={13} aria-hidden="true" /> Cảnh báo</button>
+          {QUICK_QUESTIONS.map((prompt) => <button type="button" key={prompt} className="u215-qk" disabled={!historyReady || Boolean(busy)} onClick={() => ask(prompt)}>{prompt}</button>)}
+          <button type="button" className="u215-qk inline-flex items-center gap-1.5" disabled={!historyReady || Boolean(busy)} onClick={showAlerts}><Bell size={13} aria-hidden="true" /> Cảnh báo</button>
         </div>
         <form onSubmit={(event) => { event.preventDefault(); ask(question, true); }}>
           {attachment && (
@@ -303,9 +375,20 @@ export default function AiCopilot({ open, onOpenChange }) {
               <input type="file" className="sr-only" accept=".png,.jpg,.jpeg,.xlsx,.csv,.txt" onChange={selectFile} disabled={Boolean(busy)} aria-label="Đính kèm ảnh hoặc tài liệu" />
               <Paperclip size={18} aria-hidden="true" />
             </label>
-            <input type="text" ref={composer} className="cafe-copilot-question" maxLength={2000} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Nhập câu hỏi…" aria-label="Nhập câu hỏi cho trợ lý" />
-            <button type="submit" className="cafe-copilot-send" disabled={Boolean(busy) || (!question.trim() && !attachment)} aria-label="Gửi câu hỏi"><Send size={18} /></button>
+            <textarea ref={composer} className="cafe-copilot-question" rows={1} maxLength={MAX_QUESTION_LENGTH}
+              value={question} onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  event.currentTarget.form.requestSubmit();
+                }
+              }}
+              placeholder="Nhập câu hỏi…" aria-label="Nhập câu hỏi cho trợ lý" />
+            <button type="submit" className="cafe-copilot-send" disabled={!historyReady || Boolean(busy) || (!question.trim() && !attachment)} aria-label="Gửi câu hỏi"><Send size={18} /></button>
           </div>
+          {question.length >= MAX_QUESTION_LENGTH * .9 && <p className="px-3 pb-2 text-right text-xs tabular-nums">
+            {numberFormatter.format(question.length)} / {numberFormatter.format(MAX_QUESTION_LENGTH)} ký tự
+          </p>}
         </form>
       </section>
       <button type="button" ref={launcher} className="u215-ln" aria-label={open ? 'Đóng trợ lý quản trị' : 'Mở trợ lý quản trị'} aria-controls="cafe-copilot-panel" aria-expanded={open} onClick={() => changeOpen(!open)}>
