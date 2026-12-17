@@ -1,5 +1,6 @@
 import SuggestedProducts from '../../components/pos/SuggestedProducts';
 import VoiceOrder from '../../components/pos/VoiceOrder';
+import { orderChatKey } from '../../components/pos/orderChat';
 import { changeCartQuantity, serializeCartLines } from '../../components/pos/cartAssistant';
 import CartQuantity from '../../components/pos/CartQuantity';
 import { formatVND } from '../../utils/currency';
@@ -448,7 +449,16 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [showPayment, setShowPayment] = useState(false);
   const [showCoupon, setShowCoupon] = useState(false);
   const [showCustomer, setShowCustomer] = useState(false);
-  const [showVoiceOrder, setShowVoiceOrder] = useState(false);
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1280px)').matches);
+  const [assistantOpen, setAssistantOpen] = useState(null);
+  const showVoiceOrder = assistantOpen ?? wide;
+  const chatKey = orderChatKey(user, table?.id);
+  useEffect(() => {
+    const screen = window.matchMedia('(min-width: 1280px)');
+    const resize = () => setWide(screen.matches);
+    screen.addEventListener('change', resize);
+    return () => screen.removeEventListener('change', resize);
+  }, []);
   const [showReceipt, setShowReceipt] = useState(false);
   const [hideCustomerSuggest, setHideCustomerSuggest] = useState(false);
   const [paidOrder, setPaidOrder] = useState(null);
@@ -1024,11 +1034,11 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           <button
             type="button"
             disabled={dataLoading || !products.length}
-            onClick={() => setShowVoiceOrder(true)}
-            aria-haspopup="dialog"
+            onClick={() => setAssistantOpen(!showVoiceOrder)}
+            aria-expanded={showVoiceOrder}
             className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-violet-200 bg-violet-50 px-2.5 text-xs font-bold text-violet-800 hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:opacity-50 sm:px-3"
           >
-            <Sparkles size={15} aria-hidden="true" /> Trợ lý gọi món
+            <Sparkles size={15} aria-hidden="true" /> {showVoiceOrder ? 'Ẩn trợ lý' : 'Trợ lý gọi món'}
           </button>
           </div>
 
@@ -1723,11 +1733,14 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       {/* ── Modals ── */}
       {showVoiceOrder && (
         <VoiceOrder
-          key={table?.id ?? 'takeaway'}
+          key={chatKey ?? table?.id ?? 'takeaway'}
+          chatKey={chatKey}
+          shift={session?.id}
           table={table?.tableNumber ? `Bàn ${table.tableNumber}` : 'Mang đi'}
           cart={cartItems}
           products={products}
-          onClose={() => setShowVoiceOrder(false)}
+          docked={wide}
+          onClose={() => setAssistantOpen(false)}
           onApply={nextCart => {
             setCartItems(items => items === cartItems ? nextCart : items);
             setMobileTab('cart');

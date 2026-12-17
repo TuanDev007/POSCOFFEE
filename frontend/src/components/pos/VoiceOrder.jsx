@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Mic, MicOff, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Coffee, Loader2, Maximize2, Minimize2, Mic, MicOff, RotateCcw, Sparkles, X } from 'lucide-react';
+import './VoiceOrder.css';
 import api from '../../api/client';
 import { menuChoices, parseVoiceOrder, planVoiceOrder } from './cartAssistant';
 import { formatVND } from '../../utils/currency';
+import { chatContext, readChat, writeChat } from './orderChat';
 
-const outline = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-white px-3 text-sm font-bold text-slate-800 hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:pointer-events-none disabled:opacity-50';
+const outline = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:pointer-events-none disabled:opacity-50';
 const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-violet-700 px-4 text-sm font-bold text-white hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:pointer-events-none disabled:opacity-50';
 
-export default function VoiceOrder({ cart, products, table, onApply, onClose }) {
+export default function VoiceOrder({ docked, cart, products, table, onApply, onClose, chatKey, shift }) {
   const dialog = useRef(null);
+  const feed = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [sent, setSent] = useState('');
+  const [showAll, setShowAll] = useState(false);
+  const modal = !docked || expanded;
   const recognition = useRef(null);
   const request = useRef(null);
   const [message, setMessage] = useState('');
-  const [history, setHistory] = useState([]);
+  const [transcript, setTranscript] = useState(() => readChat(chatKey));
+  const [saveFailed, setSaveFailed] = useState(false);
   const [pending, setPending] = useState(null);
   const input = useRef(null);
   const [response, setResponse] = useState(null);
@@ -23,9 +31,18 @@ export default function VoiceOrder({ cart, products, table, onApply, onClose }) 
 
   useEffect(() => {
     const element = dialog.current;
-    element.showModal();
+    if (modal) element.showModal();
+    else element.setAttribute('open', '');
+    return () => element.close();
+  }, [modal]);
+
+  useEffect(() => {
+    const log = feed.current;
+    log.scrollTop = transcript.length || error ? log.scrollHeight : 0;
+  }, [transcript, response, error, busy]);
+
+  useEffect(() => {
     return () => {
-      element.close();
       request.current?.abort();
       const speech = recognition.current;
       if (speech) {
@@ -38,7 +55,14 @@ export default function VoiceOrder({ cart, products, table, onApply, onClose }) 
     };
   }, []);
 
+  function save(entries) {
+    const recent = entries.slice(-200);
+    setTranscript(recent);
+    setSaveFailed(!writeChat(chatKey, recent));
+  }
+
   function updateMessage(value) {
+    setShowAll(false);
     setMessage(value.slice(0, 500));
     setResponse(null);
     setError('');
@@ -72,6 +96,11 @@ export default function VoiceOrder({ cart, products, table, onApply, onClose }) 
     if (!prompt || request.current || listening) return;
     const controller = new AbortController();
     request.current = controller;
+    const history = chatContext(transcript, shift);
+    const question = { role: 'user', content: prompt, shift };
+    save([...transcript, question]);
+    setSent(prompt);
+    setMessage('');
     setBusy(true);
     setResponse(null);
     setError('');
@@ -86,20 +115,23 @@ export default function VoiceOrder({ cart, products, table, onApply, onClose }) 
         table,
         cart: cart.map(item => ({ id: item.productId, name: item.name, quantity: item.quantity, note: item.note })),
       }, { signal: controller.signal, timeout: 30000 });
+      if (controller.signal.aborted) return;
       const offline = result.offline === true;
       const items = offline ? simple : result.items;
       const plan = planVoiceOrder(cart, products, items);
       const text = offline
         ? result.warning || 'Chế độ cục bộ chỉ nhận câu lệnh đơn giản với tên món đầy đủ.'
         : typeof result.text === 'string' ? result.text.slice(0, 1200) : '';
-      if (!offline && (plan || !items?.length) && (text || result.choices?.length)) {
-        setHistory(previous => [...previous, {role:'user',content:prompt}, {role:'assistant',content:text}].slice(-8));
-        setMessage('');
+      const complete = Boolean(!offline && (plan || !items?.length) && (text || result.choices?.length));
+      const content = text || result.choices?.join(' · ') || (plan ? 'Đã soạn đề xuất.' : 'Chưa xác định được món.');
+      save([...transcript, { ...question, complete }, { role: 'assistant', content, shift, complete }]);
+      setSent('');
+      if (complete) {
         if (plan) setPending({items,cart,products});
         setResponse({choices: result.choices || [],plan,cart,products});
         return;
       }
-      setResponse({ plan, text, cart, products });
+      setResponse({ plan, cart, products });
       if (!plan && (offline || !text || items?.length)) {
         setError('Chưa tìm được thay đổi hợp lệ. Hãy kiểm tra tên món và số lượng trong giỏ.');
       }
@@ -120,106 +152,73 @@ export default function VoiceOrder({ cart, products, table, onApply, onClose }) 
   const resetChoices = error && !matches.length;
   const choices = resetChoices ? menuChoices('', products) : matches;
   const replies = response?.choices || [];
+  const compact = !message.trim() && !replies.length && !resetChoices;
 
   function choose(value) {
     updateMessage(value);
     input.current?.focus();
   }
 
-  function restart(value = '') {
-    setHistory([]);
+  function resetDraft(value = '') {
+    setSent('');
     setPending(null);
     choose(value);
+  }
+
+  function clearChat() {
+    if (transcript.length && !window.confirm('Xóa lịch sử trò chuyện của ' + table + ' trên trình duyệt này?')) return;
+    save([]);
+    resetDraft();
   }
 
   function apply() {
     if (!response?.plan || stale) return;
     onApply(response.plan.cart);
-    onClose();
+    const changes = response.plan.changes.map(({ name, delta, note }) =>
+      (delta > 0 ? '+' : '') + delta + ' ' + name + (note ? ' (' + note + ')' : ''));
+    save([...transcript, { role: 'receipt', content: ('Đã cập nhật giỏ · ' + changes.join(', ')).slice(0, 2400), shift }]);
+    resetDraft();
+    setExpanded(false);
+    if (!docked) onClose();
   }
 
+  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="voice-order-title"
-      onCancel={event => { event.preventDefault(); onClose(); }}
-      className="m-auto max-h-[90dvh] w-[calc(100%_-_1.5rem)] max-w-lg overflow-y-auto rounded-2xl border-2 border-slate-800 bg-[#FFFDF5] p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/60"
-    >
-      <header className="flex items-start gap-3 border-b-2 border-slate-200 bg-white p-4 sm:px-5">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-violet-200 bg-violet-100 text-violet-700"><Sparkles size={20} /></span>
+    <dialog ref={dialog} aria-labelledby="voice-order-title"
+      onCancel={event => { event.preventDefault(); if (docked) setExpanded(false); else onClose(); }}
+      className={modal ? 'order-ai order-ai-modal' : 'order-ai order-ai-docked'}>
+      <header className="flex shrink-0 items-center gap-2 bg-violet-700 px-3 py-3 text-white">
+        <span className="grid size-10 place-items-center rounded-xl bg-white/15"><Sparkles size={21}/></span>
         <div className="min-w-0 flex-1">
-          <h2 id="voice-order-title" className="font-black">Trợ lý gọi món</h2>
-          <p className="mt-0.5 break-words text-sm text-slate-600">{table ? `${table} · ` : ''}Giỏ hàng hiện tại</p>
+          <h2 id="voice-order-title" className="font-extrabold">Trợ lý gọi món</h2>
+          <p className="truncate text-xs text-violet-100">{table} · {count} món trong giỏ</p>
         </div>
-        <button type="button" className={outline} aria-label="Đóng trợ lý" onClick={onClose}><X size={18} /></button>
+        <button aria-label="Xóa lịch sử chat" title="Xóa lịch sử chat" disabled={busy || listening} onClick={clearChat}><RotateCcw size={17}/></button>
+        {docked && <button aria-label={expanded ? 'Thu nhỏ' : 'Mở rộng'} onClick={() => setExpanded(!expanded)}>
+          {expanded ? <Minimize2 size={17}/> : <Maximize2 size={17}/>}
+        </button>}
+        <button aria-label="Đóng trợ lý" onClick={onClose}><X size={20}/></button>
       </header>
-      <form className="space-y-4 p-4 sm:px-5" onSubmit={preview}>
-        {history.length > 0 && (
-          <div className="space-y-2 rounded-xl bg-violet-50 p-3 text-sm" aria-live="polite">
-            <p className="break-words text-slate-600">{history.at(-2).content}</p>
-            <p className="whitespace-pre-line break-words leading-relaxed">{history.at(-1).content}</p>
-            <button type="button" disabled={busy || listening} className="font-semibold text-violet-800 underline"
-              onClick={() => restart()}>Bắt đầu lại</button>
+      {saveFailed && <p role="alert" className="bg-amber-50 p-2 text-xs text-amber-900">Không thể lưu thay đổi lịch sử trên trình duyệt này.</p>}
+      <div ref={feed} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite">
+        {!transcript.length && <>
+          <div className="rounded-2xl rounded-tl-sm border border-violet-100 bg-white p-4 shadow-sm">
+            <h3 className="mb-2 flex items-center gap-2 font-bold text-violet-800"><Coffee size={18}/> Khách muốn dùng gì?</h3>
+            <p>Nhập hoặc đọc tên món, số lượng và ghi chú. Mình sẽ soạn đơn để bạn kiểm tra trước khi thêm vào giỏ.</p>
+            {choices.length > 0 && !message && <button className="mt-3 w-full rounded-xl bg-violet-50 p-3 text-left text-violet-800 hover:bg-violet-100"
+              onClick={() => choose('2 ' + choices[0].product.name + ' ít đá')}>“2 {choices[0].product.name} ít đá”</button>}
           </div>
-        )}
-        <div>
-          <label htmlFor="voice-order-request" className="mb-1.5 block text-sm font-bold">{history.length ? 'Trả lời trợ lý' : 'Nhập yêu cầu gọi món'}</label>
-          <textarea
-            ref={input}
-            id="voice-order-request"
-            rows={3}
-            maxLength={500}
-            disabled={busy || listening}
-            value={message}
-            onChange={event => updateMessage(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                event.currentTarget.form.requestSubmit();
-              }
-            }}
-            placeholder={pending ? 'Ví dụ: Đổi một ly sang ít đường nhé' : history.length ? 'Chọn bên dưới hoặc nhập câu trả lời' : 'Ví dụ: Mình thích vị thanh, bạn gợi ý món nào dưới 50k?'}
-            className="block w-full resize-y rounded-xl border-2 border-slate-300 bg-white p-3 text-sm focus:border-violet-600 focus:outline-none"
-          />
-        </div>
-        {!response?.plan && !busy && !listening && (replies.length > 0 || choices.length > 0) && (
-          <section aria-label="Lựa chọn món" className="space-y-2">
-            <h3 className="text-sm font-bold">{resetChoices ? 'Chọn món để bắt đầu lại' : replies.length || message.trim() ? 'Chọn phương án phù hợp' : 'Chọn nhanh từ menu'}</h3>
-            <div className="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto p-1">
-              {replies.length ? replies.map((reply,index) => {
-                const product = products.find(p => p.name === reply);
-                return <button type="button" key={index} className={outline + ' flex-col gap-0 py-2'} onClick={() => choose(reply)}>
-                  {reply}{product && <span className="text-xs text-violet-700">{formatVND(product.price)}</span>}
-                </button>;
-              }) : choices.map(({product,message:next}) => (
-                <button type="button" key={product.id} disabled={next.length > 500}
-                  className={outline + ' flex-col gap-0 py-2'} onClick={() => {
-                    if (resetChoices) restart(next);
-                    else choose(next);
-                  }}>
-                  {product.name}<span className="text-xs text-violet-700">{formatVND(product.price)}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {SpeechRecognition && (
-            <button type="button" className={outline} onClick={toggleMicrophone} disabled={busy} aria-pressed={listening}>
-              {listening ? <MicOff size={16} /> : <Mic size={16} />}
-              {listening ? 'Dừng nghe' : 'Dùng micro'}
-            </button>
-          )}
-          <button type="submit" className={primary + ' ml-auto'} disabled={!message.trim() || busy || listening}>
-            {busy && <Loader2 size={16} className="motion-safe:animate-spin" />}
-            {busy ? 'Đang phân tích…' : history.length ? 'Gửi tiếp' : 'Xem đề xuất'}
-          </button>
-        </div>
-        <p className="text-xs leading-relaxed text-slate-600" aria-live="polite">
-          {listening ? 'Đang nghe…' : SpeechRecognition ? 'Trình duyệt có thể gửi âm thanh đến dịch vụ nhận diện giọng nói.' : 'Trình duyệt này không hỗ trợ nhập giọng nói.'}
-        </p>
-        {error && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{error}</p>}
-        {response?.text && <p role="status" className="break-words text-sm text-slate-700">{response.text}</p>}
+          <div className="flex flex-wrap gap-2">
+            {['Gợi ý món ít ngọt', 'Có món nào dưới 40k?', 'Tư vấn món bán kèm'].map(text => <button key={text} onClick={() => choose(text)} className="rounded-full border border-violet-200 bg-white px-3 py-2 text-xs font-bold text-violet-800 hover:bg-violet-100">{text}</button>)}
+          </div>
+        </>}
+        {transcript.map(({role, content}, i) => <p key={i} className={role === 'receipt'
+          ? 'break-words rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800'
+          : 'order-ai-bubble ' + role}>{content}</p>)}
+        {busy && <p role="status" className="flex items-center gap-2 text-violet-800"><Loader2 size={16} className="motion-safe:animate-spin"/> Đang xem yêu cầu…</p>}
+        {error && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{error}
+          {sent && <button className="ml-2 underline" onClick={() => choose(sent)}>Sửa và gửi lại</button>}
+        </div>}
         {response?.plan && (
           <section aria-label="Thay đổi đề xuất" className="overflow-hidden rounded-xl border-2 border-slate-200 bg-white">
             <ul className="divide-y divide-slate-100">
@@ -240,6 +239,65 @@ export default function VoiceOrder({ cart, products, table, onApply, onClose }) 
             </div>
           </section>
         )}
+        {!response?.plan && !busy && !listening && (!compact || !transcript.length) && (replies.length > 0 || choices.length > 0) && (
+          <section aria-label="Lựa chọn món" className="space-y-2">
+            <h3 className="text-sm font-bold">{resetChoices ? 'Chọn món để bắt đầu lại' : replies.length || message.trim() ? 'Chọn phương án phù hợp' : 'Chọn nhanh từ menu'}</h3>
+            <div className="grid grid-cols-2 gap-2 p-1">
+              {replies.length ? replies.map((reply,index) => {
+                const product = products.find(p => p.name === reply);
+                return <button type="button" key={index} className={outline + ' flex-col gap-0 py-2'} onClick={() => choose(reply)}>
+                  {reply}{product && <span className="text-xs text-violet-700">{formatVND(product.price)}</span>}
+                </button>;
+              }) : (compact && !showAll ? choices.slice(0, 6) : choices).map(({product,message:next}) => (
+                <button type="button" key={product.id} disabled={next.length > 500}
+                  className={outline + ' flex-col gap-0 py-2'} onClick={() => {
+                    if (resetChoices) resetDraft(next);
+                    else choose(next);
+                  }}>
+                  {product.name}<span className="text-xs text-violet-700">{formatVND(product.price)}</span>
+                </button>
+              ))}
+            </div>
+            {compact && choices.length > 6 && <button className="w-full py-2 text-xs font-bold text-violet-700" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+              {showAll ? 'Thu gọn' : `Xem tất cả ${choices.length} món`}
+            </button>}
+          </section>
+        )}
+
+      </div>
+      <form onSubmit={preview} className={'u452 shrink-0 p-3 ' + (busy ? 'is-gen' : '')}>
+        <div className="u452-box">
+          <span className="u452-glow"/>
+          <textarea
+            ref={input}
+            id="voice-order-request"
+            rows={1}
+            maxLength={500}
+            readOnly={busy || listening}
+            value={message}
+            onChange={event => updateMessage(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form.requestSubmit();
+              }
+            }}
+            placeholder={pending ? 'Điều chỉnh đơn vừa soạn…' : 'Nhập món hoặc hỏi trợ lý…'}
+            className="u452-ta" aria-label="Yêu cầu gọi món"/>
+          <div className="u452-bar">
+            {SpeechRecognition && <button type="button" className="u452-add" onClick={toggleMicrophone} disabled={busy}
+              aria-label={listening ? 'Dừng nghe' : 'Dùng micro'} aria-pressed={listening}
+              title="Trình duyệt có thể gửi âm thanh đến dịch vụ nhận diện giọng nói">
+              {listening ? <MicOff/> : <Mic/>}
+            </button>}
+            <span className="text-xs text-slate-500">{listening ? 'Đang nghe…' : SpeechRecognition ? 'Nhập bằng giọng nói' : 'Enter để gửi'}</span>
+            <button className="u452-send" type={busy ? 'button' : 'submit'}
+              disabled={!busy && (!message.trim() || listening)} aria-label={busy ? 'Dừng trả lời' : 'Gửi yêu cầu'}
+              onClick={busy ? () => { request.current?.abort(); setBusy(false); setMessage(sent); setSent(''); } : undefined}>
+              <ArrowUp/><span className="u452-sq"/>
+            </button>
+          </div>
+        </div>
       </form>
     </dialog>
   );
