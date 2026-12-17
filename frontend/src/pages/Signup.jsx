@@ -1,3 +1,4 @@
+import ThemeToggle from '../components/ThemeToggle';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
@@ -35,10 +36,11 @@ export default function Signup() {
 
   return (
     <div
-      className="min-h-screen relative overflow-hidden flex items-center justify-center p-4"
+      className="min-h-screen relative overflow-hidden flex items-center justify-center p-4 py-16"
       style={{ background: 'var(--brand-bg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}
     >
       {/* Dot grid */}
+      <div className="absolute top-3 right-4 z-20"><ThemeToggle compact /></div>
       <div className="absolute inset-0 dot-grid opacity-60" />
 
       {/* Decorative shapes */}
@@ -49,7 +51,7 @@ export default function Signup() {
       <Shape className="w-28 h-28 rounded-2xl top-[20%] left-[6%] -rotate-12 opacity-20"
              style={{ background: 'var(--brand-tertiary)' }} />
       <svg className="absolute top-[15%] right-[12%] opacity-35" width="24" height="24" viewBox="0 0 24 24">
-        <polygon points="12,2 22,22 2,22" fill="#8B5CF6" />
+        <polygon points="12,2 22,22 2,22" fill="#804623" />
       </svg>
       <svg className="absolute bottom-[20%] left-[15%] opacity-30" width="20" height="20" viewBox="0 0 20 20">
         <rect width="20" height="20" fill="#FBBF24" rx="3" />
@@ -57,13 +59,13 @@ export default function Signup() {
 
       {/* Card */}
       <div className="relative z-10 w-full max-w-md animate-popIn">
-        <div className="bg-white border-2 border-[#1E293B] rounded-2xl p-8" style={{ boxShadow: '8px 8px 0px 0px #1E293B' }}>
+        <div className="bg-white border-2 border-[var(--brand-fg)] rounded-2xl p-8" style={{ boxShadow: '8px 8px 0px 0px var(--brand-shadow)' }}>
 
           {/* Logo */}
           <div className="text-center mb-8">
             <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 border-2 border-[#1E293B]"
-              style={{ background: 'var(--brand-secondary)', boxShadow: '4px 4px 0px 0px #1E293B' }}
+              className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 border-2 border-[var(--brand-fg)]"
+              style={{ background: 'var(--brand-secondary)', boxShadow: '4px 4px 0px 0px var(--brand-shadow)' }}
             >
               <Coffee size={28} strokeWidth={2.5} color="#fff" />
             </div>
@@ -136,7 +138,7 @@ export default function Signup() {
               </div>
               <p className="text-xs" style={{ color: 'var(--brand-muted-fg)' }}>
                 Tài khoản này có quyền{' '}
-                <span className="font-bold" style={{ color: 'var(--brand-accent)' }}>Quản trị viên</span>
+                <span className="font-bold" style={{ color: 'var(--brand-link)' }}>Quản trị viên</span>
               </p>
             </div>
 
@@ -149,7 +151,7 @@ export default function Signup() {
                 <>
                   <span>Tạo tài khoản</span>
                   <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center">
-                    <ArrowRight size={14} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
+                    <ArrowRight size={14} strokeWidth={2.5} style={{ color: 'var(--brand-link)' }} />
                   </span>
                 </>
               )}
@@ -158,7 +160,7 @@ export default function Signup() {
 
           <p className="text-center mt-5 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>
             Đã có tài khoản?{' '}
-            <Link to="/login" className="font-bold" style={{ color: 'var(--brand-accent)' }}>Đăng nhập</Link>
+            <Link to="/login" className="font-bold" style={{ color: 'var(--brand-link)' }}>Đăng nhập</Link>
           </p>
         </div>
       </div>

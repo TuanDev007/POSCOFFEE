@@ -109,7 +109,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = fa
               onClick={() => { setPreviewId(null); setSelectedFloorId(f.id); }}
               className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold border-2 transition shrink-0 font-outfit ${
                 selectedFloorId === f.id
-                  ? 'bg-[#8B5CF6] text-white border-slate-800 shadow-pop-xs hover:translate-y-[-1px]'
+                  ? 'bg-[#804623] text-white border-slate-800 shadow-pop-xs hover:translate-y-[-1px]'
                   : 'bg-white text-slate-600 border-slate-100 hover:border-slate-200'
               }`}
             >
@@ -119,7 +119,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = fa
         </div>
 
         <div className="floor-container">
-        <div className={`floor-grid ${showMap ? 'floor-map' : ''} border-2 border-slate-800 rounded-2xl bg-[#FFFDF5] bg-[radial-gradient(#cbd5e1_1.5px,transparent_1.5px)] [background-size:16px_16px] shadow-pop-xs`}>
+        <div className={`floor-grid ${showMap ? 'floor-map' : ''} border-2 border-slate-800 rounded-2xl bg-[var(--brand-bg)] bg-[radial-gradient(#cbd5e1_1.5px,transparent_1.5px)] [background-size:16px_16px] shadow-pop-xs`}>
           {activeFloorTables.map(table => {
             const status = getTableStatus(table);
             const order = getTableOrder(table);
@@ -129,7 +129,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = fa
             if (status === 'available') {
               bgClass = 'bg-[#E6FDF4] border-slate-800 hover:bg-[#D1FAE5] hover:shadow-pop';
             } else if (status === 'occupied') {
-              bgClass = 'bg-[#FDF4FF] border-violet-600 hover:bg-[#F3E8FF] hover:border-violet-800 hover:shadow-pop';
+              bgClass = 'bg-[#FDF4FF] border-violet-600 hover:bg-[var(--brand-tint)] hover:border-violet-800 hover:shadow-pop';
             }
 
             return (
@@ -202,7 +202,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = fa
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-5 bg-[#FFFDF5]">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-5 bg-[var(--brand-bg)]">
           {renderVisualFloorPlan()}
         </div>
 
@@ -229,7 +229,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = fa
     <div role="dialog" aria-modal="true" aria-label="Chọn bàn"
       onKeyDown={event => { if (event.key === 'Escape') onClose(); }}
       onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1c120c]/60 backdrop-blur-sm p-4">
       <div 
         className="bg-white border-2 border-slate-800 rounded-2xl w-full min-w-0 max-w-[960px] max-h-[94dvh] flex flex-col"
         style={{ boxShadow: 'var(--pop-shadow-lg)', animation: 'modalIn 0.18s ease-out' }}
@@ -249,7 +249,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = fa
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 bg-[#FFFDF5]">
+        <div className="flex-1 overflow-y-auto px-3 sm:px-6 py-4 bg-[var(--brand-bg)]">
           {renderVisualFloorPlan()}
         </div>
 
@@ -261,7 +261,7 @@ export default function FloorPopup({ onSelect, onNoTable, onClose, isInline = fa
             </div>
             <button
               onClick={onNoTable}
-              className="flex items-center gap-2 bg-[#8B5CF6] hover:bg-[#7c4ee4] border-2 border-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition"
+              className="flex items-center gap-2 bg-[#804623] hover:bg-[#703817] border-2 border-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition"
               style={{ boxShadow: 'var(--pop-shadow-sm)' }}
             >
               <ShoppingBag size={14} className="text-white" />

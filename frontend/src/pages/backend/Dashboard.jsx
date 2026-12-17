@@ -12,11 +12,11 @@ import {
 function StatCard({ label, value, icon: Icon, accent, shadow }) {
   return (
     <div
-      className="bg-white border-2 border-[#1E293B] rounded-2xl p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1"
-      style={{ boxShadow: shadow || '4px 4px 0px 0px #1E293B' }}
+      className="bg-white border-2 border-[var(--brand-fg)] rounded-2xl p-5 flex items-center gap-4 transition-all duration-300 hover:-translate-y-1"
+      style={{ boxShadow: shadow || '4px 4px 0px 0px var(--brand-shadow)' }}
     >
       <div
-        className="w-12 h-12 rounded-xl flex items-center justify-center border-2 border-[#1E293B] shrink-0"
+        className="w-12 h-12 rounded-xl flex items-center justify-center border-2 border-[var(--brand-fg)] shrink-0"
         style={{ background: accent }}
       >
         <Icon size={22} strokeWidth={2.5} color="#fff" />
@@ -37,10 +37,10 @@ function StatCard({ label, value, icon: Icon, accent, shadow }) {
 }
 
 const STATUS_MAP = {
-  DRAFT:            { label: 'Bản nháp',       color: '#94A3B8', icon: Clock },
-  SENT_TO_KITCHEN:  { label: 'Đang ở bếp',  color: '#FBBF24', icon: ChefHat },
-  READY:            { label: 'Đã sẵn sàng', color: '#8B5CF6', icon: CheckCircle2 },
-  PAID:             { label: 'Đã thanh toán',        color: '#34D399', icon: CheckCircle2 },
+  DRAFT:            { label: 'Bản nháp',       color: 'var(--brand-subtle)', icon: Clock },
+  SENT_TO_KITCHEN:  { label: 'Đã gửi pha chế',  color: 'light-dark(#855016, #ffd38b)', icon: ChefHat },
+  READY:            { label: 'Đã sẵn sàng', color: 'var(--brand-link)', icon: CheckCircle2 },
+  PAID:             { label: 'Đã thanh toán',        color: 'light-dark(#116747, #80dfb4)', icon: CheckCircle2 },
   CANCELLED:        { label: 'Đã hủy',   color: '#F87171', icon: XCircle },
 };
 
@@ -94,12 +94,12 @@ export default function Dashboard() {
 
       {/* ── Welcome Banner ── */}
       <div
-        className="relative overflow-hidden border-2 border-[#1E293B] rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
-        style={{ background: 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)', boxShadow: '6px 6px 0px 0px #1E293B' }}
+        className="relative overflow-hidden border-2 border-[var(--brand-fg)] rounded-2xl p-6 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between"
+        style={{ background: 'linear-gradient(135deg, #804623 0%, #703817 100%)', boxShadow: '6px 6px 0px 0px var(--brand-shadow)' }}
       >
         {/* Confetti shapes */}
         <div className="absolute top-3 right-36 w-8 h-8 rounded-full opacity-30" style={{ background: '#FBBF24' }} />
-        <div className="absolute bottom-2 right-48 w-6 h-6 rounded opacity-25" style={{ background: '#F472B6' }} />
+        <div className="absolute bottom-2 right-48 w-6 h-6 rounded opacity-25" style={{ background: '#b76b43' }} />
         <div className="absolute top-4 right-56 w-4 h-4 rotate-45 opacity-20" style={{ background: '#34D399' }} />
 
         <div>
@@ -109,13 +109,13 @@ export default function Dashboard() {
           >
             {greeting}, {user?.name}!
           </h1>
-          <p className="text-violet-200 mt-1 text-sm font-medium">
+          <p className="text-[#ffedd8] mt-1 text-sm font-medium">
             Ca bán hàng{' '}
             <span
               className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold border-2"
               style={session
-                ? { background: '#34D399', borderColor: '#1E293B', color: '#1E293B' }
-                : { background: '#F87171', borderColor: '#1E293B', color: '#1E293B' }}
+                ? { background: '#34D399', borderColor: 'var(--brand-fg)', color: '#30251e' }
+                : { background: '#F87171', borderColor: 'var(--brand-fg)', color: '#30251e' }}
             >
               {session ? 'Đang mở' : 'Đã đóng'}
             </span>
@@ -135,7 +135,7 @@ export default function Dashboard() {
       {/* ── Session Info ── */}
       {session && (
         <div
-          className="bg-white border-2 border-[#1E293B] rounded-2xl p-5"
+          className="bg-white border-2 border-[var(--brand-fg)] rounded-2xl p-5"
           style={{ boxShadow: '4px 4px 0px 0px #FBBF24' }}
         >
           <h2
@@ -161,19 +161,19 @@ export default function Dashboard() {
 
       {/* ── Quick Stats ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Sản phẩm"      value={stats.products}   icon={UtensilsCrossed} accent="#8B5CF6" shadow="4px 4px 0px 0px #8B5CF6" />
-        <StatCard label="Danh mục"    value={stats.categories} icon={Tag}             accent="#F472B6" shadow="4px 4px 0px 0px #F472B6" />
-        <StatCard label="Bàn"        value={stats.tables}     icon={LayoutGrid}      accent="#34D399" shadow="4px 4px 0px 0px #34D399" />
-        <StatCard label="Mã đang hoạt động"value={stats.coupons}    icon={Ticket}          accent="#FBBF24" shadow="4px 4px 0px 0px #FBBF24" />
+        <StatCard label="Sản phẩm"      value={stats.products}   icon={UtensilsCrossed} accent="#804623" shadow="4px 4px 0px 0px #804623" />
+        <StatCard label="Danh mục"    value={stats.categories} icon={Tag}             accent="#b76b43" shadow="4px 4px 0px 0px #b76b43" />
+        <StatCard label="Bàn"        value={stats.tables}     icon={LayoutGrid}      accent="#526d59" shadow="4px 4px 0px 0px #526d59" />
+        <StatCard label="Mã đang hoạt động"value={stats.coupons}    icon={Ticket}          accent="#99632e" shadow="4px 4px 0px 0px #99632e" />
       </div>
 
       {/* ── Recent Orders ── */}
       <div
-        className="bg-white border-2 border-[#1E293B] rounded-2xl overflow-hidden"
-        style={{ boxShadow: '4px 4px 0px 0px #1E293B' }}
+        className="bg-white border-2 border-[var(--brand-fg)] rounded-2xl overflow-hidden"
+        style={{ boxShadow: '4px 4px 0px 0px var(--brand-shadow)' }}
       >
-        <div className="px-6 py-4 border-b-2 border-[#E2E8F0] flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-[#1E293B]"
+        <div className="px-6 py-4 border-b-2 border-[var(--brand-border)] flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-[var(--brand-fg)]"
                style={{ background: 'var(--brand-accent)' }}>
             <TrendingUp size={14} strokeWidth={2.5} color="#fff" />
           </div>
@@ -187,8 +187,8 @@ export default function Dashboard() {
 
         {recentOrders.length === 0 ? (
           <div className="p-12 text-center" style={{ color: 'var(--brand-muted-fg)' }}>
-            <div className="w-14 h-14 rounded-2xl border-2 border-[#E2E8F0] flex items-center justify-center mx-auto mb-3">
-              <UtensilsCrossed size={24} strokeWidth={2} color="#CBD5E1" />
+            <div className="w-14 h-14 rounded-2xl border-2 border-[var(--brand-border)] flex items-center justify-center mx-auto mb-3">
+              <UtensilsCrossed size={24} strokeWidth={2} color="var(--brand-line)" />
             </div>
             <p className="text-sm font-medium">Chưa có đơn hàng</p>
           </div>
@@ -196,7 +196,7 @@ export default function Dashboard() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[500px]">
               <thead>
-                <tr className="border-b border-[#E2E8F0]" style={{ background: 'var(--brand-muted)' }}>
+                <tr className="border-b border-[var(--brand-border)]" style={{ background: 'var(--brand-muted)' }}>
                   {['Mã đơn', 'Bàn', 'Trạng thái', 'Tổng cộng', 'Thời gian'].map(h => (
                     <th key={h}
                       className="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider"
@@ -208,17 +208,17 @@ export default function Dashboard() {
               </thead>
               <tbody>
                 {recentOrders.map(o => {
-                  const st = STATUS_MAP[o.status] || { label: o.status, color: '#94A3B8', icon: Clock };
+                  const st = STATUS_MAP[o.status] || { label: o.status, color: 'var(--brand-subtle)', icon: Clock };
                   const StatusIcon = st.icon;
                   return (
                     <tr key={o.id}
-                      className="border-b border-[#F1F5F9] transition-colors hover:bg-[#FFFDF5]">
+                      className="border-b border-[var(--brand-muted)] transition-colors hover:bg-[var(--brand-bg)]">
                       <td className="px-6 py-3 text-sm font-bold font-mono" style={{ color: 'var(--brand-fg)' }}>{o.orderNumber}</td>
                       <td className="px-6 py-3 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>{o.table?.tableNumber || 'Mang đi'}</td>
                       <td className="px-6 py-3">
                         <span
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border-2 border-[#1E293B]"
-                          style={{ background: st.color + '30', color: st.color }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold border-2 border-[var(--brand-fg)]"
+                          style={{ background: `color-mix(in srgb, ${st.color} 15%, transparent)`, color: st.color }}
                         >
                           <StatusIcon size={10} strokeWidth={2.5} color={st.color} />
                           {st.label}

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from './store/authStore';
@@ -28,7 +28,7 @@ function HydrationSplash() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#FFFDF5',
+        background: 'var(--brand-bg)',
       }}
     >
       <div
@@ -36,9 +36,9 @@ function HydrationSplash() {
           width: 48,
           height: 48,
           borderRadius: 14,
-          background: '#8B5CF6',
-          border: '2px solid #1E293B',
-          boxShadow: '4px 4px 0px 0px #1E293B',
+          background: '#804623',
+          border: '2px solid var(--brand-fg)',
+          boxShadow: '4px 4px 0px 0px var(--brand-shadow)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -81,6 +81,11 @@ function GuestGuard({ children }) {
   return children;
 }
 
+function Intro() {
+  useEffect(() => { window.location.replace("/intro/index.html"); }, []);
+  return <a href="/intro/index.html">Mở SmartCoffee</a>;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -103,7 +108,7 @@ export default function App() {
             <Route path="reports" element={<Reports />} />
             <Route path="ai-settings" element={<Suspense fallback={<p role="status">Đang tải cài đặt AI…</p>}><AiSettings /></Suspense>} />
           </Route>
-          <Route path="/" element={<GuestGuard><Navigate to="/login" replace /></GuestGuard>} />
+          <Route path="/" element={<Intro />} />
         </Routes>
       </BrowserRouter>
     </ErrorBoundary>

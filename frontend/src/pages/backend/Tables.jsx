@@ -230,12 +230,12 @@ export default function Tables() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
-          <LayoutGrid size={24} className="text-[#8B5CF6]" />
+          <LayoutGrid size={24} className="text-[color:var(--brand-link)]" />
           <h1 className="text-2xl font-black text-slate-800 font-outfit">Thiết kế sơ đồ bàn</h1>
         </div>
         <button
           onClick={() => setShowAddFloorModal(true)}
-          className="bg-[#8B5CF6] hover:bg-[#7c4ee4] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
+          className="bg-[#804623] hover:bg-[#703817] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
         >
           <Plus size={16} /> Thêm tầng
         </button>
@@ -255,7 +255,7 @@ export default function Tables() {
                 }}
                 className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer border-2 transition-all duration-200 shrink-0 lg:shrink ${
                   selectedFloor === f.id
-                    ? 'bg-[#8B5CF6] text-white border-slate-800 shadow-pop-sm translate-y-[-1px]'
+                    ? 'bg-[#804623] text-white border-slate-800 shadow-pop-sm translate-y-[-1px]'
                     : 'bg-white text-slate-700 border-slate-100 hover:border-slate-200'
                 }`}
               >
@@ -289,7 +289,7 @@ export default function Tables() {
                 {/* Grid Canvas */}
                 <div
                   ref={canvasRef}
-                  className="relative w-full border-4 border-slate-800 rounded-3xl bg-[#FFFDF5] bg-[radial-gradient(#cbd5e1_1.5px,transparent_1.5px)] [background-size:24px_24px] shadow-pop-md overflow-hidden select-none"
+                  className="relative w-full border-4 border-slate-800 rounded-3xl bg-[var(--brand-bg)] bg-[radial-gradient(#cbd5e1_1.5px,transparent_1.5px)] [background-size:24px_24px] shadow-pop-md overflow-hidden select-none"
                   style={{ aspectRatio: '24 / 16' }}
                 >
                   {/* Grid Lines Rendering */}
@@ -347,7 +347,7 @@ export default function Tables() {
                   })}
                   
                   {filteredTables.length === 0 && (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8 bg-[#FFFDF5]/40 pointer-events-none">
+                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8 bg-[var(--brand-bg)]/40 pointer-events-none">
                       <HelpCircle size={32} className="text-slate-300 mb-2" />
                       <span className="font-bold text-slate-400 text-sm font-jakarta">Tầng này chưa có bàn.</span>
                       <span className="text-xs text-slate-400 mt-1 font-jakarta">Thêm bàn bằng bảng chỉnh sửa bên phải.</span>
@@ -377,7 +377,7 @@ export default function Tables() {
                         type="text"
                         value={selectedTable.tableNumber}
                         onChange={e => updateTableField(selectedTable.id, { tableNumber: e.target.value })}
-                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B5CF6] transition font-bold font-outfit"
+                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#804623] transition font-bold font-outfit"
                         placeholder="Ví dụ T1"
                       />
                     </div>
@@ -389,7 +389,7 @@ export default function Tables() {
                         min="1"
                         value={selectedTable.seats}
                         onChange={e => updateTableField(selectedTable.id, { seats: parseInt(e.target.value, 10) || 1 })}
-                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B5CF6] transition font-bold font-jakarta"
+                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#804623] transition font-bold font-jakarta"
                       />
                     </div>
 
@@ -408,7 +408,7 @@ export default function Tables() {
                             onClick={() => updateTableField(selectedTable.id, { shape: shapeOpt.id })}
                             className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 transition text-center ${
                               selectedTable.shape === shapeOpt.id
-                                ? 'border-slate-800 bg-slate-50 ring-2 ring-[#8B5CF6] ring-offset-1 font-bold'
+                                ? 'border-slate-800 bg-slate-50 ring-2 ring-[#804623] ring-offset-1 font-bold'
                                 : 'border-slate-100 hover:border-slate-200 text-slate-500 text-xs'
                             }`}
                           >
@@ -451,7 +451,7 @@ export default function Tables() {
                         type="text"
                         value={newTableForm.tableNumber}
                         onChange={e => setNewTableForm({ ...newTableForm, tableNumber: e.target.value })}
-                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B5CF6] transition font-bold font-outfit"
+                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#804623] transition font-bold font-outfit"
                         placeholder="Ví dụ T5"
                       />
                     </div>
@@ -463,7 +463,7 @@ export default function Tables() {
                         min="1"
                         value={newTableForm.seats}
                         onChange={e => setNewTableForm({ ...newTableForm, seats: parseInt(e.target.value, 10) || 4 })}
-                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#8B5CF6] transition font-bold font-jakarta"
+                        className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#804623] transition font-bold font-jakarta"
                       />
                     </div>
 
@@ -482,7 +482,7 @@ export default function Tables() {
                             onClick={() => setNewTableForm({ ...newTableForm, shape: shapeOpt.id })}
                             className={`flex flex-col items-center justify-center p-2 rounded-xl border-2 transition text-center ${
                               newTableForm.shape === shapeOpt.id
-                                ? 'border-slate-800 bg-slate-50 ring-2 ring-[#8B5CF6] ring-offset-1 font-bold'
+                                ? 'border-slate-800 bg-slate-50 ring-2 ring-[#804623] ring-offset-1 font-bold'
                                 : 'border-slate-100 hover:border-slate-200 text-slate-500 text-xs'
                             }`}
                           >
@@ -495,7 +495,7 @@ export default function Tables() {
 
                     <button
                       type="submit"
-                      className="w-full bg-[#8B5CF6] hover:bg-[#7c4ee4] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px] flex items-center justify-center gap-1.5"
+                      className="w-full bg-[#804623] hover:bg-[#703817] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px] flex items-center justify-center gap-1.5"
                     >
                       <Plus size={16} /> Thêm bàn
                     </button>
@@ -513,7 +513,7 @@ export default function Tables() {
 
       {/* Add Floor Modal */}
       {showAddFloorModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-[#1c120c]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-md shadow-pop-lg animate-popIn">
             <div className="flex items-center justify-between p-5 border-b-2 border-slate-100">
               <h2 className="text-lg font-bold text-slate-800 font-outfit">Thêm tầng</h2>
@@ -529,7 +529,7 @@ export default function Tables() {
                     required
                     value={floorName}
                     onChange={e => setFloorName(e.target.value)}
-                    className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#8B5CF6] transition font-semibold font-jakarta"
+                    className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#804623] transition font-semibold font-jakarta"
                     placeholder="Ví dụ Tầng trệt"
                   />
                 </div>
@@ -543,7 +543,7 @@ export default function Tables() {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 bg-[#8B5CF6] hover:bg-[#7c4ee4] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]"
+                    className="flex-1 bg-[#804623] hover:bg-[#703817] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]"
                   >
                     Thêm tầng
                   </button>

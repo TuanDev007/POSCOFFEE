@@ -1,21 +1,31 @@
+const tone = name => 'rgb(var(--coffee-' + name + ') / <alpha-value>)';
+const neutral = {
+  50: tone('bg'), 100: tone('muted'), 200: tone('border'), 300: tone('line'),
+  400: tone('subtle'), 500: tone('muted-fg'), 600: tone('body'),
+  700: tone('body'), 800: tone('fg'), 900: tone('fg'), 950: tone('fg'),
+};
+const roast = {
+  50: tone('tint'), 100: tone('soft'), 200: tone('line'), 300: '#daa878',
+  400: '#c88450', 500: '#a55c30', 600: '#884523', 700: '#743b1d',
+  800: '#603116', 900: '#472411', 950: '#321c10',
+};
+
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
   theme: {
     extend: {
-      /* ── Playful Geometric color tokens ── */
+      backgroundColor: { white: tone('card') },
+      textColor: {
+        ...Object.fromEntries(['violet', 'purple', 'pink'].map(name => [name,
+          { 500: tone('link'), 600: tone('link'), 700: tone('link'), 800: tone('link'), 900: tone('link') }
+        ])),
+      },
       colors: {
+        slate: neutral, gray: neutral, violet: roast, purple: roast, pink: roast,
         brand: {
-          bg:         '#FFFDF5',   // warm cream
-          fg:         '#1E293B',   // slate-800
-          muted:      '#F1F5F9',
-          'muted-fg': '#64748B',
-          accent:     '#8B5CF6',   // violet
-          secondary:  '#F472B6',   // hot pink
-          tertiary:   '#FBBF24',   // amber
-          quaternary: '#34D399',   // emerald
-          border:     '#E2E8F0',
-          card:       '#FFFFFF',
-          ring:       '#8B5CF6',
+          bg: tone('bg'), fg: tone('fg'), muted: tone('muted'), 'muted-fg': tone('muted-fg'),
+          accent: tone('accent'), secondary: '#b76b43', tertiary: '#e2ad65', quaternary: '#69947d',
+          border: tone('border'), card: tone('card'), ring: tone('link'),
         },
       },
       /* ── Fonts ── */
@@ -26,12 +36,12 @@ export default {
       },
       /* ── Hard "pop" shadows (no blur) ── */
       boxShadow: {
-        'pop':       '4px 4px 0px 0px #1E293B',
-        'pop-lg':    '6px 6px 0px 0px #1E293B',
-        'pop-sm':    '2px 2px 0px 0px #1E293B',
-        'pop-pink':  '6px 6px 0px 0px #F472B6',
+        'pop':       '4px 4px 0px 0px var(--brand-shadow)',
+        'pop-lg':    '6px 6px 0px 0px var(--brand-shadow)',
+        'pop-sm':    '2px 2px 0px 0px var(--brand-shadow)',
+        'pop-pink':  '6px 6px 0px 0px #b76b43',
         'pop-amber': '6px 6px 0px 0px #FBBF24',
-        'pop-violet':'6px 6px 0px 0px #8B5CF6',
+        'pop-violet':'6px 6px 0px 0px #804623',
         'pop-mint':  '6px 6px 0px 0px #34D399',
       },
       /* ── Border radius ── */

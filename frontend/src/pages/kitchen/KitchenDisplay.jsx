@@ -1,3 +1,4 @@
+import ThemeToggle from '../../components/ThemeToggle';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
@@ -13,18 +14,18 @@ const STAGES = ['TO_COOK', 'PREPARING', 'COMPLETED'];
 
 const STAGE_META = {
   TO_COOK: {
-    label: 'Chờ chế biến',
+    label: 'Chờ pha chế',
     color: '#F43F5E',
-    bg: 'bg-rose-500',
+    bg: 'bg-[#673b27]',
     border: 'border-rose-200',
     ring: 'ring-rose-500',
-    next: 'Đang chế biến',
+    next: 'Đang pha chế',
     icon: Flame,
   },
   PREPARING: {
-    label: 'Đang chế biến',
+    label: 'Đang pha chế',
     color: '#EAB308',
-    bg: 'bg-amber-500',
+    bg: 'bg-[#925328]',
     border: 'border-amber-200',
     ring: 'ring-amber-500',
     next: 'Đã hoàn tất',
@@ -33,7 +34,7 @@ const STAGE_META = {
   COMPLETED: {
     label: 'Đã hoàn tất',
     color: '#10B981',
-    bg: 'bg-emerald-500',
+    bg: 'bg-[#426452]',
     border: 'border-emerald-200',
     ring: 'ring-emerald-500',
     next: null,
@@ -85,7 +86,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
     <div
       className="bg-white rounded-xl border-2 overflow-hidden transition-all duration-300 flex flex-col"
       style={{
-        borderColor: timer.minutes >= 15 ? '#EF4444' : timer.minutes >= 10 ? '#F59E0B' : '#1E293B',
+        borderColor: timer.minutes >= 15 ? '#EF4444' : timer.minutes >= 10 ? '#F59E0B' : 'var(--brand-fg)',
         boxShadow: timer.minutes >= 15 ? '6px 6px 0px 0px #EF4444' : timer.minutes >= 10 ? '5px 5px 0px 0px #F59E0B' : 'var(--pop-shadow-sm)',
       }}
     >
@@ -99,7 +100,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
               </span>
               
               {isDineIn ? (
-                <span className="flex items-center gap-1 bg-violet-100 border border-violet-300 text-violet-800 text-xs font-black px-2 py-0.5 rounded-lg font-outfit">
+                <span className="flex items-center gap-1 bg-[var(--brand-tint)] border border-brand-border text-brand-link text-xs font-black px-2 py-0.5 rounded-lg font-outfit">
                   <Utensils size={10} strokeWidth={3} />
                   Bàn {order.table.tableNumber.toUpperCase()}
                 </span>
@@ -148,7 +149,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
       {totalItems > 0 && (
         <div className="w-full bg-slate-100 h-1.5 border-b border-slate-200">
           <div 
-            className="h-full bg-violet-600 transition-all duration-300"
+            className="h-full bg-brand-accent transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -171,7 +172,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
               key={line.id}
               onClick={() => onItemToggle(ticket.id, line.id)}
               className={`flex items-center gap-3 px-4 py-2.5 transition border-b border-slate-100 font-jakarta select-none
-                          ${isDone ? 'opacity-45 bg-slate-50/50 cursor-pointer hover:opacity-75' : 'hover:bg-violet-50/30 cursor-pointer'}`}
+                          ${isDone ? 'opacity-45 bg-slate-50/50 cursor-pointer hover:opacity-75' : 'hover:bg-[var(--brand-tint)] cursor-pointer'}`}
             >
               <div className={`w-5 h-5 rounded border-2 flex-shrink-0
                                flex items-center justify-center transition border-slate-800
@@ -193,7 +194,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
                 {line.note && <span className="mt-0.5 block text-xs font-semibold text-amber-800">{line.note}</span>}
               </span>
               <span className={`font-black text-sm font-outfit
-                               ${isDone ? 'text-slate-400' : 'text-violet-600'}`}>
+                               ${isDone ? 'text-slate-400' : 'text-brand-link'}`}>
                 ×{line.quantity}
               </span>
             </div>
@@ -206,10 +207,10 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
         {ticket.stage === 'TO_COOK' && (
           <button
             onClick={() => onStageUpdate(ticket.id, 'PREPARING')}
-            className="w-full flex items-center justify-center gap-1.5 bg-amber-400 hover:bg-amber-500 text-slate-900 border-2 border-slate-800 py-1.5 px-3 rounded-xl font-black text-xs shadow-pop-sm transition active:scale-95 font-outfit"
+            className="w-full flex items-center justify-center gap-1.5 bg-brand-accent hover:bg-[#69381f] text-white border-2 border-slate-800 py-1.5 px-3 rounded-xl font-black text-xs shadow-pop-sm transition active:scale-95 font-outfit"
           >
             <ChefHat size={14} strokeWidth={2.5} />
-            Bắt đầu chế biến
+            Bắt đầu pha chế
           </button>
         )}
 
@@ -217,7 +218,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
           <>
             <button
               onClick={() => onStageUpdate(ticket.id, 'TO_COOK')}
-              title="Chuyển về chờ chế biến"
+              title="Chuyển về chờ pha chế"
               className="flex items-center justify-center bg-white hover:bg-rose-50 text-rose-600 border-2 border-slate-800 p-2 rounded-xl text-xs shadow-pop-sm transition active:scale-95"
             >
               <RotateCcw size={14} strokeWidth={2.5} />
@@ -238,7 +239,7 @@ function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
             className="w-full flex items-center justify-center gap-1.5 bg-white hover:bg-slate-100 text-slate-700 border-2 border-slate-800 py-1.5 px-3 rounded-xl font-black text-xs shadow-pop-sm transition active:scale-95 font-outfit"
           >
             <RotateCcw size={14} strokeWidth={2.5} />
-            Chuyển về đang chế biến
+            Chuyển về đang pha chế
           </button>
         )}
       </div>
@@ -289,7 +290,7 @@ export default function KitchenDisplay() {
   useEffect(() => {
     api.get('/kds/tickets')
       .then(data => setTickets(data || []))
-      .catch(() => toast.error('Không thể tải phiếu bếp'))
+      .catch(() => toast.error('Không thể tải phiếu pha chế'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -317,7 +318,7 @@ export default function KitchenDisplay() {
         return [ticket, ...prev];
       });
       playNotify();
-      toast('Đã nhận đơn mới!', { icon: <Utensils size={18} className="text-orange-400" />, duration: 3000, style: { background: '#1F2937', color: '#fff', border: '1px solid #374151' } });
+      toast('Đã nhận đơn mới!', { icon: <Utensils size={18} className="text-orange-400" />, duration: 3000, style: { background: 'var(--brand-card)', color: 'var(--brand-fg)', border: '1px solid var(--brand-border)' } });
     });
 
     socket.on('ticket-updated', (updated) => {
@@ -368,7 +369,7 @@ export default function KitchenDisplay() {
       toast('Đơn hàng đã hủy', {
         icon: <AlertCircle size={18} className="text-rose-400" />,
         duration: 3000,
-        style: { background: '#1F2937', color: '#fff', border: '1px solid #374151' }
+        style: { background: 'var(--brand-card)', color: 'var(--brand-fg)', border: '1px solid var(--brand-border)' }
       });
     });
 
@@ -430,21 +431,21 @@ export default function KitchenDisplay() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen flex flex-col font-jakarta text-slate-800 bg-[#FFFDF5]">
+    <div className="min-h-screen flex flex-col font-jakarta text-slate-800 bg-[var(--brand-bg)]">
       {/* ── Top Bar ─────────────────────────────────────────── */}
-      <header className="bg-white border-b-2 border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2 sm:gap-4 shrink-0 shadow-[0_2px_0px_0px_#E2E8F0]">
+      <header className="bg-white border-b-2 border-slate-800 px-4 sm:px-6 py-3 flex flex-wrap items-center gap-2 sm:gap-4 shrink-0 shadow-[0_2px_0px_0px_var(--brand-shadow)]">
         {/* Back button */}
         <button
           onClick={() => navigate('/pos')}
-          className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-800 px-3 py-1.5 rounded-xl text-sm font-bold shadow-pop-sm transition font-outfit"
+          className="flex items-center gap-1.5 bg-white hover:bg-[var(--brand-tint)] text-slate-800 border-2 border-slate-800 px-3 py-1.5 rounded-xl text-sm font-bold shadow-pop-sm transition font-outfit"
         >
           ← Màn hình bán hàng
         </button>
 
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-2 text-2xl font-black text-slate-800 font-outfit">
-            <Coffee size={24} strokeWidth={2.5} className="text-violet-600" />
-            Màn hình bếp
+            <Coffee size={24} strokeWidth={2.5} className="text-brand-link" />
+            Màn hình pha chế
           </span>
           {totalActive > 0 && (
             <span className="bg-rose-500 border-2 border-slate-800 text-white text-xs font-black px-2.5 py-1 rounded-full animate-pulse shadow-pop-sm">
@@ -474,10 +475,11 @@ export default function KitchenDisplay() {
             {clock.toLocaleDateString('vi-VN', { weekday: 'short', day: 'numeric', month: 'short' })}
           </div>
         </div>
+        <ThemeToggle compact />
       </header>
 
       {/* Filter Bar UI below the top nav bar */}
-      <div className="flex gap-3 p-4 bg-white border-b-2 border-slate-800 font-jakarta shadow-[0_2px_0px_0px_#E2E8F0]">
+      <div className="flex gap-3 p-4 bg-white border-b-2 border-slate-800 font-jakarta shadow-[0_2px_0px_0px_var(--brand-shadow)]">
         <input
           type="text"
           value={searchTerm}
@@ -485,14 +487,14 @@ export default function KitchenDisplay() {
           placeholder="Tìm theo tên món…"
           className="flex-1 bg-white border-2 border-slate-800 text-slate-800
                      rounded-xl px-4 py-2 text-sm focus:outline-none
-                     focus:border-violet-600 focus:shadow-[2px_2px_0px_0px_rgba(139,92,246,1)] transition-all font-medium"
+                     focus:border-brand-accent focus:shadow-[2px_2px_0px_0px_rgba(128,70,35,1)] transition-all font-medium"
         />
         <select
           value={filterCategory}
           onChange={e => setFilterCategory(e.target.value)}
           className="bg-white border-2 border-slate-800 text-slate-800
                      rounded-xl px-3 py-2 text-sm focus:outline-none
-                     focus:border-violet-600 focus:shadow-[2px_2px_0px_0px_rgba(139,92,246,1)] transition-all font-bold"
+                     focus:border-brand-accent focus:shadow-[2px_2px_0px_0px_rgba(128,70,35,1)] transition-all font-bold"
         >
           <option value="">Tất cả danh mục</option>
           {categories.map(cat => (
@@ -502,7 +504,7 @@ export default function KitchenDisplay() {
         {(searchTerm || filterCategory) && (
           <button
             onClick={() => { setSearchTerm(''); setFilterCategory(''); }}
-            className="bg-white hover:bg-slate-50 border-2 border-slate-800 text-slate-800 px-3 py-2 rounded-xl text-sm font-bold shadow-pop-sm transition font-outfit"
+            className="bg-white hover:bg-[var(--brand-tint)] border-2 border-slate-800 text-slate-800 px-3 py-2 rounded-xl text-sm font-bold shadow-pop-sm transition font-outfit"
           >
             Xóa bộ lọc
           </button>
@@ -511,16 +513,16 @@ export default function KitchenDisplay() {
 
       {/* ── Stage Columns ─────────────────────────────── */}
       {loading ? (
-        <div className="flex-1 flex items-center justify-center text-slate-500 bg-[#FFFDF5] font-jakarta">
+        <div className="flex-1 flex items-center justify-center text-slate-500 bg-[var(--brand-bg)] font-jakarta">
           <div className="text-center">
             <div className="flex justify-center mb-3">
               <Loader2 size={40} className="animate-spin text-slate-400" />
             </div>
-            <div className="font-bold">Đang tải đơn bếp…</div>
+            <div className="font-bold">Đang tải đơn pha chế…</div>
           </div>
         </div>
       ) : (
-        <div className="flex-1 overflow-hidden p-4 grid grid-cols-3 gap-6 bg-[#FFFDF5]">
+        <div className="flex-1 overflow-hidden p-4 grid grid-cols-3 gap-6 bg-[var(--brand-bg)]">
           {STAGES.map(stage => {
             const meta = STAGE_META[stage];
             let stageTickets = [];
@@ -543,7 +545,7 @@ export default function KitchenDisplay() {
                 {/* Tickets list */}
                 <div className="flex-1 overflow-y-auto space-y-4 pr-0.5 pb-4">
                   {stageTickets.length === 0 && (
-                    <div className="border-2 border-dashed bg-white rounded-xl p-8 text-center border-slate-200 text-slate-450">
+                    <div className="border-2 border-dashed bg-white rounded-xl p-8 text-center border-slate-200 text-slate-500">
                       <div className="flex justify-center mb-2 text-slate-300">
                         <meta.icon size={32} />
                       </div>
@@ -572,7 +574,7 @@ export default function KitchenDisplay() {
               <div className="flex justify-center mb-4 text-emerald-500">
                 <Utensils size={48} />
               </div>
-              <div className="text-emerald-600 text-2xl font-black font-outfit">Bếp đã xử lý hết đơn</div>
+              <div className="text-emerald-600 text-2xl font-black font-outfit">Đã pha chế xong tất cả đơn</div>
               <div className="text-slate-500 mt-2 font-medium">Đang chờ đơn mới…</div>
             </div>
           )}

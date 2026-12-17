@@ -1,3 +1,4 @@
+import ThemeToggle from '../components/ThemeToggle';
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
@@ -34,9 +35,10 @@ export default function Login() {
 
   return (
     <div
-      className="min-h-screen relative overflow-hidden flex items-center justify-center p-4"
+      className="min-h-screen relative overflow-hidden flex items-center justify-center p-4 py-16"
       style={{ background: 'var(--brand-bg)', fontFamily: "'Be Vietnam Pro', system-ui, sans-serif" }}
     >
+      <div className="absolute top-3 right-4 z-20"><ThemeToggle compact /></div>
       {/* ── Dot grid background ── */}
       <div className="absolute inset-0 dot-grid opacity-60" />
 
@@ -54,21 +56,21 @@ export default function Login() {
         <polygon points="12,2 22,22 2,22" fill="#FBBF24" />
       </svg>
       <svg className="absolute bottom-[25%] right-[18%] opacity-30 rotate-45" width="18" height="18" viewBox="0 0 18 18">
-        <rect width="18" height="18" fill="#F472B6" rx="2" />
+        <rect width="18" height="18" fill="#b76b43" rx="2" />
       </svg>
       <svg className="absolute top-[70%] left-[12%] opacity-25" width="16" height="16" viewBox="0 0 16 16">
-        <circle cx="8" cy="8" r="8" fill="#8B5CF6" />
+        <circle cx="8" cy="8" r="8" fill="#804623" />
       </svg>
 
       {/* ── Card ── */}
       <div className="relative z-10 w-full max-w-md animate-popIn">
-        <div className="bg-white border-2 border-[#1E293B] rounded-2xl p-8" style={{ boxShadow: '8px 8px 0px 0px #1E293B' }}>
+        <div className="bg-white border-2 border-[var(--brand-fg)] rounded-2xl p-8" style={{ boxShadow: '8px 8px 0px 0px var(--brand-shadow)' }}>
 
           {/* Logo */}
           <div className="text-center mb-8">
             <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 border-2 border-[#1E293B]"
-              style={{ background: 'var(--brand-accent)', boxShadow: '4px 4px 0px 0px #1E293B' }}
+              className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 border-2 border-[var(--brand-fg)]"
+              style={{ background: 'var(--brand-accent)', boxShadow: '4px 4px 0px 0px var(--brand-shadow)' }}
             >
               <Coffee size={28} strokeWidth={2.5} color="#fff" />
             </div>
@@ -130,7 +132,7 @@ export default function Login() {
                 <>
                   <span>Đăng nhập</span>
                   <span className="w-7 h-7 rounded-full bg-white flex items-center justify-center">
-                    <ArrowRight size={14} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
+                    <ArrowRight size={14} strokeWidth={2.5} style={{ color: 'var(--brand-link)' }} />
                   </span>
                 </>
               )}
@@ -139,7 +141,7 @@ export default function Login() {
 
           <p className="text-center mt-5 text-sm" style={{ color: 'var(--brand-muted-fg)' }}>
             Chưa có tài khoản?{' '}
-            <Link to="/signup" className="font-bold" style={{ color: 'var(--brand-accent)' }}>
+            <Link to="/signup" className="font-bold" style={{ color: 'var(--brand-link)' }}>
               Đăng ký
             </Link>
           </p>
@@ -150,7 +152,7 @@ export default function Login() {
             style={{ background: 'var(--brand-muted)', borderColor: 'var(--brand-border)' }}
           >
             <div className="flex items-center gap-2 mb-2">
-              <Sparkles size={14} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
+              <Sparkles size={14} strokeWidth={2.5} style={{ color: 'var(--brand-link)' }} />
               <span className="text-xs font-bold uppercase tracking-wider" style={{ fontFamily: "'Be Vietnam Pro', system-ui, sans-serif", color: 'var(--brand-fg)' }}>
                 Tài khoản dùng thử
               </span>

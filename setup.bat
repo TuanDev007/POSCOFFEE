@@ -12,4 +12,4 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-start "" "http://localhost:18783/pos"
+start "" "http://localhost:18783/"

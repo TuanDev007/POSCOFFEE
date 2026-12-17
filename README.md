@@ -34,9 +34,11 @@ Các tài khoản dưới đây được tạo khi khởi tạo quán mẫu lầ
 
 | Màn hình | Địa chỉ sau khi chạy bộ cài |
 | --- | --- |
+| Intro SmartCoffee | [localhost:18783](http://localhost:18783/) |
+| Trang chủ | [Landing page](http://localhost:18783/landing/index.html) |
 | Đăng nhập | [localhost:18783/login](http://localhost:18783/login) |
 | Thu ngân | [localhost:18783/pos](http://localhost:18783/pos) |
-| Bếp và pha chế | [localhost:18783/kitchen](http://localhost:18783/kitchen) |
+| Màn hình pha chế | [localhost:18783/kitchen](http://localhost:18783/kitchen) |
 | Quản trị | [localhost:18783/backend](http://localhost:18783/backend) |
 | Cài đặt AI | [localhost:18783/backend/ai-settings](http://localhost:18783/backend/ai-settings) |
 | Kiểm tra API | [localhost:18784/api/health](http://localhost:18784/api/health) |

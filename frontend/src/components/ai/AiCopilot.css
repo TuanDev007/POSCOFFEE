@@ -1,12 +1,12 @@
 /* Lucian UX/UI Prompt #215 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#215 */
 .cafe-copilot {
   --ux-surface: var(--brand-card, #fff);
-  --ux-surface-2: var(--brand-muted, #f1f5f9);
-  --ux-ink: var(--brand-fg, #1e293b);
-  --ux-ink-3: var(--brand-muted-fg, #64748b);
-  --ux-line: var(--brand-border, #e2e8f0);
-  --ux-accent: #6d28d9;
-  --ux-grad: linear-gradient(135deg, #5b21b6, #6d28d9);
+  --ux-surface-2: var(--brand-muted, var(--brand-muted));
+  --ux-ink: var(--brand-fg, var(--brand-fg));
+  --ux-ink-3: var(--brand-muted-fg, var(--brand-muted-fg));
+  --ux-line: var(--brand-border, var(--brand-border));
+  --ux-accent: #703817;
+  --ux-grad: linear-gradient(135deg, #452719, #703817);
   position: fixed;
   right: 0;
   bottom: env(safe-area-inset-bottom, 0px);
@@ -94,7 +94,7 @@
   border-radius: 999px;
   background: var(--ux-surface);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ux-accent) 50%, transparent);
-  color: var(--ux-accent);
+  color: var(--brand-link);
   font-size: .75rem;
   font-weight: 800;
 }

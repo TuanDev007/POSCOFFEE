@@ -5,6 +5,11 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="%BASE_URL%fonts/be-vietnam-pro/font.css" />
+    <script>
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('cafe-theme') === 'dark' ? 'dark' : 'light'
+      } catch { /* Use the default light theme. */ }
+    </script>
     <title>Quản lý quán cà phê</title>
   </head>
   <body>

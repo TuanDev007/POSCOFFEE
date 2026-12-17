@@ -1,3 +1,4 @@
+import ThemeToggle from '../../components/ThemeToggle';
 import { formatVND } from '../../utils/currency';
 import { roleLabel } from '../../components/pos/labels';
 import { useEffect, useState, useCallback } from 'react';
@@ -43,14 +44,14 @@ function useSessionTimer(openedAt) {
 
 const FONT_HEADING = "'Be Vietnam Pro', system-ui, sans-serif";
 const FONT_BODY    = "'Be Vietnam Pro', system-ui, sans-serif";
-const BG           = '#FFFDF5';
-const FG           = '#1E293B';
-const ACCENT       = '#8B5CF6';
+const BG           = 'var(--brand-bg)';
+const FG           = 'var(--brand-fg)';
+const ACCENT       = '#804623';
 const AMBER        = '#FBBF24';
-const PINK         = '#F472B6';
+const PINK         = '#b76b43';
 const EMERALD      = '#34D399';
-const MUTED_FG     = '#64748B';
-const BORDER       = '#E2E8F0';
+const MUTED_FG     = 'var(--brand-muted-fg)';
+const BORDER       = 'var(--brand-border)';
 
 const TAB_ACCENTS = {
   order:        ACCENT,
@@ -178,7 +179,7 @@ export default function PosTerminal() {
     { id: 'orders-list',  label: 'Đơn hàng',      Icon: ClipboardList },
     { id: 'customers',    label: 'Khách hàng',   Icon: UserCircle },
     { id: 'table-view',   label: 'Sơ đồ bàn',  Icon: LayoutGrid },
-    { id: 'kitchen',      label: 'Màn hình bếp', Icon: ChefHat },
+    { id: 'kitchen',      label: 'Màn hình pha chế', Icon: ChefHat },
   ];
 
   const handleTabChange = (tabId) => {
@@ -201,8 +202,8 @@ export default function PosTerminal() {
   if (sessionLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: BG }}>
-        <div className="w-16 h-16 rounded-2xl flex items-center justify-center border-2 border-[#1E293B]"
-             style={{ background: ACCENT, boxShadow: '4px 4px 0px 0px #1E293B' }}>
+        <div className="w-16 h-16 rounded-2xl flex items-center justify-center border-2 border-[var(--brand-fg)]"
+             style={{ background: ACCENT, boxShadow: '4px 4px 0px 0px var(--brand-shadow)' }}>
           <Coffee size={28} strokeWidth={2.5} color="#fff" />
         </div>
         <LoadingSpinner size="lg" />
@@ -217,14 +218,14 @@ export default function PosTerminal() {
       {/* ── Top Navigation Bar ─────────────────────────── */}
       <header
         className="px-3 xl:px-4 py-2.5 flex items-center gap-2 xl:gap-4 shrink-0 z-30"
-        style={{ background: '#FFFFFF', borderBottom: `2px solid ${BORDER}`, boxShadow: '0 2px 0px 0px #E2E8F0' }}
+        style={{ background: 'var(--brand-card)', borderBottom: `2px solid ${BORDER}`, boxShadow: '0 2px 0px 0px var(--brand-shadow)' }}
       >
         <button
           onClick={() => setView('welcome')}
           className="flex items-center gap-2.5 shrink-0 xl:mr-3 hover:opacity-80 transition text-left"
         >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center border-2 border-[#1E293B]"
-               style={{ background: ACCENT, boxShadow: '3px 3px 0px 0px #1E293B' }}>
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center border-2 border-[var(--brand-fg)]"
+               style={{ background: ACCENT, boxShadow: '3px 3px 0px 0px var(--brand-shadow)' }}>
             <Coffee size={17} strokeWidth={2.5} color="#fff" />
           </div>
           <div>
@@ -245,9 +246,9 @@ export default function PosTerminal() {
                 onClick={() => handleTabChange(tab.id)}
                 className="flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 xl:px-3 rounded-xl text-sm font-semibold transition-all duration-200"
                 style={active
-                  ? { background: accent, color: '#fff', border: `2px solid ${FG}`, boxShadow: '3px 3px 0px 0px #1E293B' }
+                  ? { background: accent, color: '#fff', border: `2px solid ${FG}`, boxShadow: '3px 3px 0px 0px var(--brand-shadow)' }
                   : { background: 'transparent', color: MUTED_FG, border: '2px solid transparent' }}
-                onMouseEnter={e => { if (!active) { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = FG; } }}
+                onMouseEnter={e => { if (!active) { e.currentTarget.style.background = 'var(--brand-muted)'; e.currentTarget.style.color = FG; } }}
                 onMouseLeave={e => { if (!active) { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = MUTED_FG; } }}
               >
                 <TabIcon size={15} strokeWidth={2.5} />
@@ -264,8 +265,8 @@ export default function PosTerminal() {
             onClick={() => setShowFloorPopup(true)}
             className="flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 xl:px-3 rounded-xl text-sm font-semibold transition-all duration-200"
             style={selectedTable
-              ? { background: `${AMBER}25`, border: `2px solid ${FG}`, color: FG, boxShadow: '2px 2px 0px 0px #1E293B' }
-              : { background: '#F8FAFC', border: `2px solid ${BORDER}`, color: MUTED_FG }}
+              ? { background: `${AMBER}25`, border: `2px solid ${FG}`, color: FG, boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }
+              : { background: 'var(--brand-bg)', border: `2px solid ${BORDER}`, color: MUTED_FG }}
           >
             <LayoutGrid size={14} strokeWidth={2.5} />
             <span>{selectedTable ? `Bàn ${selectedTable.tableNumber?.toUpperCase() || ''}` : 'Không gắn bàn'}</span>
@@ -290,9 +291,9 @@ export default function PosTerminal() {
                 onClick={() => setShowHamburger(!showHamburger)}
                 aria-label="Menu quản lý" aria-expanded={showHamburger}
                 className="p-2 rounded-xl transition-all duration-200"
-                style={{ border: `2px solid ${BORDER}`, color: MUTED_FG, background: '#F8FAFC' }}
-                onMouseEnter={e => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = FG; }}
-                onMouseLeave={e => { e.currentTarget.style.background = '#F8FAFC'; e.currentTarget.style.color = MUTED_FG; }}
+                style={{ border: `2px solid ${BORDER}`, color: MUTED_FG, background: 'var(--brand-bg)' }}
+                onMouseEnter={e => { e.currentTarget.style.background = 'var(--brand-muted)'; e.currentTarget.style.color = FG; }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'var(--brand-bg)'; e.currentTarget.style.color = MUTED_FG; }}
               >
                 <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor">
                   <rect x="2" y="4" width="16" height="2" rx="1"/>
@@ -305,7 +306,7 @@ export default function PosTerminal() {
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowHamburger(false)} />
                   <div className="absolute right-0 top-12 z-50 w-56 max-h-[calc(100dvh-6rem)] rounded-2xl py-2 overflow-y-auto"
-                       style={{ background: '#fff', border: `2px solid ${BORDER}`, boxShadow: '6px 6px 0px 0px #E2E8F0' }}>
+                       style={{ background: 'var(--brand-card)', border: `2px solid ${BORDER}`, boxShadow: '6px 6px 0px 0px var(--brand-shadow)' }}>
                     <div className="px-4 py-2 border-b" style={{ borderColor: BORDER }}>
                       <p className="text-xs font-bold uppercase tracking-wider" style={{ color: MUTED_FG }}>Quản lý</p>
                     </div>
@@ -332,7 +333,7 @@ export default function PosTerminal() {
                         onClick={() => { navigate(path); setShowHamburger(false); }}
                         className="w-full text-left px-4 py-2.5 text-sm font-semibold flex items-center gap-3 transition-all duration-150"
                         style={{ color: FG }}
-                        onMouseEnter={e => { e.currentTarget.style.background = '#F8FAFC'; }}
+                        onMouseEnter={e => { e.currentTarget.style.background = 'var(--brand-bg)'; }}
                         onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; }}
                       >
                         <NavIcon size={14} strokeWidth={2.5} color={color} />{label}
@@ -342,9 +343,9 @@ export default function PosTerminal() {
                       <button onClick={() => { navigate('/kitchen'); setShowHamburger(false); }}
                         className="w-full text-left px-4 py-2.5 text-sm font-semibold flex items-center gap-3 transition"
                         style={{ color: FG }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
+                        onMouseEnter={e => e.currentTarget.style.background = 'var(--brand-bg)'}
                         onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                        <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Màn hình bếp
+                        <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Màn hình pha chế
                       </button>
                     </div>
                     <div className="border-t mt-1" style={{ borderColor: BORDER }}>
@@ -374,8 +375,8 @@ export default function PosTerminal() {
             <button
               onClick={() => setMenuOpen(o => !o)}
               aria-label="Menu tài khoản" aria-expanded={menuOpen}
-              className="w-9 h-9 rounded-full text-white text-sm font-bold flex items-center justify-center border-2 border-[#1E293B] transition"
-              style={{ background: ACCENT, boxShadow: '2px 2px 0px 0px #1E293B', fontFamily: FONT_HEADING }}
+              className="w-9 h-9 rounded-full text-white text-sm font-bold flex items-center justify-center border-2 border-[var(--brand-fg)] transition"
+              style={{ background: ACCENT, boxShadow: '2px 2px 0px 0px var(--brand-shadow)', fontFamily: FONT_HEADING }}
             >
               {user?.name?.[0]?.toUpperCase()}
             </button>
@@ -383,8 +384,9 @@ export default function PosTerminal() {
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} />
-                <div className="absolute right-0 top-11 w-56 rounded-2xl z-50 py-2 overflow-hidden"
-                     style={{ background: '#fff', border: `2px solid ${BORDER}`, boxShadow: '6px 6px 0px 0px #E2E8F0' }}>
+                <div className="absolute right-0 top-11 w-56 rounded-2xl z-50 py-2 max-h-[75dvh] overflow-auto"
+                     style={{ background: 'var(--brand-card)', border: `2px solid ${BORDER}`, boxShadow: '6px 6px 0px 0px var(--brand-shadow)' }}>
+                  <ThemeToggle />
                   <div className="px-4 py-3 border-b" style={{ borderColor: BORDER }}>
                     <div className="text-sm font-bold" style={{ color: FG, fontFamily: FONT_HEADING }}>{user?.name}</div>
                     <div className="text-xs" style={{ color: MUTED_FG }}>{roleLabel(user?.role)}</div>
@@ -399,7 +401,7 @@ export default function PosTerminal() {
                     <button onClick={() => { navigate('/backend'); setMenuOpen(false); }}
                       className="w-full text-left px-4 py-2.5 text-sm font-semibold flex items-center gap-2 transition"
                       style={{ color: FG }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
+                      onMouseEnter={e => e.currentTarget.style.background = 'var(--brand-bg)'}
                       onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                       <Settings size={14} strokeWidth={2.5} color={ACCENT} /> Quản lý
                     </button>
@@ -407,9 +409,9 @@ export default function PosTerminal() {
                   <button onClick={() => { navigate('/kitchen'); setMenuOpen(false); }}
                     className="w-full text-left px-4 py-2.5 text-sm font-semibold flex items-center gap-2 transition"
                     style={{ color: FG }}
-                    onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--brand-bg)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
-                    <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Màn hình bếp
+                    <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Màn hình pha chế
                   </button>
                   <div className="border-t mt-1" style={{ borderColor: BORDER }} />
                   <button onClick={openCloseConfirm}
@@ -448,7 +450,7 @@ export default function PosTerminal() {
         {currentView === 'orders-list' && <OrdersList session={session} />}
         {currentView === 'customers' && <CustomerManagement />}
         {currentView === 'table-view' && (
-          <div className="h-full p-6 overflow-hidden bg-[#FFFDF5]">
+          <div className="h-full p-6 overflow-hidden bg-[var(--brand-bg)]">
             <FloorPopup
               onSelect={handleTableSelect}
               onNoTable={handleNoTable}
@@ -461,18 +463,18 @@ export default function PosTerminal() {
 
             {/* ── Welcome Header Card ── */}
             <div
-              className="px-8 py-5 flex items-center justify-between shrink-0 border-2 border-[#1E293B] rounded-2xl mx-6 mt-6 bg-white animate-fadeIn"
+              className="px-8 py-5 flex items-center justify-between shrink-0 border-2 border-[var(--brand-fg)] rounded-2xl mx-6 mt-6 bg-white animate-fadeIn"
               style={{ boxShadow: 'var(--pop-shadow)' }}
             >
               <div className="flex items-center gap-4">
                 <div
-                  className="w-11 h-11 rounded-xl flex items-center justify-center border-2 border-[#1E293B] shrink-0"
+                  className="w-11 h-11 rounded-xl flex items-center justify-center border-2 border-[var(--brand-fg)] shrink-0"
                   style={{ background: ACCENT, boxShadow: 'var(--pop-shadow-sm)' }}
                 >
                   <Coffee size={20} strokeWidth={2.5} color="#fff" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-black text-[#1E293B] leading-tight font-outfit">
+                  <h2 className="text-lg font-black text-[color:var(--brand-fg)] leading-tight font-outfit">
                     Chào {user?.name || 'bạn'}
                   </h2>
                   <p className="text-xs text-slate-500 font-semibold mt-0.5 font-jakarta">
@@ -481,7 +483,7 @@ export default function PosTerminal() {
                 </div>
               </div>
               {session && (
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-[#1E293B] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl border-2 border-[var(--brand-fg)] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span className="text-xs font-black text-emerald-600 font-outfit">ĐÃ MỞ CA</span>
                   {sessionTimer && <span className="text-xs text-slate-500 font-semibold font-jakarta">· {sessionTimer}</span>}
@@ -497,7 +499,7 @@ export default function PosTerminal() {
                   value: dashStats?.totalOrders ?? dashStats?.ordersCount ?? '—',
                   icon: Package,
                   color: ACCENT,
-                  bg: '#EDE9FE',
+                  bg: 'var(--brand-tint)',
                 },
                 {
                   label: "Doanh thu hôm nay",
@@ -523,15 +525,15 @@ export default function PosTerminal() {
               ].map(({ label, value, icon: Icon, color, bg }) => (
                 <div
                   key={label}
-                  className="bg-white rounded-2xl px-4 py-3 flex items-center gap-3 border-2 border-[#1E293B] transition-all duration-200 hover:-translate-y-0.5"
+                  className="bg-white rounded-2xl px-4 py-3 flex items-center gap-3 border-2 border-[var(--brand-fg)] transition-all duration-200 hover:-translate-y-0.5"
                   style={{ boxShadow: 'var(--pop-shadow-sm)' }}
                 >
-                  <div className="w-9 h-9 rounded-lg flex items-center justify-center border-2 border-[#1E293B] shrink-0" style={{ background: bg }}>
+                  <div className="w-9 h-9 rounded-lg flex items-center justify-center border-2 border-[var(--brand-fg)] shrink-0" style={{ background: bg }}>
                     <Icon size={17} strokeWidth={2.5} color={color} />
                   </div>
                   <div className="min-w-0">
                     <div className="text-lg font-black truncate font-outfit" style={{ color: '#0F172A', lineHeight: 1.1 }}>{value}</div>
-                    <div className="text-[10px] font-bold uppercase tracking-wider mt-0.5 truncate font-jakarta" style={{ color: '#94A3B8' }}>{label}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider mt-0.5 truncate font-jakarta" style={{ color: 'var(--brand-subtle)' }}>{label}</div>
                   </div>
                 </div>
               ))}
@@ -544,7 +546,7 @@ export default function PosTerminal() {
               <div className="lg:col-span-2 flex flex-col gap-4">
 
                 {/* Label */}
-                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Tạo đơn</p>
+                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: 'var(--brand-subtle)' }}>Tạo đơn</p>
 
                 {/* 2 hero cards side by side */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1" style={{ minHeight: 0 }}>
@@ -552,7 +554,7 @@ export default function PosTerminal() {
                   {/* Dine-In */}
                   <button
                     onClick={() => setView('table-view')}
-                    className="relative overflow-hidden rounded-2xl p-6 text-left group transition-all duration-200 hover:rotate-[-0.5deg] hover:scale-[1.01] active:translate-x-[2px] active:translate-y-[2px] border-2 border-[#1E293B]"
+                    className="relative overflow-hidden rounded-2xl p-6 text-left group transition-all duration-200 hover:rotate-[-0.5deg] hover:scale-[1.01] active:translate-x-[2px] active:translate-y-[2px] border-2 border-[var(--brand-fg)]"
                     style={{
                       background: 'var(--brand-accent)',
                       boxShadow: 'var(--pop-shadow)',
@@ -567,13 +569,13 @@ export default function PosTerminal() {
                     </div>
                     <div className="relative z-10 flex flex-col justify-between h-full">
                       <div>
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[#1E293B] mb-4 bg-white" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
-                          <LayoutGrid size={18} strokeWidth={2.5} style={{ color: 'var(--brand-accent)' }} />
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[var(--brand-fg)] mb-4 bg-white" style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}>
+                          <LayoutGrid size={18} strokeWidth={2.5} style={{ color: 'var(--brand-link)' }} />
                         </div>
                         <h3 className="text-lg font-black text-white font-outfit">Đơn tại bàn</h3>
                         <p className="text-xs mt-1 leading-relaxed text-violet-100 font-jakarta">Chọn bàn trên sơ đồ để ghi món cho khách.</p>
                       </div>
-                      <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[#1E293B] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
+                      <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[var(--brand-fg)] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}>
                         <span>Mở sơ đồ bàn</span>
                         <ChevronRight size={13} strokeWidth={3} />
                       </div>
@@ -583,7 +585,7 @@ export default function PosTerminal() {
                   {/* Takeaway */}
                   <button
                     onClick={handleNoTable}
-                    className="relative overflow-hidden rounded-2xl p-6 text-left group transition-all duration-200 hover:rotate-[0.5deg] hover:scale-[1.01] active:translate-x-[2px] active:translate-y-[2px] border-2 border-[#1E293B]"
+                    className="relative overflow-hidden rounded-2xl p-6 text-left group transition-all duration-200 hover:rotate-[0.5deg] hover:scale-[1.01] active:translate-x-[2px] active:translate-y-[2px] border-2 border-[var(--brand-fg)]"
                     style={{
                       background: 'var(--brand-quaternary)',
                       boxShadow: 'var(--pop-shadow)',
@@ -592,17 +594,17 @@ export default function PosTerminal() {
                   >
                     <div className="absolute inset-0 opacity-15 dot-grid pointer-events-none" />
                     <div className="absolute -right-3 -bottom-3 opacity-[0.12] pointer-events-none">
-                      <ShoppingBag size={110} strokeWidth={1} color="#1E293B" />
+                      <ShoppingBag size={110} strokeWidth={1} color="var(--brand-fg)" />
                     </div>
                     <div className="relative z-10 flex flex-col justify-between h-full">
                       <div>
-                        <div className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[#1E293B] mb-4 bg-white" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
+                        <div className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[var(--brand-fg)] mb-4 bg-white" style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}>
                           <ShoppingBag size={18} strokeWidth={2.5} style={{ color: 'var(--brand-quaternary)' }} />
                         </div>
                         <h3 className="text-lg font-black text-slate-800 font-outfit">Mang đi / tại quầy</h3>
                         <p className="text-xs mt-1 leading-relaxed text-[#064E3B] font-jakarta">Tạo đơn cho khách tại quầy hoặc đặt qua điện thoại.</p>
                       </div>
-                      <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[#1E293B] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
+                      <div className="mt-4 inline-flex items-center gap-1.5 text-xs font-black rounded-xl px-3.5 py-2 transition-colors bg-white border-2 border-[var(--brand-fg)] text-slate-800" style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}>
                         <span>Tạo đơn</span>
                         <ChevronRight size={13} strokeWidth={3} />
                       </div>
@@ -611,24 +613,24 @@ export default function PosTerminal() {
                 </div>
 
                 {/* Label */}
-                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Quản lý</p>
+                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: 'var(--brand-subtle)' }}>Quản lý</p>
 
                 {/* 3 utility cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {[
                     { label: 'Đơn đang xử lý', sub: 'Xem và hoàn tất đơn', Icon: ClipboardList, color: '#DB2777', bg: '#FDF2F8', onClick: () => setView('orders-list') },
                     { label: 'Khách hàng', sub: 'Hồ sơ và lịch sử khách hàng', Icon: UserCircle, color: '#2563EB', bg: '#EFF6FF', onClick: () => setView('customers') },
-                    { label: 'Màn hình bếp', sub: 'Phiếu bếp và món chờ chế biến', Icon: ChefHat, color: '#EA580C', bg: '#FFF7ED', onClick: () => navigate('/kitchen') },
+                    { label: 'Màn hình pha chế', sub: 'Phiếu pha chế và món đang chờ', Icon: ChefHat, color: '#EA580C', bg: '#FFF7ED', onClick: () => navigate('/kitchen') },
                   ].map(({ label, sub, Icon, color, bg, onClick }) => (
                     <button
                       key={label}
                       onClick={onClick}
-                      className="bg-white rounded-2xl p-4 text-left group transition-all duration-200 border-2 border-[#1E293B] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5"
+                      className="bg-white rounded-2xl p-4 text-left group transition-all duration-200 border-2 border-[var(--brand-fg)] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5"
                       style={{ boxShadow: 'var(--pop-shadow-sm)' }}
                       onMouseEnter={e => { e.currentTarget.style.boxShadow = 'var(--pop-shadow)'; }}
                       onMouseLeave={e => { e.currentTarget.style.boxShadow = 'var(--pop-shadow-sm)'; }}
                     >
-                      <div className="w-9 h-9 rounded-lg flex items-center justify-center border-2 border-[#1E293B] mb-2.5 shrink-0" style={{ background: bg }}>
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center border-2 border-[var(--brand-fg)] mb-2.5 shrink-0" style={{ background: bg }}>
                         <Icon size={17} strokeWidth={2.5} color={color} />
                       </div>
                       <p className="text-sm font-extrabold text-slate-800 font-outfit">{label}</p>
@@ -640,19 +642,19 @@ export default function PosTerminal() {
 
               {/* RIGHT: Thông tin ca Panel (1/3 width) */}
               <div className="flex flex-col gap-4">
-                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: '#94A3B8' }}>Thông tin ca</p>
+                <p className="text-[10px] font-black uppercase tracking-widest font-outfit" style={{ color: 'var(--brand-subtle)' }}>Thông tin ca</p>
 
                 {/* Session card */}
-                <div className="bg-white rounded-2xl overflow-hidden flex-1 border-2 border-[#1E293B] flex flex-col" style={{ boxShadow: 'var(--pop-shadow)' }}>
+                <div className="bg-white rounded-2xl overflow-hidden flex-1 border-2 border-[var(--brand-fg)] flex flex-col" style={{ boxShadow: 'var(--pop-shadow)' }}>
                   {/* Card header */}
-                  <div className="px-5 py-4 border-b-2 border-[#1E293B] bg-[#FFFDF5]">
+                  <div className="px-5 py-4 border-b-2 border-[var(--brand-fg)] bg-[var(--brand-bg)]">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-[#1E293B]" style={{ background: ACCENT }}>
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-[var(--brand-fg)]" style={{ background: ACCENT }}>
                         <Activity size={14} strokeWidth={2.5} color="#fff" />
                       </div>
                       <div>
                         <p className="text-sm font-extrabold text-slate-800 font-outfit">Ca hiện tại</p>
-                        <p className="text-[10px] font-semibold font-jakarta" style={{ color: '#64748B' }}>Thu ngân · {roleLabel(user?.role)}</p>
+                        <p className="text-[10px] font-semibold font-jakarta" style={{ color: 'var(--brand-muted-fg)' }}>Thu ngân · {roleLabel(user?.role)}</p>
                       </div>
                     </div>
                   </div>
@@ -667,7 +669,7 @@ export default function PosTerminal() {
                       { label: 'Doanh thu hôm nay', value: (dashStats?.revenue ?? dashStats?.totalRevenue) != null ? formatVND(dashStats.revenue ?? dashStats.totalRevenue) : '—' },
                     ].map(({ label, value }) => (
                       <div key={label} className="flex items-center justify-between pb-1.5 border-b border-slate-100 last:border-0 last:pb-0">
-                        <span className="text-xs font-semibold font-jakarta" style={{ color: '#94A3B8' }}>{label}</span>
+                        <span className="text-xs font-semibold font-jakarta" style={{ color: 'var(--brand-subtle)' }}>{label}</span>
                         <span className="text-xs font-extrabold text-slate-800 font-outfit">{value}</span>
                       </div>
                     ))}
@@ -675,33 +677,33 @@ export default function PosTerminal() {
 
                   {/* Status badge */}
                   <div className="px-5 pb-4">
-                    <div className="w-full rounded-xl py-2 flex items-center justify-center gap-2 border-2 border-[#1E293B] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}>
+                    <div className="w-full rounded-xl py-2 flex items-center justify-center gap-2 border-2 border-[var(--brand-fg)] bg-[#ECFDF5]" style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}>
                       <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       <span className="text-xs font-black text-emerald-600 font-outfit">ĐANG MỞ CA</span>
                     </div>
                   </div>
 
-                  <div className="border-t-2 border-[#1E293B] px-5 py-4 space-y-2 bg-[#FFFDF5]">
+                  <div className="border-t-2 border-[var(--brand-fg)] px-5 py-4 space-y-2 bg-[var(--brand-bg)]">
                     {user?.role === 'ADMIN' && (
                       <button
                         onClick={() => navigate('/backend')}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[#1E293B] bg-white transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-slate-800"
-                        style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[var(--brand-fg)] bg-white transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-slate-800"
+                        style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}
                       >
                         <LayoutDashboard size={14} strokeWidth={2.5} color={ACCENT} /> Tổng quan quản lý
                       </button>
                     )}
                     <button
                       onClick={openCloseConfirm}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[#1E293B] bg-[#FEF3C7] transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-slate-800"
-                      style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[var(--brand-fg)] bg-[#FEF3C7] transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-slate-800"
+                      style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}
                     >
                       <Lock size={14} strokeWidth={2.5} color="#D97706" /> Đóng ca
                     </button>
                     <button
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[#1E293B] bg-[#FEE2E2] transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-red-700"
-                      style={{ boxShadow: '2px 2px 0px 0px #1E293B' }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-black border-2 border-[var(--brand-fg)] bg-[#FEE2E2] transition hover:-translate-y-0.5 active:translate-y-0.5 font-outfit text-red-700"
+                      style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }}
                     >
                       <LogOut size={14} strokeWidth={2.5} color="#EF4444" /> Đăng xuất
                     </button>
@@ -714,7 +716,7 @@ export default function PosTerminal() {
       </main>
 
       {/* ── Global Mobile Tab Bar ── */}
-      <nav className="lg:hidden shrink-0 h-16 border-t-2 border-[#1E293B] bg-white flex items-center justify-around z-35 w-full"
+      <nav className="lg:hidden shrink-0 h-16 border-t-2 border-[var(--brand-fg)] bg-white flex items-center justify-around z-35 w-full"
            style={{ boxShadow: '0 -2px 10px rgba(0,0,0,0.05)' }}>
         {tabs.map(tab => {
           const TabIcon = tab.Icon;
@@ -735,7 +737,7 @@ export default function PosTerminal() {
                 <TabIcon size={18} strokeWidth={active ? 3 : 2.5} />
                 {tab.id === 'order' && draftCount > 0 && (
                   <span className="absolute -top-1.5 -right-2.5 w-4 h-4 rounded-full bg-pink-500 text-[9px] font-black text-white flex items-center justify-center border border-slate-800"
-                        style={{ boxShadow: '1px 1px 0px 0px #1E293B' }}>
+                        style={{ boxShadow: '1px 1px 0px 0px var(--brand-shadow)' }}>
                     {draftCount}
                   </span>
                 )}

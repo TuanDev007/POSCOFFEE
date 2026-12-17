@@ -197,7 +197,7 @@ try {
 
     Start-LocalServer 'backend' @('server.js') "$apiUrl/health" '{"status":"ok"}'
     Start-LocalServer 'frontend' @('node_modules/vite/bin/vite.js','--host','localhost','--port','18783','--strictPort') "$posUrl/pos" '/src/main.jsx'
-    Write-Host "POS is ready at $posUrl/pos"
+    Write-Host "POS is ready at $posUrl/"
     Write-Host 'Demo cashier: rahul@cafe.com / Rahul@123'
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

@@ -27,7 +27,7 @@ export default function Modal({
 
   return (
     <div
-      className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 bg-[#1c120c]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -46,7 +46,7 @@ export default function Modal({
             </button>
           </div>
         )}
-        <div className="overflow-y-auto flex-1 px-6 py-5 bg-[#FFFDF5] rounded-b-2xl font-jakarta text-slate-700">
+        <div className="overflow-y-auto flex-1 px-6 py-5 bg-[var(--brand-bg)] rounded-b-2xl font-jakarta text-slate-700">
           {children}
         </div>
       </div>

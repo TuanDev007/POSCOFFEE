@@ -41,7 +41,7 @@ router.put('/tickets/:id/stage', verifyToken, async (req, res) => {
     const ticket = await prisma.kdsTicket.findFirst({
       where: { id: req.params.id, order: { organizationId: req.user.organizationId } }
     });
-    if (!ticket) return res.status(404).json({ error: 'Không tìm thấy phiếu bếp' });
+    if (!ticket) return res.status(404).json({ error: 'Không tìm thấy phiếu pha chế' });
     
     let nextStage = stage;
     if (!nextStage) {
@@ -79,7 +79,7 @@ router.put('/tickets/:ticketId/items/:lineId/done', verifyToken, async (req, res
     const ticket = await prisma.kdsTicket.findFirst({
       where: { id: req.params.ticketId, order: { organizationId: req.user.organizationId } }
     });
-    if (!ticket) return res.status(404).json({ error: 'Không tìm thấy phiếu bếp' });
+    if (!ticket) return res.status(404).json({ error: 'Không tìm thấy phiếu pha chế' });
 
     const line = await prisma.orderLine.findFirst({
       where: { id: req.params.lineId, orderId: ticket.orderId }

@@ -1,3 +1,4 @@
+import ThemeToggle from '../ThemeToggle';
 import { lazy, Suspense, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
@@ -12,15 +13,15 @@ import {
 const AiCopilot = lazy(() => import('../ai/AiCopilot'));
 
 const navItems = [
-  { to: '/backend', label: 'Tổng quan', icon: LayoutDashboard, end: true, accent: '#8B5CF6' },
-  { to: '/backend/products', label: 'Sản phẩm', icon: UtensilsCrossed, end: false, accent: '#F472B6' },
-  { to: '/backend/categories', label: 'Danh mục', icon: Tag, end: false, accent: '#FBBF24' },
-  { to: '/backend/payment-methods', label: 'Phương thức thanh toán', icon: CreditCard, end: false, accent: '#34D399' },
-  { to: '/backend/tables', label: 'Tầng và bàn', icon: LayoutGrid, end: false, accent: '#8B5CF6' },
-  { to: '/backend/coupons', label: 'Mã giảm giá và khuyến mãi', icon: Ticket, end: false, accent: '#F472B6' },
-  { to: '/backend/users', label: 'Người dùng', icon: Users, end: false, accent: '#FBBF24' },
-  { to: '/backend/reports', label: 'Báo cáo', icon: BarChart3, end: false, accent: '#34D399' },
-  { to: '/backend/ai-settings', label: 'Cài đặt AI', icon: Settings, end: false, accent: '#8B5CF6' },
+  { to: '/backend', label: 'Tổng quan', icon: LayoutDashboard, end: true },
+  { to: '/backend/products', label: 'Sản phẩm', icon: UtensilsCrossed, end: false },
+  { to: '/backend/categories', label: 'Danh mục', icon: Tag, end: false },
+  { to: '/backend/payment-methods', label: 'Phương thức thanh toán', icon: CreditCard, end: false },
+  { to: '/backend/tables', label: 'Tầng và bàn', icon: LayoutGrid, end: false },
+  { to: '/backend/coupons', label: 'Mã giảm giá và khuyến mãi', icon: Ticket, end: false },
+  { to: '/backend/users', label: 'Người dùng', icon: Users, end: false },
+  { to: '/backend/reports', label: 'Báo cáo', icon: BarChart3, end: false },
+  { to: '/backend/ai-settings', label: 'Cài đặt AI', icon: Settings, end: false },
 ];
 
 export default function BackendLayout() {
@@ -53,7 +54,7 @@ export default function BackendLayout() {
       {sidebarOpen && (
         <div
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 lg:hidden"
+          className="fixed inset-0 bg-[#1c120c]/60 backdrop-blur-xs z-40 lg:hidden"
         />
       )}
 
@@ -65,8 +66,8 @@ export default function BackendLayout() {
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
         style={{
-          borderColor: '#E2E8F0',
-          boxShadow: '4px 0px 0px 0px #E2E8F0',
+          borderColor: 'var(--brand-border)',
+          boxShadow: '4px 0px 0px 0px var(--brand-shadow)',
           fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
         }}
       >
@@ -82,11 +83,11 @@ export default function BackendLayout() {
         </div>
 
         {/* Brand header */}
-        <div className="px-5 py-5 border-b-2" style={{ borderColor: '#E2E8F0' }}>
+        <div className="px-5 py-5 border-b-2" style={{ borderColor: 'var(--brand-border)' }}>
           <div className="flex items-center gap-3">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[#1E293B]"
-              style={{ background: 'var(--brand-accent)', boxShadow: '3px 3px 0px 0px #1E293B' }}
+              className="w-10 h-10 rounded-xl flex items-center justify-center border-2 border-[var(--brand-fg)]"
+              style={{ background: 'var(--brand-accent)', boxShadow: '3px 3px 0px 0px var(--brand-shadow)' }}
             >
               <Coffee size={18} strokeWidth={2.5} color="#fff" />
             </div>
@@ -122,15 +123,15 @@ export default function BackendLayout() {
                 end={item.end}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${isActive ? 'text-white' : 'hover:bg-[#F1F5F9]'
+                  `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 ${isActive ? 'text-white' : 'hover:bg-[var(--brand-muted)]'
                   }`
                 }
                 style={({ isActive }) =>
                   isActive
                     ? {
-                      background: item.accent,
-                      boxShadow: '3px 3px 0px 0px #1E293B',
-                      border: '2px solid #1E293B',
+                      background: "var(--brand-accent)",
+                      boxShadow: '3px 3px 0px 0px var(--brand-shadow)',
+                      border: '2px solid var(--brand-fg)',
                       color: '#fff',
                     }
                     : { color: 'var(--brand-muted-fg)', border: '2px solid transparent' }
@@ -149,16 +150,17 @@ export default function BackendLayout() {
             );
           })}
         </nav>
+        <div className="px-3 pb-2"><ThemeToggle /></div>
 
         {/* Footer */}
-        <div className="px-4 py-4 border-t-2 space-y-2" style={{ borderColor: '#E2E8F0' }}>
+        <div className="px-4 py-4 border-t-2 space-y-2" style={{ borderColor: 'var(--brand-border)' }}>
           {/* User badge */}
           <div
             className="flex items-center gap-2 px-3 py-2 rounded-xl"
             style={{ background: 'var(--brand-muted)' }}
           >
             <div
-              className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-[#1E293B] text-white text-xs font-bold shrink-0"
+              className="w-8 h-8 rounded-full flex items-center justify-center border-2 border-[var(--brand-fg)] text-white text-xs font-bold shrink-0"
               style={{ background: 'var(--brand-accent)' }}
             >
               {user?.name?.charAt(0).toUpperCase()}
@@ -182,10 +184,10 @@ export default function BackendLayout() {
             className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-sm font-semibold border-2 transition-all duration-200 hover:shadow-pop-sm"
             style={{
               background: 'var(--brand-tertiary)',
-              borderColor: '#1E293B',
-              color: 'var(--brand-fg)',
+              borderColor: 'var(--brand-fg)',
+              color: '#30251e',
               fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
-              boxShadow: '2px 2px 0px 0px #1E293B',
+              boxShadow: '2px 2px 0px 0px var(--brand-shadow)',
             }}
           >
             <Monitor size={14} strokeWidth={2.5} />
@@ -219,7 +221,7 @@ export default function BackendLayout() {
               <Menu size={16} strokeWidth={2.5} className="text-slate-800" />
             </button>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-[#1E293B] bg-[#8B5CF6] shadow-pop-xs">
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center border-2 border-[var(--brand-fg)] bg-[#804623] shadow-pop-xs">
                 <Coffee size={14} strokeWidth={2.5} color="#fff" />
               </div>
               <span className="text-sm md:text-base font-bold text-slate-800 font-outfit leading-none">{user?.organizationName || 'Quản trị Cafe POS'}</span>
@@ -229,12 +231,12 @@ export default function BackendLayout() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => navigate('/pos')}
-              className="p-2 border-2 border-slate-800 rounded-xl bg-[#FFFDF5] shadow-pop-xs hover:translate-y-[-1px] active:translate-y-[1px] transition-all"
+              className="p-2 border-2 border-slate-800 rounded-xl bg-[var(--brand-bg)] shadow-pop-xs hover:translate-y-[-1px] active:translate-y-[1px] transition-all"
               title="Mở màn hình bán hàng"
             >
               <Monitor size={14} strokeWidth={2.5} className="text-slate-800" />
             </button>
-            <div className="w-8 h-8 rounded-full border-2 border-slate-800 bg-[#8B5CF6] text-white text-xs font-bold flex items-center justify-center select-none font-outfit">
+            <div className="w-8 h-8 rounded-full border-2 border-slate-800 bg-[#804623] text-white text-xs font-bold flex items-center justify-center select-none font-outfit">
               {user?.name?.charAt(0).toUpperCase()}
             </div>
           </div>

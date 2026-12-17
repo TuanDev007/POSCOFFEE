@@ -5,7 +5,7 @@ import { Tag, Edit3, Trash2, X, Plus } from 'lucide-react';
 
 function Modal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-[#1c120c]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-md shadow-pop-lg animate-popIn">
         <div className="flex items-center justify-between p-5 border-b-2 border-slate-100">
           <h2 className="text-lg font-bold text-slate-800 font-outfit">{title}</h2>
@@ -66,12 +66,12 @@ export default function Categories() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
-          <Tag size={24} className="text-[#8B5CF6]" />
+          <Tag size={24} className="text-[color:var(--brand-link)]" />
           <h1 className="text-2xl font-black text-slate-800 font-outfit">Danh mục</h1>
         </div>
         <button
           onClick={openAdd}
-          className="bg-[#8B5CF6] hover:bg-[#7c4ee4] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
+          className="bg-[#804623] hover:bg-[#703817] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
         >
           <Plus size={16} /> Thêm danh mục
         </button>
@@ -134,7 +134,7 @@ export default function Categories() {
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Tên *</label>
               <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#8B5CF6] transition font-semibold"
+                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#804623] transition font-semibold"
                 placeholder="Ví dụ: Đồ uống nóng" />
             </div>
             <div>
@@ -157,7 +157,7 @@ export default function Categories() {
             </div>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
-              <button type="submit" className="flex-1 bg-[#8B5CF6] hover:bg-[#7c4ee4] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">
+              <button type="submit" className="flex-1 bg-[#804623] hover:bg-[#703817] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">
                 {modal === 'add' ? 'Thêm danh mục' : 'Lưu thay đổi'}
               </button>
             </div>

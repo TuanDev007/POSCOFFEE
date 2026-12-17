@@ -4,15 +4,15 @@ import api from '../../api/client';
 import toast from 'react-hot-toast';
 import { Plus, Search, User, Mail, Phone, ShoppingCart, X, Loader2 } from 'lucide-react';
 
-const BG     = '#FFFDF5';
+const BG     = 'var(--brand-bg)';
 const WHITE  = '#FFFFFF';
-const FG     = '#1E293B';
-const MUTED  = '#64748B';
-const BORDER = '#E2E8F0';
-const ACCENT = '#8B5CF6';
+const FG     = 'var(--brand-fg)';
+const MUTED  = 'var(--brand-muted-fg)';
+const BORDER = 'var(--brand-border)';
+const ACCENT = '#804623';
 const AMBER  = '#FBBF24';
 const EMERALD= '#34D399';
-const PINK   = '#F472B6';
+const PINK   = '#b76b43';
 const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
 const FONT_B = "'Be Vietnam Pro', system-ui, sans-serif";
 
@@ -56,7 +56,7 @@ export default function CustomerManagement() {
   };
 
   const inputStyle = {
-    background: '#F8FAFC', border: `2px solid ${BORDER}`, color: FG,
+    background: 'var(--brand-bg)', border: `2px solid ${BORDER}`, color: FG,
     borderRadius: 12, padding: '10px 12px 10px 34px', width: '100%',
     fontSize: 14, fontFamily: FONT_B, outline: 'none',
   };
@@ -131,7 +131,7 @@ export default function CustomerManagement() {
             value={search} onChange={e => setSearch(e.target.value)}
             placeholder="Tìm theo tên, email hoặc số điện thoại…"
             className="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl focus:outline-none transition"
-            style={{ background: '#F8FAFC', border: `2px solid ${BORDER}`, color: FG, fontFamily: FONT_B }}
+            style={{ background: 'var(--brand-bg)', border: `2px solid ${BORDER}`, color: FG, fontFamily: FONT_B }}
             onFocus={e => { e.target.style.borderColor = ACCENT; e.target.style.boxShadow = `4px 4px 0px 0px ${ACCENT}`; }}
             onBlur={e => { e.target.style.borderColor = BORDER; e.target.style.boxShadow = 'none'; }}
           />
@@ -156,7 +156,7 @@ export default function CustomerManagement() {
               <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>
                 {search ? `Không tìm thấy khách hàng khớp với "${search}"` : 'Chưa có khách hàng'}
               </div>
-              {!search && <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Chọn Thêm khách hàng để tạo hồ sơ.</div>}
+              {!search && <div className="text-sm mt-1" style={{ color: 'var(--brand-line)' }}>Chọn Thêm khách hàng để tạo hồ sơ.</div>}
             </div>
           </div>
         ) : (
@@ -177,7 +177,7 @@ export default function CustomerManagement() {
                     {/* Colored avatar */}
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-white text-sm shrink-0 border-2"
-                      style={{ background: color, borderColor: FG, boxShadow: '2px 2px 0px 0px #1E293B', fontFamily: FONT_H, color: '#fff' }}
+                      style={{ background: color, borderColor: FG, boxShadow: '2px 2px 0px 0px var(--brand-shadow)', fontFamily: FONT_H, color: '#fff' }}
                     >
                       {c.name?.[0]?.toUpperCase()}
                     </div>

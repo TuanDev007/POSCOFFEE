@@ -35,7 +35,7 @@ const CustomTooltip = ({ active, payload, label }) => {
   return (
     <div className="bg-white border-2 border-slate-800 rounded-xl p-3 text-sm shadow-pop-sm text-slate-800">
       <p className="text-slate-400 mb-1 font-bold">{label}</p>
-      {revenue && <p className="text-[#8B5CF6] font-black">{formatVND(revenue.value)}</p>}
+      {revenue && <p className="text-[color:var(--brand-link)] font-black">{formatVND(revenue.value)}</p>}
       {orders && <p className="text-blue-500 font-semibold">{orders.value} đơn</p>}
     </div>
   );

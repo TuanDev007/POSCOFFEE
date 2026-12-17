@@ -6,7 +6,7 @@ import { Users, Key, Archive, Trash2, X, Plus } from 'lucide-react';
 
 function Modal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-[#1c120c]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-md shadow-pop-lg animate-popIn">
         <div className="flex items-center justify-between p-5 border-b-2 border-slate-100">
           <h2 className="text-lg font-bold text-slate-800 font-outfit">{title}</h2>

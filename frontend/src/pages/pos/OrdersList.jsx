@@ -12,21 +12,21 @@ import {
   Coins, ShoppingCart, ChefHat, XCircle, BellRing
 } from 'lucide-react';
 
-const BG     = '#FFFDF5';
+const BG     = 'var(--brand-bg)';
 const WHITE  = '#FFFFFF';
-const FG     = '#1E293B';
-const MUTED  = '#64748B';
-const BORDER = '#E2E8F0';
-const ACCENT = '#8B5CF6';
+const FG     = 'var(--brand-fg)';
+const MUTED  = 'var(--brand-muted-fg)';
+const BORDER = 'var(--brand-border)';
+const ACCENT = '#804623';
 const EMERALD= '#34D399';
 const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
 const FONT_B = "'Be Vietnam Pro', system-ui, sans-serif";
 
 const STATUS_CONFIG = {
   PAID:             { color: '#059669', bg: `${EMERALD}20`, border: `${EMERALD}60`, label: 'Đã thanh toán',      accent: EMERALD },
-  READY:            { color: '#7C3AED', bg: '#EDE9FE',      border: '#C4B5FD',      label: 'Đã xong',  accent: '#8B5CF6' },
+  READY:            { color: 'var(--brand-link)', bg: 'var(--brand-tint)',      border: '#C4B5FD',      label: 'Đã xong',  accent: '#804623' },
   SENT_TO_KITCHEN:  { color: '#2563EB', bg: '#EFF6FF',      border: '#BFDBFE',      label: 'Đang chế biến',   accent: '#60A5FA' },
-  DRAFT:            { color: MUTED,     bg: '#F8FAFC',      border: BORDER,         label: 'Đơn nháp',     accent: MUTED },
+  DRAFT:            { color: MUTED,     bg: 'var(--brand-bg)',      border: BORDER,         label: 'Đơn nháp',     accent: MUTED },
   CANCELLED:        { color: '#DC2626', bg: '#FEF2F2',      border: '#FECACA',      label: 'Đã hủy', accent: '#F87171' },
 };
 
@@ -130,7 +130,7 @@ export default function OrdersList({ session }) {
           onClick={fetchOrders}
           className="flex items-center gap-1.5 text-sm font-bold px-4 py-2 rounded-xl transition-all duration-200 border-2"
           style={{ background: WHITE, color: MUTED, borderColor: BORDER, boxShadow: `2px 2px 0px 0px ${BORDER}` }}
-          onMouseEnter={e => { e.currentTarget.style.background = '#F1F5F9'; e.currentTarget.style.color = FG; }}
+          onMouseEnter={e => { e.currentTarget.style.background = 'var(--brand-muted)'; e.currentTarget.style.color = FG; }}
           onMouseLeave={e => { e.currentTarget.style.background = WHITE; e.currentTarget.style.color = MUTED; }}
         >
           <RefreshCw size={14} strokeWidth={2.5} className={loading ? 'animate-spin' : ''} />
@@ -162,7 +162,7 @@ export default function OrdersList({ session }) {
             );
           })}
           <div className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black border-2"
-               style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}50`, color: '#6D28D9' }}>
+               style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}50`, color: 'var(--brand-link)' }}>
             <Coins size={12} strokeWidth={2.5} />
             Doanh thu: {formatVND(revenue)}
           </div>
@@ -181,7 +181,7 @@ export default function OrdersList({ session }) {
             </div>
             <div>
               <div className="font-bold text-base" style={{ color: MUTED, fontFamily: FONT_H }}>Ca này chưa có đơn hàng</div>
-              <div className="text-sm mt-1" style={{ color: '#CBD5E1' }}>Chọn Tạo đơn để bắt đầu bán hàng.</div>
+              <div className="text-sm mt-1" style={{ color: 'var(--brand-line)' }}>Chọn Tạo đơn để bắt đầu bán hàng.</div>
             </div>
           </div>
         ) : (
@@ -335,9 +335,9 @@ export default function OrdersList({ session }) {
                         <div className="flex gap-2 mt-3">
                           <div
                             className="flex-1 py-2.5 rounded-xl text-sm font-black flex items-center justify-center gap-1.5 border-2"
-                            style={{ background: '#EDE9FE', borderColor: '#C4B5FD', color: '#7C3AED' }}
+                            style={{ background: 'var(--brand-tint)', borderColor: '#C4B5FD', color: 'var(--brand-link)' }}
                           >
-                            <BellRing size={13} strokeWidth={2.5} /> Bếp đã hoàn tất. Có thể thu tiền.
+                            <BellRing size={13} strokeWidth={2.5} /> Pha chế đã hoàn tất. Có thể thu tiền.
                           </div>
                           <button
                             onClick={() => handleEditOrder(order)}

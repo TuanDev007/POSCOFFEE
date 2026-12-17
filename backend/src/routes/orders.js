@@ -268,7 +268,7 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy đơn hàng' });
     }
     if (existingOrder.status !== 'DRAFT' && existingOrder.status !== 'SENT_TO_KITCHEN' && existingOrder.status !== 'READY') {
-      return res.status(400).json({ error: 'Chỉ có thể sửa đơn nháp, đơn đã gửi bếp hoặc đơn đã sẵn sàng' });
+      return res.status(400).json({ error: 'Chỉ có thể sửa đơn nháp, đơn đã gửi pha chế hoặc đơn đã sẵn sàng' });
     }
 
     // Verify table belongs to organization

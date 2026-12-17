@@ -1,7 +1,7 @@
 const STATUS_MAP = {
   /* Order statuses */
   DRAFT:            { label: 'Bản nháp',       cls: 'bg-gray-700 text-gray-300' },
-  SENT_TO_KITCHEN:  { label: 'Đang ở bếp',  cls: 'bg-blue-500/20 text-blue-400 border border-blue-500/30' },
+  SENT_TO_KITCHEN:  { label: 'Đã gửi pha chế',  cls: 'bg-blue-500/20 text-blue-400 border border-blue-500/30' },
   READY:            { label: 'Đã sẵn sàng', cls: 'bg-violet-500/20 text-violet-400 border border-violet-500/30' },
   PAID:             { label: 'Đã thanh toán',        cls: 'bg-green-500/20 text-green-400 border border-green-500/30' },
   CANCELLED:        { label: 'Đã hủy',   cls: 'bg-red-500/20 text-red-400 border border-red-500/30' },

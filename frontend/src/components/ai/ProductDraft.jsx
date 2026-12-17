@@ -64,7 +64,7 @@ export default function ProductDraft({ draft, disabled, saving, error, onConfirm
         </label>
         <label className="flex min-h-11 items-center gap-2 text-xs font-bold">
           <input className="size-4 accent-violet-700" name="showOnKds" type="checkbox" checked={form.showOnKds} onChange={change} />
-          Hiện trên màn hình bếp
+          Hiện trên màn hình pha chế
         </label>
       </fieldset>
       {draft.similar?.length > 0 && (

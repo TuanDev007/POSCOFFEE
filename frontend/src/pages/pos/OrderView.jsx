@@ -24,7 +24,7 @@ import {
 ───────────────────────────────────────────────────────── */
 function Modal({ title, onClose, children, maxW = 'max-w-md' }) {
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-[#1c120c]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div 
         className={`bg-white border-2 border-slate-800 rounded-2xl w-full ${maxW} max-h-[90vh] flex flex-col`}
         style={{ boxShadow: 'var(--pop-shadow-lg)', animation: 'modalIn 0.18s ease-out' }}
@@ -35,7 +35,7 @@ function Modal({ title, onClose, children, maxW = 'max-w-md' }) {
             <X size={18} />
           </button>
         </div>
-        <div className="p-5 bg-[#FFFDF5] rounded-b-2xl font-jakarta text-slate-700 flex-1 overflow-y-auto">{children}</div>
+        <div className="p-5 bg-[var(--brand-bg)] rounded-b-2xl font-jakarta text-slate-700 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
@@ -923,10 +923,10 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       currentOrderRef.current = updatedOrder;
       setCurrentOrder(updatedOrder);
       onOrderUpdateRef.current?.(updatedOrder);
-      toast.success('Đã gửi đơn xuống bếp', {
+      toast.success('Đã gửi đơn đến quầy pha chế', {
         icon: <ChefHat size={18} className="text-blue-400" />
       });
-    } catch (err) { toast.error(err?.error || 'Không gửi được đơn xuống bếp'); }
+    } catch (err) { toast.error(err?.error || 'Không gửi được đơn đến quầy pha chế'); }
     finally { setKitchenLoading(false); }
   };
 
@@ -998,14 +998,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
 
   /* ────── render ────── */
-  const BG     = '#FFFDF5';
-  const WHITE  = '#FFFFFF';
-  const FG     = '#1E293B';
-  const MUTED  = '#64748B';
-  const BORDER = '#E2E8F0';
-  const ACCENT = '#8B5CF6';
+  const BG     = 'var(--brand-bg)';
+  const WHITE  = 'var(--brand-card)';
+  const FG     = 'var(--brand-fg)';
+  const MUTED  = 'var(--brand-muted-fg)';
+  const BORDER = 'var(--brand-border)';
+  const ACCENT = 'var(--brand-accent)';
   const EMERALD= '#34D399';
-  const PINK   = '#F472B6';
   const FONT_H = "'Be Vietnam Pro', system-ui, sans-serif";
   const FONT_B = "'Be Vietnam Pro', system-ui, sans-serif";
   const cartQuantities = new Map();
@@ -1035,7 +1034,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           >
             <span>Giỏ hàng</span>
             {cartItems.length > 0 && (
-              <span className="bg-[#F472B6] text-slate-900 text-[9px] font-black px-1.5 py-0.5 rounded-full border-2 border-slate-800" style={{ boxShadow: '1px 1px 0px 0px #1E293B' }}>
+              <span className="bg-[var(--brand-secondary)] text-slate-900 text-[9px] font-black px-1.5 py-0.5 rounded-full border-2 border-slate-800" style={{ boxShadow: '1px 1px 0px 0px var(--brand-shadow)' }}>
                 {cartItems.length}
               </span>
             )}
@@ -1088,7 +1087,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               onClick={() => setActiveCat('all')}
               className="shrink-0 min-h-9 px-2.5 rounded-lg text-xs font-bold transition-all duration-200"
               style={activeCat === 'all'
-                ? { background: ACCENT, color: '#fff', border: `2px solid ${FG}`, boxShadow: '2px 2px 0px 0px #1E293B' }
+                ? { background: ACCENT, color: '#fff', border: `2px solid ${FG}`, boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }
                 : { background: WHITE, color: MUTED, border: `2px solid ${BORDER}` }}
             >
               Tất cả
@@ -1099,7 +1098,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 onClick={() => setActiveCat(c.id)}
                 className="shrink-0 min-h-9 px-2.5 rounded-lg text-xs font-bold transition-all duration-200"
                 style={activeCat === c.id
-                  ? { background: c.color, color: '#fff', border: `2px solid ${FG}`, boxShadow: '2px 2px 0px 0px #1E293B' }
+                  ? { background: ACCENT, color: '#fff', border: `2px solid ${FG}`, boxShadow: '2px 2px 0px 0px var(--brand-shadow)' }
                   : { background: WHITE, color: MUTED, border: `2px solid ${BORDER}` }}
               >
                 {c.name}
@@ -1119,7 +1118,6 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           ) : (
             <div className="pos-product-grid grid gap-3">
               {visibleProducts.map(p => {
-                const catColor = p.category?.color || '#8B5CF6';
                 const cartQuantity = cartQuantities.get(p.id) ?? 0;
                 const inCart = cartQuantity > 0;
                 return (
@@ -1127,18 +1125,12 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     key={p.id}
                     onClick={() => addToCart(p)}
                     className="product-card group relative text-left rounded-xl p-2.5 min-w-0 transition-colors duration-200 active:scale-95 flex flex-col justify-between"
-                    style={{
-                      background: WHITE,
-                      border: `2px solid ${inCart ? catColor : BORDER}`,
-                      boxShadow: inCart ? `4px 4px 0px 0px ${catColor}` : `4px 4px 0px 0px ${BORDER}`,
-                    }}
-                    onMouseEnter={e => { e.currentTarget.style.borderColor = catColor; e.currentTarget.style.boxShadow = `4px 4px 0px 0px ${catColor}`; }}
-                    onMouseLeave={e => { e.currentTarget.style.borderColor = inCart ? catColor : BORDER; e.currentTarget.style.boxShadow = inCart ? `4px 4px 0px 0px ${catColor}` : `4px 4px 0px 0px ${BORDER}`; }}
+                    data-in-cart={inCart}
                   >
                     <div className="w-full">
                       <ProductPhoto name={p.name} image={p.photo?.image} className="pos-product-photo w-full mb-2 rounded-lg object-cover" />
-                      {/* Category color bar */}
-                      <div className="w-full h-1 rounded-full mb-2.5" style={{ background: catColor }} />
+                      {/* Product accent */}
+                      <div className="w-full h-1 rounded-full mb-2.5" style={{ background: ACCENT }} />
                       <div className="product-card-name line-clamp-2 break-words mb-1" style={{ color: FG, fontFamily: FONT_H }}>{p.name}</div>
                       {p.description && (
                         <div className="text-xs leading-4 text-slate-600 mb-2 line-clamp-2" style={{ fontFamily: FONT_B }}>
@@ -1147,7 +1139,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                       )}
                     </div>
                     <div className="flex items-baseline justify-between gap-1 mt-auto w-full">
-                      <div className="font-black tabular-nums" style={{ color: catColor, fontSize: 17 }}>{formatVND(p.price)}</div>
+                      <div className="font-black tabular-nums" style={{ color: 'var(--brand-link)', fontSize: 17 }}>{formatVND(p.price)}</div>
                       <div className="text-[10px] font-semibold" style={{ color: MUTED }}>{p.unitOfMeasure}</div>
                     </div>
 
@@ -1155,7 +1147,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     {inCart && (
                       <div
                         className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black text-white border-2 border-white"
-                        style={{ background: catColor }}
+                        style={{ background: ACCENT }}
                       >
                         {cartQuantity}
                       </div>
@@ -1163,7 +1155,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     {/* Add (+) on hover */}
                     {!inCart && (
                       <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-white text-sm font-black opacity-0 group-hover:opacity-100 transition border-2 border-white"
-                           style={{ background: catColor }}>
+                           style={{ background: ACCENT }}>
                         +
                       </div>
                     )}
@@ -1184,7 +1176,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
           )}
           {/* Mobile floating View Cart banner */}
           {cartItems.length > 0 && (
-            <div className="lg:hidden p-3 bg-[#FFFDF5] border-t-2 border-[#1E293B] sticky bottom-0 left-0 right-0 z-10 shrink-0">
+            <div className="lg:hidden p-3 bg-[var(--brand-bg)] border-t-2 border-[var(--brand-fg)] sticky bottom-0 left-0 right-0 z-10 shrink-0">
               <button
                 type="button"
                 onClick={() => setMobileTab('cart')}
@@ -1213,7 +1205,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 {currentOrder ? (
                   <span className="flex items-center gap-2">
                     <span style={{ color: MUTED, fontWeight: 500, fontSize: 13 }}>Đơn</span>
-                    <span style={{ color: ACCENT, fontFamily: FONT_H, fontSize: 15 }}>{currentOrder.orderNumber}</span>
+                    <span style={{ color: 'var(--brand-link)', fontFamily: FONT_H, fontSize: 15 }}>{currentOrder.orderNumber}</span>
                     {currentOrder.status === 'READY' && (
                       <span className="inline-flex items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border-2"
                         style={{ background: '#EDE9FE', color: '#7C3AED', borderColor: '#C4B5FD' }}>
@@ -1267,7 +1259,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 ))}
               </div>
             </div>
-            <div className="px-2.5 py-1 rounded-full text-xs font-bold border-2" style={{ background: `${ACCENT}15`, borderColor: `${ACCENT}40`, color: ACCENT }}>
+            <div className="px-2.5 py-1 rounded-full text-xs font-bold border-2" style={{ background: 'var(--brand-tint)', borderColor: 'var(--brand-line)', color: ACCENT }}>
               <span>{`${cartItems.length} món`}</span>
             </div>
           </div>
@@ -1282,8 +1274,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                 style={{ 
                   background: '#F5F3FF', 
                   borderColor: '#C4B5FD', 
-                  color: '#6D28D9',
-                  boxShadow: '2px 2px 0px 0px #E2E8F0' 
+                  color: 'var(--brand-link)',
+                  boxShadow: '2px 2px 0px 0px var(--brand-border)'
                 }}
               >
                 <div className="flex items-center gap-2">
@@ -1294,7 +1286,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                   <button 
                     onClick={() => setShowCustomer(true)}
                     className="px-2.5 py-1 text-white rounded-lg font-bold transition text-[11px] border border-slate-800"
-                    style={{ background: ACCENT, boxShadow: '1.5px 1.5px 0px 0px #1E293B' }}
+                    style={{ background: ACCENT, boxShadow: '1.5px 1.5px 0px 0px var(--brand-shadow)' }}
                   >
                     Chọn
                   </button>
@@ -1320,13 +1312,13 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               </div>
             ) : (
               cartItems.map((item, idx) => {
-                const itemColor = item.color || ACCENT;
+
                 return (
                   <div key={JSON.stringify([item.productId, item.note ?? ''])}
                     className="grid grid-cols-[6px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-2 px-3 py-2.5 rounded-xl"
                     style={{ background: WHITE, border: `2px solid ${BORDER}`, boxShadow: `3px 3px 0px 0px ${BORDER}` }}>
                     {/* Color bar */}
-                    <div className="w-1.5 h-8 rounded-full shrink-0" style={{ background: itemColor }} />
+                    <div className="w-1.5 h-8 rounded-full shrink-0" style={{ background: 'var(--brand-link)' }} />
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-sm truncate" style={{ color: FG, fontFamily: FONT_H }}>{item.name}</div>
                       {item.note && <p className="mt-0.5 break-words text-xs font-semibold text-amber-800">{item.note}</p>}
@@ -1364,7 +1356,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
 
             {couponData && (
               <div className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm mb-1 border-2"
-                style={{ background: `${ACCENT}12`, borderColor: `${ACCENT}40`, color: '#6D28D9' }}>
+                style={{ background: 'var(--brand-tint)', borderColor: 'var(--brand-line)', color: 'var(--brand-link)' }}>
                 <Ticket size={13} />
                 <span className="flex-1 font-semibold">Mã giảm giá: {couponData.code}</span>
                 {couponReady && <span className="font-black">-{formatVND(couponDiscountAmt)}</span>}
@@ -1381,7 +1373,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
         {/* ── Order Totals ── */}
         {!showPayment && (
           <div className="px-3 pb-2 shrink-0">
-            <div className="rounded-xl p-3 space-y-1.5 border-2" style={{ background: WHITE, borderColor: BORDER, boxShadow: '4px 4px 0px 0px #E2E8F0' }}>
+            <div className="rounded-xl p-3 space-y-1.5 border-2" style={{ background: WHITE, borderColor: BORDER, boxShadow: '4px 4px 0px 0px var(--brand-border)' }}>
               <div className="flex justify-between text-sm" style={{ color: MUTED }}>
                 <span>Tạm tính</span><span style={{ color: FG, fontWeight: 600 }}>{formatVND(subtotal)}</span>
               </div>
@@ -1410,7 +1402,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             <button onClick={() => setShowCustomer(true)}
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition-all duration-200 border-2"
               style={customers.length > 0
-                ? { background: `${ACCENT}15`, color: ACCENT, borderColor: ACCENT, boxShadow: `2px 2px 0px 0px ${FG}` }
+                ? { background: 'var(--brand-tint)', color: 'var(--brand-link)', borderColor: ACCENT, boxShadow: `2px 2px 0px 0px ${FG}` }
                 : { background: WHITE, color: MUTED, borderColor: BORDER }}>
               <User size={14} strokeWidth={2.5} />
               <span>
@@ -1424,7 +1416,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             <button onClick={() => setShowCoupon(true)}
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl text-sm font-bold transition-all duration-200 border-2"
               style={coupon
-                ? { background: `${PINK}15`, color: '#9D174D', borderColor: PINK, boxShadow: `2px 2px 0px 0px ${FG}` }
+                ? { background: 'var(--brand-tint)', color: 'var(--brand-link)', borderColor: ACCENT, boxShadow: `2px 2px 0px 0px ${FG}` }
                 : { background: WHITE, color: MUTED, borderColor: BORDER }}>
               <Ticket size={14} strokeWidth={2.5} />
               <span>{coupon ? coupon.code : 'Mã giảm giá'}</span>
@@ -1433,7 +1425,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               className="h-11 flex items-center justify-center gap-1.5 rounded-xl text-sm font-black transition-all duration-200 border-2 disabled:opacity-40"
               style={{ background: '#EFF6FF', color: '#1D4ED8', borderColor: '#BFDBFE', boxShadow: `2px 2px 0px 0px ${FG}` }}>
               {kitchenLoading ? <Loader2 size={14} className="animate-spin" /> : <ChefHat size={14} strokeWidth={2.5} />}
-              <span>Gửi bếp</span>
+              <span>Gửi pha chế</span>
             </button>
             <button onClick={() => {
               setShowPayment(true);
@@ -1452,7 +1444,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             <div className="flex items-center justify-between px-4 py-3 shrink-0" style={{ borderBottom: `2px solid ${BORDER}` }}>
               <div>
                 <div className="font-black text-base" style={{ color: FG, fontFamily: FONT_H }}>Thanh toán</div>
-                <div className="text-3xl font-black mt-0.5" style={{ color: ACCENT, fontFamily: FONT_H }}>{formatVND(total)}</div>
+                <div className="text-3xl font-black mt-0.5" style={{ color: 'var(--brand-link)', fontFamily: FONT_H }}>{formatVND(total)}</div>
                 {table && <div className="text-xs mt-0.5 font-semibold" style={{ color: MUTED }}>Bàn {table.tableNumber.toUpperCase()}</div>}
               </div>
               <button onClick={closePayment} aria-label="Đóng thanh toán"
@@ -1463,7 +1455,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
             </div>
 
             {/* Split billing header toggle */}
-            <div className="px-4 py-2.5 shrink-0 border-b-2 border-slate-100 flex gap-2" style={{ background: '#FFFDF5' }}>
+            <div className="px-4 py-2.5 shrink-0 border-b-2 border-slate-100 flex gap-2" style={{ background: 'var(--brand-bg)' }}>
               <button
                 type="button"
                 onClick={() => setIsSplit(false)}
@@ -1490,7 +1482,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                     <button key={m.id} onClick={() => setPayMethod(m.name)}
                       className="w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 border-2"
                       style={payMethod === m.name
-                        ? { borderColor: ACCENT, background: `${ACCENT}12`, boxShadow: `3px 3px 0px 0px ${FG}` }
+                        ? { borderColor: ACCENT, background: 'var(--brand-tint)', boxShadow: `3px 3px 0px 0px ${FG}` }
                         : { borderColor: BORDER, background: WHITE }}>
                       <div className="w-9 h-9 rounded-xl flex items-center justify-center border-2" style={{ background: payMethod === m.name ? ACCENT : '#F8FAFC', borderColor: payMethod === m.name ? FG : BORDER }}>
                         {m.name === 'CASH' ? <Wallet size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} /> : <CreditCard size={16} strokeWidth={2.5} color={payMethod === m.name ? '#fff' : MUTED} />}
@@ -1636,7 +1628,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
                                   setCardRef('');
                                 }}
                                 className="px-3 py-1.5 bg-violet-600 text-white border-2 border-slate-800 rounded-xl text-xs font-black hover:bg-violet-700 transition"
-                                style={{ boxShadow: '2px 2px 0px 0px #1E293B', fontFamily: FONT_H }}
+                                style={{ boxShadow: '2px 2px 0px 0px var(--brand-shadow)', fontFamily: FONT_H }}
                               >
                                 Thu phần này
                               </button>

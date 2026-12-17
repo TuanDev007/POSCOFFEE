@@ -14,7 +14,7 @@ function searchText(value) {
 
 function Modal({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-[#1c120c]/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white border-2 border-slate-800 rounded-2xl w-full max-w-lg shadow-pop-lg animate-popIn max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-5 border-b-2 border-slate-100">
           <h2 className="text-lg font-bold text-slate-800 font-outfit">{title}</h2>
@@ -91,12 +91,12 @@ export default function Products() {
     <div>
       <div className="flex items-center justify-between flex-wrap gap-3 mb-5">
         <div className="flex items-center gap-2">
-          <UtensilsCrossed size={24} className="text-[#F472B6]" />
+          <UtensilsCrossed size={24} className="text-[#b76b43]" />
           <h1 className="text-2xl font-black text-slate-800 font-outfit">Sản phẩm</h1>
         </div>
         <button
           onClick={openAdd}
-          className="bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
+          className="bg-[#b76b43] hover:bg-[#b76b43] text-white border-2 border-slate-800 rounded-xl font-bold px-4 py-2.5 text-sm shadow-pop-sm hover:translate-y-[-2px] active:translate-y-[2px] transition-all flex items-center gap-1.5"
         >
           <Plus size={16} /> Thêm sản phẩm
         </button>
@@ -128,7 +128,7 @@ export default function Products() {
           <table className="w-full min-w-[700px] border-collapse">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500 uppercase font-bold border-b-2 border-slate-800">
-                {['Tên', 'Danh mục', 'Giá', 'Thuế', 'Đơn vị', 'Màn hình bếp', 'Thao tác'].map(h => (
+                {['Tên', 'Danh mục', 'Giá', 'Thuế', 'Đơn vị', 'Màn hình pha chế', 'Thao tác'].map(h => (
                   <th key={h} className="px-5 py-3.5 text-left font-bold text-slate-600">{h}</th>
                 ))}
               </tr>
@@ -206,13 +206,13 @@ export default function Products() {
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Tên *</label>
               <input required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
+                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b76b43] transition font-semibold" />
             </div>
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Danh mục *</label>
               <select value={newCat ? '__new__' : form.categoryId}
                 onChange={e => { if (e.target.value === '__new__') setNewCat(true); else { setNewCat(false); setForm({ ...form, categoryId: e.target.value }); } }}
-                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold">
+                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b76b43] transition font-semibold">
                 {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 <option value="__new__">+ Tạo danh mục mới</option>
               </select>
@@ -222,7 +222,7 @@ export default function Products() {
                 <div>
                   <label className="block text-xs font-bold text-slate-600 mb-1">Tên danh mục mới</label>
                   <input value={catForm.name} onChange={e => setCatForm({ ...catForm, name: e.target.value })}
-                    className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#F472B6] font-semibold" />
+                    className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#b76b43] font-semibold" />
                 </div>
                 <div className="flex items-center gap-3">
                   <label className="text-xs font-bold text-slate-600">Màu</label>
@@ -236,18 +236,18 @@ export default function Products() {
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">Giá (VND) *</label>
                 <input required type="number" step="1" min="0" placeholder="30000" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })}
-                  className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
+                  className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b76b43] transition font-semibold" />
               </div>
               <div>
                 <label className="block text-sm font-bold text-slate-700 mb-1">Thuế (%)</label>
                 <input type="number" step="0.01" min="0" value={form.tax} onChange={e => setForm({ ...form, tax: e.target.value })}
-                  className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
+                  className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b76b43] transition font-semibold" />
               </div>
             </div>
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Đơn vị tính</label>
               <input list="product-units" required value={form.unitOfMeasure} onChange={e => setForm({ ...form, unitOfMeasure: e.target.value })}
-                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold" />
+                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b76b43] transition font-semibold" />
               <datalist id="product-units">
                 {UNITS.map(u => <option key={u} value={u} />)}
               </datalist>
@@ -255,21 +255,21 @@ export default function Products() {
             <div>
               <label className="block text-sm font-bold text-slate-700 mb-1">Mô tả</label>
               <textarea rows={2} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}
-                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#F472B6] transition font-semibold resize-none" />
+                className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#b76b43] transition font-semibold resize-none" />
             </div>
             <div className="flex items-center justify-between bg-slate-50 border border-slate-200 p-3 rounded-xl">
-              <label className="text-sm font-bold text-slate-700">Hiển thị trên màn hình bếp</label>
+              <label className="text-sm font-bold text-slate-700">Hiển thị trên màn hình pha chế</label>
               <button
                 type="button"
                 onClick={() => setForm({ ...form, showOnKds: !form.showOnKds })}
-                className={`w-12 h-7 rounded-full border-2 border-slate-800 transition ${form.showOnKds ? 'bg-[#F472B6]' : 'bg-slate-200'} relative`}
+                className={`w-12 h-7 rounded-full border-2 border-slate-800 transition ${form.showOnKds ? 'bg-[#b76b43]' : 'bg-slate-200'} relative`}
               >
                 <span className={`absolute top-0.5 w-5 h-5 bg-white border-2 border-slate-800 rounded-full shadow transition-all ${form.showOnKds ? 'left-[calc(100%-1.375rem)]' : 'left-0.5'}`} />
               </button>
             </div>
             <div className="flex gap-3 pt-2">
               <button type="button" onClick={() => setModal(null)} className="flex-1 bg-slate-100 hover:bg-slate-200 border-2 border-slate-200 text-slate-700 py-2.5 rounded-xl transition font-bold text-sm">Hủy</button>
-              <button type="submit" disabled={processingImage} className="disabled:opacity-50 flex-1 bg-[#F472B6] hover:bg-[#e45ea0] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">
+              <button type="submit" disabled={processingImage} className="disabled:opacity-50 flex-1 bg-[#b76b43] hover:bg-[#b76b43] text-white border-2 border-slate-800 py-2.5 rounded-xl transition font-bold text-sm shadow-pop-sm hover:translate-y-[-1px] active:translate-y-[1px]">
                 {modal === 'add' ? 'Thêm sản phẩm' : 'Lưu thay đổi'}
               </button>
             </div>

@@ -126,7 +126,7 @@ async function shopQuery(db, organizationId, message, history, now = Date.now())
   }
   if (/\b(don|hoa don)\b/.test(q) && /\b(huy|nhap|chua thanh toan|dang mo|dang pha|san sang|tat ca|tong cong)\b/.test(q)) {
     const groups = await db.order.groupBy({by:['status'],where:{organizationId,...(dated ? {createdAt} : {})},_count:true});
-    const labels = {CANCELLED:'đã hủy', DRAFT:'nháp', SENT_TO_KITCHEN:'đã gửi bếp', READY:'sẵn sàng', PAID:'đã thanh toán'};
+    const labels = {CANCELLED:'đã hủy', DRAFT:'nháp', SENT_TO_KITCHEN:'đã gửi pha chế', READY:'sẵn sàng', PAID:'đã thanh toán'};
     const total = groups.reduce((n,g)=>n+g._count,0);
     const lines = Object.entries(labels).map(([s,label])=>(groups.find(g=>g.status===s)?._count||0)+' đơn '+label);
     return {text:(dated ? when.label : 'Từ trước đến nay') + ' có ' + total + ' đơn được tạo, gồm ' + lines.join(', ') + '.'};

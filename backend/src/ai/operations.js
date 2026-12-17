@@ -7,7 +7,7 @@ const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
 const paymentLabels = { CASH: 'Tiền mặt', CARD: 'Thẻ', UPI: 'Thanh toán QR (UPI)' };
 const orderLabels = {
-  DRAFT: 'Nháp', SENT_TO_KITCHEN: 'Đã gửi bếp', READY: 'Sẵn sàng',
+  DRAFT: 'Nháp', SENT_TO_KITCHEN: 'Đã gửi pha chế', READY: 'Sẵn sàng',
   PAID: 'Đã thanh toán', CANCELLED: 'Đã hủy',
 };
 const kitchenLabels = { TO_COOK: 'Chờ pha chế', PREPARING: 'Đang pha chế' };
@@ -77,7 +77,7 @@ const operations = {
     },
   },
   kitchen: {
-    description: 'Phiếu đang chờ hoặc đang pha chế tại bếp',
+    description: 'Phiếu đang chờ hoặc đang pha chế tại quầy pha chế',
     matches: /\b(phieu bep|phieu pha che|bep dang|cho pha che|cho che bien|hang doi bep|mon dang pha|don dang pha|dang pha che)\b/,
     async run(db, organizationId) {
       const rows = await db.kdsTicket.findMany({
@@ -85,9 +85,9 @@ const operations = {
         take: listLimit + 1, orderBy: { createdAt: 'asc' },
         select: { stage: true, createdAt: true, order: { select: { orderNumber: true } } },
       });
-      return listing('Các phiếu chưa hoàn tất tại bếp.', rows.map(row =>
+      return listing('Các phiếu chưa hoàn tất tại quầy pha chế.', rows.map(row =>
         row.order.orderNumber + ' · ' + kitchenLabels[row.stage] + ' · ' + vietnamTime.format(row.createdAt)),
-      'Bếp chưa có phiếu chờ hoặc đang pha chế.');
+      'Quầy pha chế chưa có phiếu chờ hoặc đang pha chế.');
     },
   },
   staffDirectory: {

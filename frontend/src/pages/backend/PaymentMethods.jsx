@@ -5,8 +5,8 @@ import { Banknote, CreditCard, Smartphone, Check } from 'lucide-react';
 
 const METHOD_META = {
   CASH: { icon: Banknote, color: 'text-[#34D399]', label: 'Tiền mặt', desc: 'Nhận thanh toán bằng tiền mặt' },
-  CARD: { icon: CreditCard, color: 'text-[#8B5CF6]', label: 'Thẻ / điện tử', desc: 'Nhận thanh toán bằng thẻ ghi nợ, thẻ tín dụng và không tiếp xúc' },
-  UPI: { icon: Smartphone, color: 'text-[#F472B6]', label: 'UPI', desc: 'Không hỗ trợ thanh toán VND' },
+  CARD: { icon: CreditCard, color: 'text-[color:var(--brand-link)]', label: 'Thẻ / điện tử', desc: 'Nhận thanh toán bằng thẻ ghi nợ, thẻ tín dụng và không tiếp xúc' },
+  UPI: { icon: Smartphone, color: 'text-[#b76b43]', label: 'UPI', desc: 'Không hỗ trợ thanh toán VND' },
 };
 
 function Toggle({ checked, onChange, label }) {
