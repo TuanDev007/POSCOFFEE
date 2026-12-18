@@ -9,7 +9,7 @@ const userValidation = validate({
   name:     [v.required, v.minLength(2)],
   email:    [v.required, v.isEmail],
   password: [v.required, v.minLength(8)],
-  role:     [v.required, v.isEnum('ADMIN', 'EMPLOYEE')],
+  role:     [v.required, v.isEnum('ADMIN', 'EMPLOYEE', 'WAITER')],
 });
 
 const passwordValidation = validate({

@@ -28,6 +28,7 @@ export default function Signup() {
       setAuth(res.user, res.accessToken);
       toast.success(`Chào mừng, ${res.user.name}!`);
       if (res.user.role === 'ADMIN') navigate('/backend', { replace: true });
+      else if (res.user.role === 'WAITER') navigate('/service', { replace: true });
       else navigate('/pos', { replace: true });
     } catch (err) {
       toast.error(err.error || 'Đăng ký thất bại');

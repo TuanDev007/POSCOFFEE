@@ -2,6 +2,7 @@ import ThemeToggle from '../ThemeToggle';
 import { lazy, Suspense, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
+import { roleLabel } from '../../components/pos/labels';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
 import {
@@ -170,7 +171,7 @@ export default function BackendLayout() {
                 {user?.name}
               </div>
               <div className="text-[10px] uppercase tracking-wide" style={{ color: 'var(--brand-muted-fg)' }}>
-                {user?.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên'}
+                {roleLabel(user?.role)}
               </div>
             </div>
           </div>

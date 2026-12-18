@@ -256,6 +256,16 @@ export default function PosTerminal() {
               </button>
             );
           })}
+          <button
+            onClick={() => navigate('/service')}
+            className="flex min-h-11 items-center gap-1.5 whitespace-nowrap px-1.5 xl:px-3 rounded-xl text-sm font-semibold transition-all duration-200"
+            style={{ background: 'transparent', color: MUTED_FG, border: '2px solid transparent' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'var(--brand-muted)'; e.currentTarget.style.color = FG; }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = MUTED_FG; }}
+          >
+            <UtensilsCrossed size={15} strokeWidth={2.5} />
+            <span>Màn hình phục vụ</span>
+          </button>
         </nav>
 
         {/* Right Controls */}
@@ -412,6 +422,13 @@ export default function PosTerminal() {
                     onMouseEnter={e => e.currentTarget.style.background = 'var(--brand-bg)'}
                     onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                     <ChefHat size={14} strokeWidth={2.5} color={EMERALD} /> Màn hình pha chế
+                  </button>
+                  <button onClick={() => { navigate('/service'); setMenuOpen(false); }}
+                    className="w-full text-left px-4 py-2.5 text-sm font-semibold flex items-center gap-2 transition"
+                    style={{ color: FG }}
+                    onMouseEnter={e => e.currentTarget.style.background = 'var(--brand-bg)'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
+                    <UtensilsCrossed size={14} strokeWidth={2.5} color="#059669" /> Màn hình phục vụ
                   </button>
                   <div className="border-t mt-1" style={{ borderColor: BORDER }} />
                   <button onClick={openCloseConfirm}

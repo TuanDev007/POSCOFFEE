@@ -41,19 +41,21 @@ const STAGE_META = {
     icon: CheckCircle2,
   },
 };
-const useOrderTimer = (createdAt) => {
+const useOrderTimer = (createdAt, completedAt = null) => {
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     const created = new Date(createdAt).getTime();
+    const finished = completedAt ? new Date(completedAt).getTime() : null;
     const update = () => {
-      const diff = Math.floor((Date.now() - created) / 1000);
+      const diff = Math.floor(((finished || Date.now()) - created) / 1000);
       setElapsed(diff);
     };
     update();
+    if (finished) return undefined;
     const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
-  }, [createdAt]);
+  }, [createdAt, completedAt]);
 
   const minutes = Math.floor(elapsed / 60);
   const seconds = elapsed % 60;
@@ -72,7 +74,7 @@ const useOrderTimer = (createdAt) => {
 };
 
 function TicketCard({ ticket, onStageUpdate, onItemToggle }) {
-  const timer = useOrderTimer(ticket.createdAt);
+  const timer = useOrderTimer(ticket.createdAt, ticket.claimedAt);
   const order = ticket.order || {};
   const lines = order.lines || [];
 
@@ -323,6 +325,14 @@ export default function KitchenDisplay() {
 
     socket.on('ticket-updated', (updated) => {
       setTickets(prev => prev.map(t => t.id === updated.id ? { ...t, ...updated } : t));
+    });
+
+    socket.on('ticket-served', ({ ticketId }) => {
+      setTickets(prev => prev.filter(ticket => ticket.id !== ticketId));
+    });
+
+    socket.on('ticket-claimed', ({ ticketId, claimedAt }) => {
+      setTickets(prev => prev.map(ticket => ticket.id === ticketId ? { ...ticket, claimedAt } : ticket));
     });
 
     socket.on('item-done', ({ ticketId, lineId }) => {

@@ -1,7 +1,7 @@
 export const printFontStylesheet = new URL(`${import.meta.env.BASE_URL}fonts/be-vietnam-pro/font.css`, window.location.origin).href;
 
 const paymentNames = { CASH: 'Tiền mặt', CARD: 'Thẻ', UPI: 'UPI', SPLIT: 'Chia hóa đơn' };
-const roleNames = { ADMIN: 'Quản trị viên', EMPLOYEE: 'Nhân viên' };
+const roleNames = { ADMIN: 'Quản trị viên', EMPLOYEE: 'Nhân viên', WAITER: 'Phục vụ' };
 
 export const paymentLabel = (method) => paymentNames[method] ?? '—';
 export const roleLabel = (role) => roleNames[role] ?? '—';

@@ -114,8 +114,8 @@ export default function UsersPage() {
                   </td>
                   <td className="px-5 py-4 text-slate-600 font-semibold text-sm">{u.email}</td>
                   <td className="px-5 py-4">
-                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold border ${u.role === 'ADMIN' ? 'bg-orange-500/10 border-orange-500/20 text-orange-600' : 'bg-blue-500/10 border-blue-500/20 text-blue-600'}`}>
-                      {u.role === 'ADMIN' ? 'Quản trị viên' : 'Nhân viên'}
+                    <span className={`text-xs px-2.5 py-1 rounded-full font-bold border ${u.role === 'ADMIN' ? 'bg-orange-500/10 border-orange-500/20 text-orange-600' : u.role === 'WAITER' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700' : 'bg-blue-500/10 border-blue-500/20 text-blue-600'}`}>
+                      {u.role === 'ADMIN' ? 'Quản trị viên' : u.role === 'WAITER' ? 'Phục vụ' : 'Nhân viên'}
                     </span>
                   </td>
                   <td className="px-5 py-4">
@@ -181,6 +181,7 @@ export default function UsersPage() {
               <select value={addForm.role} onChange={e => setAddForm({ ...addForm, role: e.target.value })}
                 className="w-full bg-white border-2 border-slate-200 text-slate-800 rounded-xl px-3 py-2.5 focus:outline-none focus:border-[#FBBF24] transition font-semibold">
                 <option value="EMPLOYEE">Nhân viên</option>
+                <option value="WAITER">Phục vụ</option>
                 <option value="ADMIN">Quản trị viên</option>
               </select>
             </div>

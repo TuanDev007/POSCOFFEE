@@ -15,6 +15,7 @@ import Users from './pages/backend/Users';
 import Reports from './pages/backend/Reports';
 import PosTerminal from './pages/pos/PosTerminal';
 import KitchenDisplay from './pages/kitchen/KitchenDisplay';
+import ServiceDisplay from './pages/service/ServiceDisplay';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 
 const AiSettings = lazy(() => import('./components/ai/AiSettings'));
@@ -70,12 +71,37 @@ function AuthGuard({ children }) {
   return children;
 }
 
+function WaiterGuard({ children }) {
+  const { user, _hydrated } = useAuthStore();
+  if (!_hydrated) return <HydrationSplash />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!['WAITER', 'ADMIN', 'EMPLOYEE'].includes(user.role)) return <Navigate to="/pos" replace />;
+  return children;
+}
+
+function KitchenGuard({ children }) {
+  const { user, _hydrated } = useAuthStore();
+  if (!_hydrated) return <HydrationSplash />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'WAITER') return <Navigate to="/service" replace />;
+  return children;
+}
+
+function PosGuard({ children }) {
+  const { user, _hydrated } = useAuthStore();
+  if (!_hydrated) return <HydrationSplash />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'WAITER') return <Navigate to="/service" replace />;
+  return children;
+}
+
 // Prevents logged-in users from seeing /login or /signup
 function GuestGuard({ children }) {
   const { user, _hydrated } = useAuthStore();
   if (!_hydrated) return <HydrationSplash />;
   if (user) {
     if (user.role === 'ADMIN') return <Navigate to="/backend" replace />;
+    if (user.role === 'WAITER') return <Navigate to="/service" replace />;
     return <Navigate to="/pos" replace />;
   }
   return children;
@@ -94,9 +120,10 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<GuestGuard><Login /></GuestGuard>} />
           <Route path="/signup" element={<GuestGuard><Signup /></GuestGuard>} />
-          <Route path="/kitchen" element={<KitchenDisplay />} />
+          <Route path="/kitchen" element={<KitchenGuard><KitchenDisplay /></KitchenGuard>} />
+          <Route path="/service" element={<WaiterGuard><ServiceDisplay /></WaiterGuard>} />
 
-          <Route path="/pos" element={<AuthGuard><PosTerminal /></AuthGuard>} />
+          <Route path="/pos" element={<PosGuard><PosTerminal /></PosGuard>} />
           <Route path="/backend" element={<AdminGuard><BackendLayout /></AdminGuard>}>
             <Route index element={<Dashboard />} />
             <Route path="products" element={<Products />} />

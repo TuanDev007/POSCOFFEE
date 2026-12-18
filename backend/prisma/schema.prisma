@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   EMPLOYEE
+  WAITER
 }
 
 enum DiscountType {
@@ -298,10 +299,13 @@ model OrderLine {
 }
 
 model KdsTicket {
-  id        String   @id @default(uuid())
-  orderId   String   @unique
-  stage     KdsStage @default(TO_COOK)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid())
+  orderId     String   @unique
+  stage       KdsStage @default(TO_COOK)
+  completedAt DateTime?
+  claimedAt   DateTime?
+  servedAt    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
