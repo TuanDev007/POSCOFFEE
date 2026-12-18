@@ -421,7 +421,7 @@ function CustomerModal({ onAssign, onClose }) {
 /* ─────────────────────────────────────────────────────────
    MAIN: ORDER VIEW
 ───────────────────────────────────────────────────────── */
-export default function OrderView({ table, session, existingOrder, initialOrder, onOrderComplete, onOrderUpdate }) {
+export default function OrderView({ table, session, existingOrder, initialOrder, onOrderComplete, onOrderUpdate, assistantEnabled = true }) {
   const { user } = useAuthStore();
   /* ── data ── */
   const [products, setProducts] = useState([]);
@@ -457,7 +457,7 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   const [showCustomer, setShowCustomer] = useState(false);
   const [wide, setWide] = useState(() => window.matchMedia('(min-width: 1280px)').matches);
   const [assistantOpen, setAssistantOpen] = useState(null);
-  const showVoiceOrder = assistantOpen ?? wide;
+  const showVoiceOrder = assistantEnabled && (assistantOpen ?? wide);
   const chatKey = orderChatKey(user, table?.id);
   useEffect(() => {
     const screen = window.matchMedia('(min-width: 1280px)');
@@ -1070,15 +1070,17 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
               </button>
             )}
           </div>
-          <button
-            type="button"
-            disabled={dataLoading || !products.length}
-            onClick={() => setAssistantOpen(!showVoiceOrder)}
-            aria-expanded={showVoiceOrder}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-violet-200 bg-violet-50 px-2.5 text-xs font-bold text-violet-800 hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:opacity-50 sm:px-3"
-          >
-            <Sparkles size={15} aria-hidden="true" /> {showVoiceOrder ? 'Ẩn trợ lý' : 'Trợ lý gọi món'}
-          </button>
+          {assistantEnabled && (
+            <button
+              type="button"
+              disabled={dataLoading || !products.length}
+              onClick={() => setAssistantOpen(!showVoiceOrder)}
+              aria-expanded={showVoiceOrder}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-violet-200 bg-violet-50 px-2.5 text-xs font-bold text-violet-800 hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:opacity-50 sm:px-3"
+            >
+              <Sparkles size={15} aria-hidden="true" /> {showVoiceOrder ? 'Ẩn trợ lý' : 'Trợ lý gọi món'}
+            </button>
+          )}
           </div>
 
           {/* Category tabs */}

@@ -80,8 +80,8 @@ async function syncCatalog() {
       { name: 'Latte matcha',        categoryId: teaMatcha.id,  price: 52_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bột matcha Nhật Bản nguyên chất đánh mịn cùng sữa tươi và đá viên.', legacyName: 'Matcha Latte' },
       { name: 'Trà sữa trân châu',   categoryId: teaMatcha.id,  price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Hồng trà đậm vị pha sữa béo thơm kèm trân châu đường đen dẻo dai.' },
       // Nước ép & Sinh tố
-      { name: 'Lassi xoài',         categoryId: juices.id,     price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Sữa chua xay với xoài chín tươi.', legacyName: 'Mango Lassi' },
-      { name: 'Nước ép cam tươi',    categoryId: juices.id,     price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: false, description: 'Cam vàng vắt tươi nguyên chất mỗi ngày, giàu vitamin C mát lành.' },
+      { name: 'Lassi xoài',         categoryId: juices.id,     price: 45_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Sữa chua xay với xoài chín tươi.', legacyName: 'Mango Lassi' },
+      { name: 'Nước ép cam tươi',    categoryId: juices.id,     price: 40_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Cam vàng vắt tươi nguyên chất mỗi ngày, giàu vitamin C mát lành.' },
       { name: 'Sinh tố bơ',          categoryId: juices.id,     price: 48_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Bơ sáp dẻo mịn xay cùng sữa tươi và sữa đặc béo ngậy tự nhiên.' },
       { name: 'Sinh tố dâu tây',     categoryId: juices.id,     price: 50_000, unitOfMeasure: 'ly',    tax: 5, showOnKds: true,  description: 'Dâu tây tươi xay nhuyễn cùng sữa chua mát lạnh, chua ngọt hài hòa.' },
       // Món ăn nhẹ
@@ -96,7 +96,7 @@ async function syncCatalog() {
       { name: 'Mì Ý sốt bò bằm', categoryId: mains.id,      price: 75_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Mì Ý sợi dai trộn xốt thịt bò bằm cà chua hầm chậm và phô mai Parmesan.', legacyName: 'Spaghetti Bolognese' },
       // Tráng miệng
       { name: 'Bánh sô cô la',      categoryId: desserts.id,   price: 48_000, unitOfMeasure: 'lát', tax: 5, showOnKds: true,  description: 'Bánh sô cô la mềm ẩm, đậm vị.', legacyName: 'Chocolate Cake' },
-      { name: 'Bánh sữa Gulab Jamun',         categoryId: desserts.id,   price: 30_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: false, description: 'Bánh sữa mềm dùng ấm, ngâm siro bạch đậu khấu.', legacyName: 'Gulab Jamun' },
+      { name: 'Bánh sữa Gulab Jamun',         categoryId: desserts.id,   price: 30_000, unitOfMeasure: 'đĩa',   tax: 5, showOnKds: true,  description: 'Bánh sữa mềm dùng ấm, ngâm siro bạch đậu khấu.', legacyName: 'Gulab Jamun' },
       { name: 'Tiramisu',            categoryId: desserts.id,   price: 55_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh tiramisu mềm mịn thấm đẫm cà phê espresso, kem mascarpone và ca cao.' },
       { name: 'Bánh phô mai quả mọng',    categoryId: desserts.id,   price: 52_000, unitOfMeasure: 'miếng', tax: 5, showOnKds: true,  description: 'Bánh phô mai lạnh mịn béo phủ lớp mứt quả mọng chua ngọt thanh mát.', legacyName: 'Berry Cheesecake' },
     ];

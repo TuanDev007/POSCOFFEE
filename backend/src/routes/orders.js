@@ -1,7 +1,7 @@
 const { isVND } = require('../utils/currency');
 const { Router } = require('express');
 const { PrismaClient } = require('@prisma/client');
-const { verifyToken, requireEmployee } = require('../middleware/auth');
+const { verifyToken, requireEmployee, requireOrderStaff } = require('../middleware/auth');
 const { requireRule } = require('../utils/couponConditions');
 const { quoteOrder } = require('../utils/orderPricing');
 
@@ -14,7 +14,7 @@ function orderError(error, res) {
 
 function createRouter(prisma) {
 const router = Router();
-router.get('/', verifyToken, requireEmployee, async (req, res) => {
+router.get('/', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { sessionId, status } = req.query;
     const where = { organizationId: req.user.organizationId };
@@ -45,7 +45,7 @@ router.get('/', verifyToken, requireEmployee, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
-router.post('/', verifyToken, requireEmployee, async (req, res) => {
+router.post('/', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { tableId, customerId, customerIds, lines, couponCode, sessionId, studentVerified } = req.body;
     
@@ -114,7 +114,7 @@ router.post('/', verifyToken, requireEmployee, async (req, res) => {
   } catch (e) { return orderError(e, res); }
 });
 
-router.get('/:id', verifyToken, requireEmployee, async (req, res) => {
+router.get('/:id', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const order = await prisma.order.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId },
@@ -125,7 +125,7 @@ router.get('/:id', verifyToken, requireEmployee, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
-router.put('/:id/send-kitchen', verifyToken, requireEmployee, async (req, res) => {
+router.put('/:id/send-kitchen', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const existing = await prisma.order.findFirst({
       where: { id: req.params.id, organizationId: req.user.organizationId }
@@ -170,7 +170,7 @@ router.put('/:id/send-kitchen', verifyToken, requireEmployee, async (req, res) =
   } catch (e) { console.error(e); res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
-router.put('/:id/pay', verifyToken, requireEmployee, async (req, res) => {
+router.put('/:id/pay', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { paymentMethod, paymentReference, payments } = req.body;
     const organizationId = req.user.organizationId;
@@ -255,7 +255,7 @@ router.put('/:id/cancel', verifyToken, requireEmployee, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
-router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
+router.put('/:id', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { id } = req.params;
     const { tableId, customerId, customerIds, lines, couponCode, studentVerified } = req.body;
@@ -370,7 +370,7 @@ router.put('/:id', verifyToken, requireEmployee, async (req, res) => {
   }
 });
 
-router.post('/:id/send-receipt', verifyToken, requireEmployee, async (req, res) => {
+router.post('/:id/send-receipt', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) return res.status(400).json({ error: 'Vui lòng nhập địa chỉ email' });

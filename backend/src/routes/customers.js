@@ -1,9 +1,9 @@
 const router = require('express').Router();
 const { PrismaClient } = require('@prisma/client');
-const { verifyToken, requireEmployee } = require('../middleware/auth');
+const { verifyToken, requireEmployee, requireOrderStaff } = require('../middleware/auth');
 const prisma = new PrismaClient();
 
-router.get('/', verifyToken, requireEmployee, async (req, res) => {
+router.get('/', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { search } = req.query;
     const where = {};
@@ -28,7 +28,7 @@ router.get('/', verifyToken, requireEmployee, async (req, res) => {
   } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
 });
 
-router.post('/', verifyToken, requireEmployee, async (req, res) => {
+router.post('/', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { name, email, phone } = req.body;
     if (!name) return res.status(400).json({ error: 'Vui lòng nhập tên' });

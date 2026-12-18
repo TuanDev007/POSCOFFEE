@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { PrismaClient } = require('@prisma/client');
-const { verifyToken, requireEmployee } = require('../middleware/auth');
+const { verifyToken, requireEmployee, requireOrderStaff } = require('../middleware/auth');
 const prisma = new PrismaClient();
 
 /* ── helper: human-readable duration ─────────────────── */
@@ -25,7 +25,7 @@ router.get('/current', verifyToken, async (req, res) => {
 });
 
 /* POST /api/session/open ───────────────────────────────── */
-router.post('/open', verifyToken, requireEmployee, async (req, res) => {
+router.post('/open', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const existing = await prisma.posSession.findFirst({
       where: { status: 'OPEN', organizationId: req.user.organizationId }

@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
-import { Check, Clock3, Coffee, RefreshCw, Utensils } from 'lucide-react';
+import {
+  Armchair, Check, ChefHat, Clock3, Coffee, ClipboardList, LogOut,
+  RefreshCw, ShoppingBag, Utensils, UtensilsCrossed,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../api/client';
 import { useAuthStore } from '../../store/authStore';
 import { formatVND } from '../../utils/currency';
+import OrderView from '../pos/OrderView';
+import OrdersList from '../pos/OrdersList';
+import FloorPopup from '../pos/FloorPopup';
 
 const socketUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
 
@@ -39,9 +45,16 @@ function ServiceTicket({ ticket, busy, onUpdate }) {
 export default function ServiceDisplay() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
+  const [view, setView] = useState('queue');
   const [tickets, setTickets] = useState([]);
   const [busyId, setBusyId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [session, setSession] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(false);
+  const [selectedTable, setSelectedTable] = useState(null);
+  const [currentOrder, setCurrentOrder] = useState(null);
+  const [orderMode, setOrderMode] = useState(false);
+  const [showFloorPopup, setShowFloorPopup] = useState(false);
 
   const load = useCallback(async () => {
     try { setTickets(await api.get('/kds/service-queue')); }
@@ -50,6 +63,10 @@ export default function ServiceDisplay() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    api.get('/session/current').then(setSession).catch(() => {});
+  }, []);
+
   useEffect(() => {
     const socket = io(socketUrl, { withCredentials: true });
     socket.emit('join-kds', user?.organizationId);
@@ -77,15 +94,103 @@ export default function ServiceDisplay() {
     finally { setBusyId(null); }
   };
 
-  return <main className="min-h-screen bg-[var(--brand-bg)] text-slate-800">
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-2 border-slate-800 bg-white px-4 py-3 shadow-[0_2px_0_var(--brand-shadow)]">
-      <div className="flex items-center gap-3"><Utensils className="text-emerald-700"/><div><h1 className="text-xl font-black">Món chờ phục vụ</h1><p className="text-xs text-slate-500">Xin nhận món, mang ra bàn và xác nhận đã giao</p></div></div>
-      <div className="flex items-center gap-2"><button onClick={load} className="rounded-xl border-2 border-slate-800 bg-white p-2" title="Làm mới"><RefreshCw size={18}/></button><span className="hidden text-sm font-semibold text-slate-600 sm:inline">{user?.name}</span><button onClick={() => { useAuthStore.getState().logout(); navigate('/login'); }} className="rounded-xl bg-slate-800 px-3 py-2 text-sm font-bold text-white">Đăng xuất</button></div>
+  const ensureSession = async () => {
+    setSessionLoading(true);
+    try {
+      let activeSession = session || await api.get('/session/current');
+      if (!activeSession) activeSession = await api.post('/session/open');
+      setSession(activeSession);
+      return activeSession;
+    } catch (error) {
+      toast.error(error.error || 'Không mở được ca bán hàng');
+      return null;
+    } finally { setSessionLoading(false); }
+  };
+
+  const startNewOrder = async () => {
+    setView('create');
+    setSelectedTable(null);
+    setCurrentOrder(null);
+    setOrderMode(false);
+    await ensureSession();
+  };
+
+  const selectTable = (table, order = null) => {
+    setSelectedTable(table);
+    setCurrentOrder(order ? { ...order, table } : null);
+    setOrderMode(true);
+    setShowFloorPopup(false);
+  };
+
+  const chooseTakeaway = () => {
+    setSelectedTable(null);
+    setOrderMode(true);
+    setShowFloorPopup(false);
+  };
+
+  const handleOrderComplete = () => {
+    setSelectedTable(null);
+    setCurrentOrder(null);
+    setOrderMode(false);
+  };
+
+  const openSavedOrder = (order) => {
+    setSelectedTable(order.table || null);
+    setCurrentOrder(order);
+    setOrderMode(true);
+    setView('create');
+  };
+
+  const handleLogout = async () => {
+    try { await api.post('/auth/logout'); } catch { /* Clear the local session even if the server is unavailable. */ }
+    useAuthStore.getState().logout();
+    navigate('/login');
+    toast.success('Đã đăng xuất');
+  };
+
+  const isOrderOpen = orderMode || Boolean(selectedTable || currentOrder);
+
+  return <main className="flex h-dvh min-h-0 flex-col overflow-hidden bg-[var(--brand-bg)] text-slate-800">
+    <header className="sticky top-0 z-10 flex shrink-0 items-center justify-between gap-3 border-b-2 border-slate-800 bg-white px-4 py-3 shadow-[0_2px_0_var(--brand-shadow)]">
+      <div className="flex items-center gap-3"><Utensils className="text-emerald-700"/><div><h1 className="text-xl font-black">Cafe POS · Phục vụ</h1><p className="text-xs text-slate-500">Tạo đơn, thu tiền và mang món ra bàn</p></div></div>
+      <nav className="flex items-center gap-1 overflow-x-auto">
+        <button onClick={() => setView('queue')} className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl border-2 px-3 text-sm font-bold ${view === 'queue' ? 'border-slate-800 bg-emerald-600 text-white' : 'border-transparent text-slate-600 hover:bg-emerald-50'}`}><UtensilsCrossed size={16}/>Chờ giao ({tickets.length})</button>
+        <button onClick={startNewOrder} disabled={sessionLoading} className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl border-2 px-3 text-sm font-bold ${view === 'create' ? 'border-slate-800 bg-[#804623] text-white' : 'border-transparent text-slate-600 hover:bg-amber-50'}`}><ShoppingBag size={16}/>Tạo đơn</button>
+        <button onClick={() => setView('orders')} className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl border-2 px-3 text-sm font-bold ${view === 'orders' ? 'border-slate-800 bg-slate-800 text-white' : 'border-transparent text-slate-600 hover:bg-slate-100'}`}><ClipboardList size={16}/>Đơn hàng</button>
+      </nav>
+      <div className="flex shrink-0 items-center gap-2"><span className="hidden text-sm font-semibold text-slate-600 sm:inline">{user?.name}</span><button onClick={handleLogout} className="flex min-h-10 items-center gap-2 rounded-xl bg-slate-800 px-3 py-2 text-sm font-bold text-white"><LogOut size={16}/>Đăng xuất</button></div>
     </header>
-    <section className="mx-auto max-w-6xl p-4 sm:p-6">
-      <div className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-600"><Coffee size={17}/>{tickets.length} đơn đang chờ giao</div>
-      {loading ? <p className="py-16 text-center text-slate-500">Đang tải…</p> : tickets.length === 0 ? <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-12 text-center"><Check className="mx-auto mb-3 text-emerald-600" size={36}/><p className="font-bold">Chưa có món nào cần mang ra</p></div> :
-        <div className="grid gap-4 md:grid-cols-2">{tickets.map(ticket => <ServiceTicket key={ticket.id} ticket={ticket} busy={busyId === ticket.id} onUpdate={updateDelivery} />)}</div>}
+
+    <section className={`min-h-0 flex-1 overflow-y-auto ${view === 'queue' ? 'block' : 'hidden'}`}>
+      <div className="mx-auto max-w-6xl p-4 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-2 text-sm font-bold text-slate-600"><Coffee size={17}/>{tickets.length} đơn đang chờ giao</div><button onClick={load} className="rounded-xl border-2 border-slate-800 bg-white p-2" title="Làm mới"><RefreshCw size={18}/></button></div>
+        {loading ? <p className="py-16 text-center text-slate-500">Đang tải…</p> : tickets.length === 0 ? <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-white p-12 text-center"><Check className="mx-auto mb-3 text-emerald-600" size={36}/><p className="font-bold">Chưa có món nào cần mang ra</p><p className="mt-1 text-sm text-slate-500">Đơn mới tạo sẽ xuất hiện ở đây sau khi pha chế hoàn tất.</p></div> :
+          <div className="grid items-start gap-4 md:grid-cols-2">{tickets.map(ticket => <ServiceTicket key={ticket.id} ticket={ticket} busy={busyId === ticket.id} onUpdate={updateDelivery} />)}</div>}
+      </div>
     </section>
+
+    <section className={`min-h-0 flex-1 overflow-hidden ${view === 'create' ? 'flex flex-col' : 'hidden'}`}>
+      {isOrderOpen && <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-2">
+        <div className="flex items-center gap-2 text-sm font-bold text-slate-700">{selectedTable ? <><Armchair size={16}/>Bàn {selectedTable.tableNumber}</> : <><ShoppingBag size={16}/>Đơn mang đi</>}{currentOrder && <span className="text-xs font-semibold text-slate-500">· #{currentOrder.orderNumber}</span>}</div>
+        <button onClick={() => setShowFloorPopup(true)} className="rounded-lg border-2 border-slate-800 bg-white px-3 py-1.5 text-xs font-bold">Đổi bàn / Mang đi</button>
+      </div>}
+      {isOrderOpen ? <div className="min-h-0 flex-1"><OrderView table={selectedTable} session={session} existingOrder={currentOrder} initialOrder={currentOrder} onOrderComplete={handleOrderComplete} onOrderUpdate={setCurrentOrder} assistantEnabled={false}/></div> : <div className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4 sm:p-8">
+        <div className="w-full max-w-3xl rounded-2xl border-2 border-slate-800 bg-white p-6 shadow-[4px_4px_0_var(--brand-shadow)] sm:p-8">
+          <div className="mb-6 flex items-center gap-3"><div className="flex size-11 items-center justify-center rounded-xl border-2 border-slate-800 bg-amber-100"><ShoppingBag className="text-amber-700"/></div><div><h2 className="text-xl font-black">Tạo đơn cho khách</h2><p className="text-sm text-slate-500">Chọn bàn hoặc tạo đơn mang đi, thêm món rồi thanh toán ngay trên máy phục vụ.</p></div></div>
+          {!session && !sessionLoading && <div className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-800"><span>Chưa có ca bán hàng mở.</span><button onClick={ensureSession} className="shrink-0 rounded-lg border-2 border-amber-800 bg-white px-3 py-1.5 text-xs font-black">Mở ca</button></div>}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <button onClick={() => setShowFloorPopup(true)} disabled={sessionLoading || !session} className="rounded-2xl border-2 border-slate-800 bg-violet-600 p-5 text-left font-bold text-white shadow-[3px_3px_0_var(--brand-shadow)] disabled:opacity-60"><Armchair className="mb-3"/><span className="block text-lg">Đặt tại bàn</span><span className="mt-1 block text-sm font-medium text-violet-100">Chọn bàn rồi ghi món khách gọi.</span></button>
+            <button onClick={chooseTakeaway} disabled={sessionLoading || !session} className="rounded-2xl border-2 border-slate-800 bg-emerald-500 p-5 text-left font-bold text-slate-900 shadow-[3px_3px_0_var(--brand-shadow)] disabled:opacity-60"><ShoppingBag className="mb-3"/><span className="block text-lg">Mang đi / tại quầy</span><span className="mt-1 block text-sm font-medium text-emerald-950">Tạo đơn không cần chọn bàn.</span></button>
+          </div>
+        </div>
+      </div>}
+    </section>
+
+    <section className={`min-h-0 flex-1 overflow-hidden ${view === 'orders' ? 'block' : 'hidden'}`}>
+      {session ? <OrdersList session={session} onEditOrder={openSavedOrder} allowCancel={false}/> : <div className="p-8 text-center text-slate-500">Mở ca để xem các đơn hàng.</div>}
+    </section>
+
+    {showFloorPopup && <FloorPopup onSelect={selectTable} onNoTable={chooseTakeaway} onClose={() => setShowFloorPopup(false)}/>}
+    {sessionLoading && <div className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-xl border-2 border-slate-800 bg-white px-4 py-2 text-sm font-bold shadow-[3px_3px_0_var(--brand-shadow)]"><ChefHat size={16} className="text-emerald-700"/>Đang mở ca…</div>}
   </main>;
 }

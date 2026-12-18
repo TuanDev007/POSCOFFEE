@@ -41,4 +41,9 @@ const requireEmployee = (req, res, next) => {
   next();
 };
 
-module.exports = { verifyToken, requireAdmin, requireEmployee };
+const requireOrderStaff = (req, res, next) => {
+  if (!['ADMIN', 'EMPLOYEE', 'WAITER'].includes(req.user?.role)) return res.status(403).json({ error: 'Bạn không có quyền truy cập' });
+  next();
+};
+
+module.exports = { verifyToken, requireAdmin, requireEmployee, requireOrderStaff };

@@ -30,7 +30,7 @@ const STATUS_CONFIG = {
   CANCELLED:        { color: '#DC2626', bg: '#FEF2F2',      border: '#FECACA',      label: 'Đã hủy', accent: '#F87171' },
 };
 
-export default function OrdersList({ session }) {
+export default function OrdersList({ session, onEditOrder, allowCancel = true }) {
   const navigate = useNavigate();
   const sessionId = session?.id;
   const [refreshCount, setRefreshCount] = useState(0);
@@ -87,20 +87,23 @@ export default function OrdersList({ session }) {
       color: line.product.category?.color || ACCENT,
       tax: parseFloat(line.product.tax || 0),
     }));
+    const loadOrder = {
+      id: order.id,
+      orderNumber: order.orderNumber,
+      status: order.status,
+      tableId: order.tableId,
+      table: order.table,
+      customerIds: order.customers?.map(c => c.id) || (order.customerId ? [order.customerId] : []),
+      customers: order.customers || (order.customer ? [order.customer] : []),
+      couponCode: order.couponCode,
+      cartItems,
+    };
+    if (onEditOrder) {
+      onEditOrder(loadOrder);
+      return;
+    }
     navigate('/pos', {
-      state: {
-        loadOrder: {
-          id: order.id,
-          orderNumber: order.orderNumber,
-          status: order.status,
-          tableId: order.tableId,
-          table: order.table,
-          customerIds: order.customers?.map(c => c.id) || (order.customerId ? [order.customerId] : []),
-          customers: order.customers || (order.customer ? [order.customer] : []),
-          couponCode: order.couponCode,
-          cartItems,
-        }
-      }
+      state: { loadOrder }
     });
   };
 
@@ -357,13 +360,15 @@ export default function OrdersList({ session }) {
                           >
                             <Edit3 size={13} strokeWidth={2.5} /> Sửa đơn
                           </button>
-                          <button
-                            onClick={() => setCancelTarget(order.id)}
-                            className="flex-1 py-2.5 rounded-xl text-sm font-black transition-all duration-200 flex items-center justify-center gap-1.5 border-2"
-                            style={{ background: '#FEF2F2', borderColor: '#FECACA', color: '#DC2626', boxShadow: `3px 3px 0px 0px #FECACA` }}
-                          >
-                            <Trash2 size={13} strokeWidth={2.5} /> Hủy đơn
-                          </button>
+                          {allowCancel && (
+                            <button
+                              onClick={() => setCancelTarget(order.id)}
+                              className="flex-1 py-2.5 rounded-xl text-sm font-black transition-all duration-200 flex items-center justify-center gap-1.5 border-2"
+                              style={{ background: '#FEF2F2', borderColor: '#FECACA', color: '#DC2626', boxShadow: `3px 3px 0px 0px #FECACA` }}
+                            >
+                              <Trash2 size={13} strokeWidth={2.5} /> Hủy đơn
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>

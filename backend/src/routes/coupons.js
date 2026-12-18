@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const { PrismaClient } = require('@prisma/client');
-const { verifyToken, requireAdmin, requireEmployee } = require('../middleware/auth');
+const { verifyToken, requireAdmin, requireOrderStaff } = require('../middleware/auth');
 const { validate, rules: v } = require('../middleware/validate');
 const { normalizeConditions, validateComboProducts, validateCouponValue } = require('../utils/couponConditions');
 const { quoteOrder, customerIdsOf } = require('../utils/orderPricing');
@@ -53,7 +53,7 @@ router.post('/', verifyToken, requireAdmin, couponValidation, async (req, res) =
   }
 });
 
-router.post('/validate', verifyToken, requireEmployee, async (req, res) => {
+router.post('/validate', verifyToken, requireOrderStaff, async (req, res) => {
   try {
     const { code, lines, orderId, studentVerified } = req.body;
     if (typeof code !== 'string' || !code.trim()) return res.status(400).json({ error: 'Vui lòng nhập mã giảm giá' });
