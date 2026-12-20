@@ -1,0 +1,1582 @@
+{
+  "categories": [
+    {
+      "name": "Món chính",
+      "color": "#38A169",
+      "isActive": true
+    },
+    {
+      "name": "Món ăn nhẹ",
+      "color": "#DD6B20",
+      "isActive": true
+    },
+    {
+      "name": "Nước ép & Sinh tố",
+      "color": "#F59E0B",
+      "isActive": true
+    },
+    {
+      "name": "Trà & Matcha",
+      "color": "#0D9488",
+      "isActive": true
+    },
+    {
+      "name": "Tráng miệng",
+      "color": "#805AD5",
+      "isActive": true
+    },
+    {
+      "name": "Đồ uống lạnh",
+      "color": "#3182CE",
+      "isActive": true
+    },
+    {
+      "name": "Đồ uống nóng",
+      "color": "#E53E3E",
+      "isActive": true
+    }
+  ],
+  "materials": [
+    {
+      "name": "Bánh mì",
+      "unit": "ổ",
+      "buyUnit": "ổ",
+      "factor": 1,
+      "min": 0,
+      "cost": 4800,
+      "category": "",
+      "allergens": "",
+      "stock": 40
+    },
+    {
+      "name": "Bánh mì sandwich",
+      "unit": "lát",
+      "buyUnit": "lát",
+      "factor": 1,
+      "min": 0,
+      "cost": 1762.5,
+      "category": "",
+      "allergens": "",
+      "stock": 200
+    },
+    {
+      "name": "Bánh phô mai quả mọng",
+      "unit": "miếng",
+      "buyUnit": "miếng",
+      "factor": 1,
+      "min": 0,
+      "cost": 23000,
+      "category": "",
+      "allergens": "",
+      "stock": 30
+    },
+    {
+      "name": "Bánh sô cô la",
+      "unit": "lát",
+      "buyUnit": "lát",
+      "factor": 1,
+      "min": 0,
+      "cost": 17500,
+      "category": "",
+      "allergens": "",
+      "stock": 30
+    },
+    {
+      "name": "Bánh sữa Gulab Jamun",
+      "unit": "viên",
+      "buyUnit": "viên",
+      "factor": 1,
+      "min": 0,
+      "cost": 5800,
+      "category": "",
+      "allergens": "",
+      "stock": 80
+    },
+    {
+      "name": "Bánh sừng bò bơ",
+      "unit": "cái",
+      "buyUnit": "cái",
+      "factor": 1,
+      "min": 0,
+      "cost": 15500,
+      "category": "",
+      "allergens": "",
+      "stock": 40
+    },
+    {
+      "name": "Bột ca cao",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 345,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Bột chiên giòn",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 38,
+      "category": "",
+      "allergens": "",
+      "stock": 3000
+    },
+    {
+      "name": "Bột matcha",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 2100,
+      "category": "",
+      "allergens": "",
+      "stock": 1000
+    },
+    {
+      "name": "Cà phê hạt",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 345,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Cà phê phin xay",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 300,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Cà phê ủ lạnh",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 100,
+      "category": "",
+      "allergens": "",
+      "stock": 6000
+    },
+    {
+      "name": "Cam vàng",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 40,
+      "category": "",
+      "allergens": "",
+      "stock": 25000
+    },
+    {
+      "name": "Dầu ăn",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 49,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Dâu tây",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 200,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Đá viên",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 2.5,
+      "category": "",
+      "allergens": "",
+      "stock": 100000
+    },
+    {
+      "name": "Đào ngâm",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 146.1538,
+      "category": "",
+      "allergens": "",
+      "stock": 3000
+    },
+    {
+      "name": "Đường",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 28,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Gia vị Masala",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 450,
+      "category": "",
+      "allergens": "",
+      "stock": 1000
+    },
+    {
+      "name": "Hồng trà khô",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 240,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Kem muối",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 145,
+      "category": "",
+      "allergens": "",
+      "stock": 3000
+    },
+    {
+      "name": "Kem tươi",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 170,
+      "category": "",
+      "allergens": "",
+      "stock": 3000
+    },
+    {
+      "name": "Khoai tây đông lạnh",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 65,
+      "category": "",
+      "allergens": "",
+      "stock": 10000
+    },
+    {
+      "name": "Mayonnaise",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 108,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Mì penne khô",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 76,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Mì spaghetti khô",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 69,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Nước lọc",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 1.9474,
+      "category": "",
+      "allergens": "",
+      "stock": 60000
+    },
+    {
+      "name": "Phô mai cheddar",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 235,
+      "category": "",
+      "allergens": "",
+      "stock": 3000
+    },
+    {
+      "name": "Phô mai paneer",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 205,
+      "category": "",
+      "allergens": "",
+      "stock": 3000
+    },
+    {
+      "name": "Phô mai Parmesan",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 658.8,
+      "category": "",
+      "allergens": "",
+      "stock": 1000
+    },
+    {
+      "name": "Rau củ sơ chế",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 88,
+      "category": "",
+      "allergens": "",
+      "stock": 8000
+    },
+    {
+      "name": "Rau thơm",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 76.4706,
+      "category": "",
+      "allergens": "",
+      "stock": 1000
+    },
+    {
+      "name": "Siro bạch đậu khấu",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 287,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Siro hoa hồng",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 267.1429,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Siro sả",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 140,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Siro sô cô la",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 160,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Sữa chua",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 65,
+      "category": "",
+      "allergens": "",
+      "stock": 10000
+    },
+    {
+      "name": "Sữa đặc",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 85,
+      "category": "",
+      "allergens": "",
+      "stock": 8000
+    },
+    {
+      "name": "Sữa tươi",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 38,
+      "category": "",
+      "allergens": "",
+      "stock": 40000
+    },
+    {
+      "name": "Thịt bơ",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 100,
+      "category": "",
+      "allergens": "",
+      "stock": 6000
+    },
+    {
+      "name": "Thịt xoài",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 80,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Tiramisu",
+      "unit": "miếng",
+      "buyUnit": "miếng",
+      "factor": 1,
+      "min": 0,
+      "cost": 28000,
+      "category": "",
+      "allergens": "",
+      "stock": 30
+    },
+    {
+      "name": "Trà ô long khô",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 320,
+      "category": "",
+      "allergens": "",
+      "stock": 1000
+    },
+    {
+      "name": "Trân châu đường đen đã nấu",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 65,
+      "category": "",
+      "allergens": "",
+      "stock": 4000
+    },
+    {
+      "name": "Tương ớt",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 60,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Ức gà",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 105.3763,
+      "category": "",
+      "allergens": "",
+      "stock": 8000
+    },
+    {
+      "name": "Vải ngâm",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 243.4783,
+      "category": "",
+      "allergens": "",
+      "stock": 3000
+    },
+    {
+      "name": "Xốt bạc hà",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 125,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Xốt bò bằm",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 201.3514,
+      "category": "",
+      "allergens": "",
+      "stock": 6000
+    },
+    {
+      "name": "Xốt cà chua kem",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 112,
+      "category": "",
+      "allergens": "",
+      "stock": 5000
+    },
+    {
+      "name": "Xốt caramel",
+      "unit": "ml",
+      "buyUnit": "lít",
+      "factor": 1000,
+      "min": 0,
+      "cost": 255.0265,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Xốt cay ngọt",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 84.6939,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    },
+    {
+      "name": "Xốt sandwich",
+      "unit": "g",
+      "buyUnit": "kg",
+      "factor": 1000,
+      "min": 0,
+      "cost": 103,
+      "category": "",
+      "allergens": "",
+      "stock": 2000
+    }
+  ],
+  "menu": [
+    {
+      "name": "Americano đá",
+      "unitOfMeasure": "ly",
+      "description": "Espresso pha cùng nước lạnh và đá.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống lạnh",
+      "price": 29000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê hạt",
+            "qty": 20
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 140
+          },
+          {
+            "name": "Đá viên",
+            "qty": 150
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bánh mì nướng phô mai",
+      "unitOfMeasure": "cái",
+      "description": "Bánh mì nướng giòn phủ phô mai cheddar tan chảy và rau thơm.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món ăn nhẹ",
+      "price": 37000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bánh mì",
+            "qty": 1
+          },
+          {
+            "name": "Phô mai cheddar",
+            "qty": 40
+          },
+          {
+            "name": "Rau thơm",
+            "qty": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bánh phô mai quả mọng",
+      "unitOfMeasure": "miếng",
+      "description": "Bánh phô mai lạnh mịn béo phủ lớp mứt quả mọng chua ngọt thanh mát.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Tráng miệng",
+      "price": 49000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bánh phô mai quả mọng",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bánh sô cô la",
+      "unitOfMeasure": "lát",
+      "description": "Bánh sô cô la mềm ẩm, đậm vị.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Tráng miệng",
+      "price": 42000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bánh sô cô la",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bánh sừng bò bơ",
+      "unitOfMeasure": "miếng",
+      "description": "Bánh sừng bò nướng vàng giòn ngàn lớp thơm lừng bơ Pháp.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món ăn nhẹ",
+      "price": 39000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bánh sừng bò bơ",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bánh sữa Gulab Jamun",
+      "unitOfMeasure": "đĩa",
+      "description": "Bánh sữa mềm dùng ấm, ngâm siro bạch đậu khấu.",
+      "showOnKds": true,
+      "isActive": false,
+      "category": "Tráng miệng",
+      "price": 24000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bánh sữa Gulab Jamun",
+            "qty": 2
+          },
+          {
+            "name": "Siro bạch đậu khấu",
+            "qty": 30
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bạc xỉu",
+      "unitOfMeasure": "ly",
+      "description": "Nhiều sữa tươi và sữa đặc ngọt dịu điểm chút cà phê thơm nhẹ dễ uống.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống lạnh",
+      "price": 35000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê phin xay",
+            "qty": 12
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 140
+          },
+          {
+            "name": "Sữa đặc",
+            "qty": 25
+          },
+          {
+            "name": "Đá viên",
+            "qty": 150
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 45
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cappuccino",
+      "unitOfMeasure": "tách",
+      "description": "Espresso đôi phủ sữa nóng và bọt sữa mịn.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống nóng",
+      "price": 36000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê hạt",
+            "qty": 18
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 130
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cà phê muối",
+      "unitOfMeasure": "ly",
+      "description": "Cà phê đậm vị phủ lớp kem muối biển béo mặn hài hòa, hậu vị kéo dài.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống lạnh",
+      "price": 39000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê phin xay",
+            "qty": 20
+          },
+          {
+            "name": "Sữa đặc",
+            "qty": 20
+          },
+          {
+            "name": "Kem muối",
+            "qty": 40
+          },
+          {
+            "name": "Đá viên",
+            "qty": 140
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 60
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cà phê sữa lạnh",
+      "unitOfMeasure": "ly",
+      "description": "Cà phê xay lạnh béo mịn, phủ siro sô cô la.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống lạnh",
+      "price": 39000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê hạt",
+            "qty": 18
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 120
+          },
+          {
+            "name": "Sữa đặc",
+            "qty": 20
+          },
+          {
+            "name": "Siro sô cô la",
+            "qty": 15
+          },
+          {
+            "name": "Đá viên",
+            "qty": 180
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cà phê sữa đá",
+      "unitOfMeasure": "ly",
+      "description": "Cà phê phin truyền thống đậm đà hòa quyện sữa đặc béo thơm cùng đá lạnh.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống lạnh",
+      "price": 32000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê phin xay",
+            "qty": 22
+          },
+          {
+            "name": "Sữa đặc",
+            "qty": 30
+          },
+          {
+            "name": "Đá viên",
+            "qty": 150
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 60
+          }
+        ]
+      }
+    },
+    {
+      "name": "Cà phê ủ lạnh cam sả",
+      "unitOfMeasure": "ly",
+      "description": "Cà phê ủ lạnh 18 giờ thanh mát kết hợp hương cam vàng và sả thơm dịu.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống lạnh",
+      "price": 43000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê ủ lạnh",
+            "qty": 120
+          },
+          {
+            "name": "Cam vàng",
+            "qty": 50
+          },
+          {
+            "name": "Siro sả",
+            "qty": 15
+          },
+          {
+            "name": "Đá viên",
+            "qty": 130
+          }
+        ]
+      }
+    },
+    {
+      "name": "Espresso",
+      "unitOfMeasure": "tách",
+      "description": "Cà phê espresso nguyên chất, đậm vị.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống nóng",
+      "price": 26000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê hạt",
+            "qty": 18
+          }
+        ]
+      }
+    },
+    {
+      "name": "Gà rán popcorn",
+      "unitOfMeasure": "phần",
+      "description": "Ức gà cắt viên chiên giòn tẩm gia vị vừa miệng, chấm xốt cay ngọt.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món ăn nhẹ",
+      "price": 47000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Ức gà",
+            "qty": 150
+          },
+          {
+            "name": "Bột chiên giòn",
+            "qty": 35
+          },
+          {
+            "name": "Dầu ăn",
+            "qty": 20
+          },
+          {
+            "name": "Xốt cay ngọt",
+            "qty": 20
+          }
+        ]
+      }
+    },
+    {
+      "name": "Khoai tây chiên",
+      "unitOfMeasure": "phần",
+      "description": "Khoai tây chiên giòn rụm bên ngoài, mềm bùi bên trong kèm tương ớt và mayo.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món ăn nhẹ",
+      "price": 36000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Khoai tây đông lạnh",
+            "qty": 150
+          },
+          {
+            "name": "Dầu ăn",
+            "qty": 15
+          },
+          {
+            "name": "Tương ớt",
+            "qty": 15
+          },
+          {
+            "name": "Mayonnaise",
+            "qty": 15
+          }
+        ]
+      }
+    },
+    {
+      "name": "Lassi xoài",
+      "unitOfMeasure": "ly",
+      "description": "Sữa chua xay với xoài chín tươi.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống lạnh",
+      "price": 39000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Thịt xoài",
+            "qty": 120
+          },
+          {
+            "name": "Sữa chua",
+            "qty": 100
+          },
+          {
+            "name": "Đá viên",
+            "qty": 100
+          }
+        ]
+      }
+    },
+    {
+      "name": "Latte matcha",
+      "unitOfMeasure": "ly",
+      "description": "Bột matcha Nhật Bản nguyên chất đánh mịn cùng sữa tươi và đá viên.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Trà & Matcha",
+      "price": 46000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bột matcha",
+            "qty": 5
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 180
+          },
+          {
+            "name": "Đá viên",
+            "qty": 150
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "Latte nóng",
+      "unitOfMeasure": "tách",
+      "description": "Cà phê espresso hòa quyện sữa tươi đánh nóng mịn màng, vị dịu nhẹ.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống nóng",
+      "price": 39000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê hạt",
+            "qty": 18
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 200
+          }
+        ]
+      }
+    },
+    {
+      "name": "Macchiato caramel",
+      "unitOfMeasure": "tách",
+      "description": "Espresso thơm nồng cùng sữa nóng đánh bọt và xốt caramel ngọt ngào.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống nóng",
+      "price": 44000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cà phê hạt",
+            "qty": 18
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 170
+          },
+          {
+            "name": "Xốt caramel",
+            "qty": 20
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mì Ý phô mai paneer",
+      "unitOfMeasure": "đĩa",
+      "description": "Mì penne sốt cà chua kem gia vị, ăn kèm phô mai paneer.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món chính",
+      "price": 65000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Mì penne khô",
+            "qty": 90
+          },
+          {
+            "name": "Xốt cà chua kem",
+            "qty": 100
+          },
+          {
+            "name": "Phô mai paneer",
+            "qty": 60
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mì Ý sốt bò bằm",
+      "unitOfMeasure": "đĩa",
+      "description": "Mì Ý sợi dai trộn xốt thịt bò bằm cà chua hầm chậm và phô mai Parmesan.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món chính",
+      "price": 69000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Mì spaghetti khô",
+            "qty": 90
+          },
+          {
+            "name": "Xốt bò bằm",
+            "qty": 120
+          },
+          {
+            "name": "Phô mai Parmesan",
+            "qty": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "Nước ép cam tươi",
+      "unitOfMeasure": "ly",
+      "description": "Cam vàng vắt tươi nguyên chất mỗi ngày, giàu vitamin C mát lành.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Nước ép & Sinh tố",
+      "price": 43000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Cam vàng",
+            "qty": 450
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sandwich nhiều tầng",
+      "unitOfMeasure": "cái",
+      "description": "Sandwich nhiều tầng kẹp rau củ, phô mai và sốt của quán.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món chính",
+      "price": 49000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bánh mì sandwich",
+            "qty": 3
+          },
+          {
+            "name": "Rau củ sơ chế",
+            "qty": 80
+          },
+          {
+            "name": "Phô mai cheddar",
+            "qty": 25
+          },
+          {
+            "name": "Xốt sandwich",
+            "qty": 20
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sandwich rau củ",
+      "unitOfMeasure": "cái",
+      "description": "Bánh mì nướng kẹp rau củ và sốt bạc hà.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Món ăn nhẹ",
+      "price": 37000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bánh mì sandwich",
+            "qty": 2
+          },
+          {
+            "name": "Rau củ sơ chế",
+            "qty": 80
+          },
+          {
+            "name": "Xốt bạc hà",
+            "qty": 20
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sinh tố bơ",
+      "unitOfMeasure": "ly",
+      "description": "Bơ sáp dẻo mịn xay cùng sữa tươi và sữa đặc béo ngậy tự nhiên.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Nước ép & Sinh tố",
+      "price": 45000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Thịt bơ",
+            "qty": 120
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 80
+          },
+          {
+            "name": "Sữa đặc",
+            "qty": 25
+          },
+          {
+            "name": "Đá viên",
+            "qty": 120
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sinh tố dâu tây",
+      "unitOfMeasure": "ly",
+      "description": "Dâu tây tươi xay nhuyễn cùng sữa chua mát lạnh, chua ngọt hài hòa.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Nước ép & Sinh tố",
+      "price": 59000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Dâu tây",
+            "qty": 120
+          },
+          {
+            "name": "Sữa chua",
+            "qty": 100
+          },
+          {
+            "name": "Đá viên",
+            "qty": 120
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sô cô la nóng",
+      "unitOfMeasure": "tách",
+      "description": "Sô-cô-la nóng nguyên chất sánh mịn phủ lớp bọt kem ca cao béo ngậy.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống nóng",
+      "price": 42000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Bột ca cao",
+            "qty": 20
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 180
+          },
+          {
+            "name": "Kem tươi",
+            "qty": 25
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tiramisu",
+      "unitOfMeasure": "miếng",
+      "description": "Bánh tiramisu mềm mịn thấm đẫm cà phê espresso, kem mascarpone và ca cao.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Tráng miệng",
+      "price": 55000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Tiramisu",
+            "qty": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "Trà sữa Masala",
+      "unitOfMeasure": "tách",
+      "description": "Trà sữa Ấn Độ nấu với gia vị thơm.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Đồ uống nóng",
+      "price": 32000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Hồng trà khô",
+            "qty": 5
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 150
+          },
+          {
+            "name": "Gia vị Masala",
+            "qty": 3
+          },
+          {
+            "name": "Đường",
+            "qty": 15
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 70
+          }
+        ]
+      }
+    },
+    {
+      "name": "Trà sữa trân châu",
+      "unitOfMeasure": "ly",
+      "description": "Hồng trà đậm vị pha sữa béo thơm kèm trân châu đường đen dẻo dai.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Trà & Matcha",
+      "price": 39000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Hồng trà khô",
+            "qty": 8
+          },
+          {
+            "name": "Sữa tươi",
+            "qty": 140
+          },
+          {
+            "name": "Trân châu đường đen đã nấu",
+            "qty": 75
+          },
+          {
+            "name": "Đá viên",
+            "qty": 150
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 150
+          }
+        ]
+      }
+    },
+    {
+      "name": "Trà vải hoa hồng",
+      "unitOfMeasure": "ly",
+      "description": "Trà ô long dịu nhẹ kết hợp vải thiều mọng nước và hương hoa thanh mát.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Trà & Matcha",
+      "price": 42000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Trà ô long khô",
+            "qty": 5
+          },
+          {
+            "name": "Vải ngâm",
+            "qty": 50
+          },
+          {
+            "name": "Siro hoa hồng",
+            "qty": 15
+          },
+          {
+            "name": "Đá viên",
+            "qty": 130
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 160
+          }
+        ]
+      }
+    },
+    {
+      "name": "Trà đào cam sả",
+      "unitOfMeasure": "ly",
+      "description": "Trà đen ủ lạnh thanh mát cùng đào miếng giòn ngọt, cam tươi và hương sả.",
+      "showOnKds": true,
+      "isActive": true,
+      "category": "Trà & Matcha",
+      "price": 39000,
+      "tax": 5,
+      "recipe": {
+        "variant": "",
+        "batchYield": 1,
+        "lossPercent": 0,
+        "lines": [
+          {
+            "name": "Hồng trà khô",
+            "qty": 7
+          },
+          {
+            "name": "Đào ngâm",
+            "qty": 60
+          },
+          {
+            "name": "Cam vàng",
+            "qty": 40
+          },
+          {
+            "name": "Siro sả",
+            "qty": 15
+          },
+          {
+            "name": "Đá viên",
+            "qty": 130
+          },
+          {
+            "name": "Nước lọc",
+            "qty": 150
+          }
+        ]
+      }
+    }
+  ]
+}

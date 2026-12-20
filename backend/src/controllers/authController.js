@@ -65,8 +65,11 @@ exports.signup = async (req, res) => {
         ]
       });
       
+      if (process.env.POS_STARTER_CATALOG === '1') {
+        await require('../services/starterCatalog').createStarterCatalog(tx, newOrg.id);
+      }
       return { user: newUser, org: newOrg };
-    });
+    }, { timeout: 15000 });
 
     const { accessToken, refreshToken } = generateTokens(user);
     setRefreshCookie(res, refreshToken);

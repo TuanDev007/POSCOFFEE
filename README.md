@@ -37,7 +37,8 @@ Chạy `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package-
 ### Tài khoản của quán
 
 - **Quán đã có dữ liệu** — chọn Đăng nhập hệ thống và dùng tài khoản hiện tại. Đăng ký mới sẽ tạo một cơ sở khác.
-- **Cài mới** — từ trang đăng nhập, chọn Đăng ký để tạo cơ sở và tài khoản quản trị đầu tiên. Thêm nhân viên tại Quản trị → Người dùng, sau đó thiết lập danh mục, món và bàn.
+- **Cài mới** — chạy `setup.bat`, chọn Đăng ký và tự tạo tài khoản quản trị. Mỗi cơ sở mới nhận 7 nhóm, 32 món (31 đang bán), giá bán, 53 nguyên liệu với đơn giá và tồn đầu kỳ, cùng 32 công thức BOM. Thêm nhân viên và bàn theo nhu cầu. Kiểm kê lại tồn đầu kỳ trước khi kinh doanh.
+- **Dữ liệu khởi tạo** — `backend/src/services/starterCatalog.json` là bản chụp cố định. Mỗi quán có mã định danh và lô riêng. Tồn đầu kỳ không tạo phiếu mua, đơn hàng hay công nợ. Không có tài khoản dùng chung hoặc khóa AI. Chạy lại bộ cài hay đăng nhập không nạp lại danh mục. Khi chạy backend thủ công, bật `POS_STARTER_CATALOG=1` để có cùng hành vi khi đăng ký.
 - **Dùng thử** — dùng database riêng với thông tin đăng nhập riêng. Không dùng chung chuỗi kết nối hoặc khóa AI với quán đang vận hành.
 
 | Màn hình | Địa chỉ sau khi chạy bộ cài |

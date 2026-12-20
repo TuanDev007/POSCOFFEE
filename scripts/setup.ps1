@@ -203,6 +203,7 @@ try {
     $env:DATABASE_URL = "postgresql://postgres:$([uri]::EscapeDataString($password))@127.0.0.1:18785/cafe_pos"
     $env:PORT = '18784'
     $env:LISTEN_HOST = 'localhost'
+    $env:POS_STARTER_CATALOG = '1'
     $env:FRONTEND_URL = $posUrl
     $env:VITE_API_URL = $apiUrl
     $env:NODE_ENV = 'development'
