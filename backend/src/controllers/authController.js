@@ -1,7 +1,6 @@
-const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const prisma = new PrismaClient();
+const prisma = require('../models/db');
 
 const generateTokens = (user) => {
   const accessToken = jwt.sign(

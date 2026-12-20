@@ -1,3 +1,4 @@
+import AiMessage from '../ai/AiMessage';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Coffee, Loader2, Maximize2, Minimize2, Mic, MicOff, RotateCcw, Sparkles, X } from 'lucide-react';
 import './VoiceOrder.css';
@@ -9,7 +10,7 @@ import { chatContext, readChat, writeChat } from './orderChat';
 const outline = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 hover:bg-violet-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:pointer-events-none disabled:opacity-50';
 const primary = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-violet-700 px-4 text-sm font-bold text-white hover:bg-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 disabled:pointer-events-none disabled:opacity-50';
 
-export default function VoiceOrder({ docked, cart, products, table, onApply, onClose, chatKey, shift }) {
+export default function VoiceOrder({ inventoryKitchen = false, serviceQueue = false, docked, cart, products, table, onApply, onClose, chatKey, shift }) {
   const dialog = useRef(null);
   const feed = useRef(null);
   const [expanded, setExpanded] = useState(false);
@@ -107,7 +108,7 @@ export default function VoiceOrder({ docked, cart, products, table, onApply, onC
     try {
       const simple = history.length ? [] : parseVoiceOrder(prompt, products);
       const result = await api.post('/ai/ask', {
-        scope: 'pos',
+        scope: 'pos', serviceQueue, inventoryKitchen,
         message: prompt,
         history,
         pending: pending?.cart === cart && pending.products === products ? pending.items : undefined,
@@ -117,11 +118,11 @@ export default function VoiceOrder({ docked, cart, products, table, onApply, onC
       }, { signal: controller.signal, timeout: 30000 });
       if (controller.signal.aborted) return;
       const offline = result.offline === true;
-      const items = offline ? simple : result.items;
+      const items = serviceQueue ? [] : offline ? simple : result.items;
       const plan = planVoiceOrder(cart, products, items);
       const text = offline
         ? result.warning || 'Chế độ cục bộ chỉ nhận câu lệnh đơn giản với tên món đầy đủ.'
-        : typeof result.text === 'string' ? result.text.slice(0, 1200) : '';
+        : typeof result.text === 'string' ? result.text.slice(0, serviceQueue ? 2400 : 1200) : '';
       const complete = Boolean(!offline && (plan || !items?.length) && (text || result.choices?.length));
       const content = text || result.choices?.join(' · ') || (plan ? 'Đã soạn đề xuất.' : 'Chưa xác định được món.');
       save([...transcript, { ...question, complete }, { role: 'assistant', content, shift, complete }]);
@@ -138,8 +139,8 @@ export default function VoiceOrder({ docked, cart, products, table, onApply, onC
     } catch (problem) {
       if (!controller.signal.aborted) {
         setError(problem?.status === 403 || problem?.code === 'AI_DISABLED'
-          ? 'Trợ lý gọi món chưa được bật hoặc tài khoản không có quyền sử dụng.'
-          : problem?.error || 'Chưa thể kết nối trợ lý gọi món. Bạn có thể thử lại hoặc chọn món trực tiếp.');
+          ? 'Trợ lý chưa được bật hoặc tài khoản không có quyền sử dụng.'
+          : problem?.error || 'Chưa thể kết nối trợ lý. Bạn có thể thử lại.');
       }
     } finally {
       if (request.current === controller) request.current = null;
@@ -190,8 +191,8 @@ export default function VoiceOrder({ docked, cart, products, table, onApply, onC
       <header className="flex shrink-0 items-center gap-2 bg-violet-700 px-3 py-3 text-white">
         <span className="grid size-10 place-items-center rounded-xl bg-white/15"><Sparkles size={21}/></span>
         <div className="min-w-0 flex-1">
-          <h2 id="voice-order-title" className="font-extrabold">Trợ lý gọi món</h2>
-          <p className="truncate text-xs text-violet-100">{table} · {count} món trong giỏ</p>
+          <h2 id="voice-order-title" className="font-extrabold">{inventoryKitchen ? 'Trợ lý pha chế' : serviceQueue ? 'Trợ lý phục vụ' : 'Trợ lý gọi món'}</h2>
+          <p className="truncate text-xs text-violet-100">{inventoryKitchen ? 'Định lượng và tồn kho' : serviceQueue ? 'Phiếu đã pha chế xong · Chưa giao' : <>{table} · {count} món trong giỏ</>}</p>
         </div>
         <button aria-label="Xóa lịch sử chat" title="Xóa lịch sử chat" disabled={busy || listening} onClick={clearChat}><RotateCcw size={17}/></button>
         {docked && <button aria-label={expanded ? 'Thu nhỏ' : 'Mở rộng'} onClick={() => setExpanded(!expanded)}>
@@ -201,7 +202,15 @@ export default function VoiceOrder({ docked, cart, products, table, onApply, onC
       </header>
       {saveFailed && <p role="alert" className="bg-amber-50 p-2 text-xs text-amber-900">Không thể lưu thay đổi lịch sử trên trình duyệt này.</p>}
       <div ref={feed} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 text-sm" aria-live="polite">
-        {!transcript.length && <>
+        {serviceQueue && !transcript.length && <div className="rounded-2xl bg-white p-4 shadow-sm">
+          <h3 className="mb-2 font-bold text-brand-link">{inventoryKitchen ? 'Bạn đang pha món gì?' : 'Bạn cần mang món đến bàn nào?'}</h3>
+          <p>{inventoryKitchen ? 'Hỏi về công thức hoặc số phần còn pha được.' : 'Mình có thể kiểm tra phiếu chờ giao, tìm món có ghi chú và gợi ý thứ tự giao. Bạn xác nhận nhận món và giao món trên từng phiếu.'}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(inventoryKitchen ? ['Món nào hết nguyên liệu?', 'Xem định lượng từng món'] : ['Bàn nào nên giao trước?', 'Có bao nhiêu đơn chờ giao?', 'Món nào có ghi chú?']).map(text =>
+              <button key={text} type="button" className={outline} onClick={() => choose(text)}>{text}</button>)}
+          </div>
+        </div>}
+        {!serviceQueue && !transcript.length && <>
           <div className="rounded-2xl rounded-tl-sm border border-violet-100 bg-white p-4 shadow-sm">
             <h3 className="mb-2 flex items-center gap-2 font-bold text-violet-800"><Coffee size={18}/> Khách muốn dùng gì?</h3>
             <p>Nhập hoặc đọc tên món, số lượng và ghi chú. Mình sẽ soạn đơn để bạn kiểm tra trước khi thêm vào giỏ.</p>
@@ -212,9 +221,9 @@ export default function VoiceOrder({ docked, cart, products, table, onApply, onC
             {['Gợi ý món ít ngọt', 'Có món nào dưới 40k?', 'Tư vấn món bán kèm'].map(text => <button key={text} onClick={() => choose(text)} className="rounded-full border border-violet-200 bg-white px-3 py-2 text-xs font-bold text-violet-800 hover:bg-violet-100">{text}</button>)}
           </div>
         </>}
-        {transcript.map(({role, content}, i) => <p key={i} className={role === 'receipt'
+        {transcript.map(({role, content}, i) => <div key={i} className={role === 'receipt'
           ? 'break-words rounded-xl bg-emerald-50 p-3 text-xs font-bold text-emerald-800'
-          : 'order-ai-bubble ' + role}>{content}</p>)}
+          : 'order-ai-bubble ' + role}>{role === 'assistant' ? <AiMessage content={content} /> : content}</div>)}
         {busy && <p role="status" className="flex items-center gap-2 text-violet-800"><Loader2 size={16} className="motion-safe:animate-spin"/> Đang xem yêu cầu…</p>}
         {error && <div role="alert" className="rounded-xl bg-amber-50 p-3 text-amber-950">{error}
           {sent && <button className="ml-2 underline" onClick={() => choose(sent)}>Sửa và gửi lại</button>}
@@ -282,8 +291,8 @@ export default function VoiceOrder({ docked, cart, products, table, onApply, onC
                 event.currentTarget.form.requestSubmit();
               }
             }}
-            placeholder={pending ? 'Điều chỉnh đơn vừa soạn…' : 'Nhập món hoặc hỏi trợ lý…'}
-            className="u452-ta" aria-label="Yêu cầu gọi món"/>
+            placeholder={inventoryKitchen ? 'Hỏi về định lượng…' : serviceQueue ? 'Hỏi về bàn, đơn hoặc món chờ giao…' : pending ? 'Điều chỉnh đơn vừa soạn…' : 'Nhập món hoặc hỏi trợ lý…'}
+            className="u452-ta" aria-label={serviceQueue ? 'Hỏi trợ lý phục vụ' : 'Yêu cầu gọi món'}/>
           <div className="u452-bar">
             {SpeechRecognition && <button type="button" className="u452-add" onClick={toggleMicrophone} disabled={busy}
               aria-label={listening ? 'Dừng nghe' : 'Dùng micro'} aria-pressed={listening}

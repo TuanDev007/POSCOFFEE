@@ -1,6 +1,5 @@
 const jwt = require('jsonwebtoken');
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../models/db');
 
 const verifyToken = async (req, res, next) => {
   // Accept Bearer header OR ?token= query param (for file download links)

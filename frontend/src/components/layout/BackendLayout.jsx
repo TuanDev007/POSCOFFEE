@@ -8,7 +8,7 @@ import toast from 'react-hot-toast';
 import {
   LayoutDashboard, UtensilsCrossed, Tag, CreditCard,
   LayoutGrid, Ticket, Users, BarChart3, LogOut,
-  Coffee, Monitor, ChevronRight, Menu, Settings, Sparkles, X
+  Coffee, Monitor, ChevronRight, Menu, Package, Settings, Sparkles, X
 } from 'lucide-react';
 
 const AiCopilot = lazy(() => import('../ai/AiCopilot'));
@@ -16,6 +16,7 @@ const AiCopilot = lazy(() => import('../ai/AiCopilot'));
 const navItems = [
   { to: '/backend', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/backend/products', label: 'Sản phẩm', icon: UtensilsCrossed, end: false },
+  { to: '/backend/inventory', label: 'Kho & định lượng', icon: Package, end: false },
   { to: '/backend/categories', label: 'Danh mục', icon: Tag, end: false },
   { to: '/backend/payment-methods', label: 'Phương thức thanh toán', icon: CreditCard, end: false },
   { to: '/backend/tables', label: 'Tầng và bàn', icon: LayoutGrid, end: false },

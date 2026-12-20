@@ -44,7 +44,7 @@
 .order-ai header button:hover {background:#ffffff26}
 .order-ai button {cursor:pointer; overflow-wrap:anywhere}
 .order-ai button:disabled {opacity:.5; cursor:default}
-.order-ai-bubble {padding:11px 14px; max-width:92%; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:16px 16px 16px 4px; background:white}
+.order-ai-bubble {padding:11px 14px; max-width:92%; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:16px 16px 16px 4px; background:var(--brand-card)}
 .order-ai-bubble.user {margin-left:auto; width:fit-content; background:#703817; color:white; border-radius:16px 16px 4px}
 .order-ai .u452 {
   --ux-surface:var(--brand-card); --ux-surface-2:var(--brand-tint); --ux-ink:var(--brand-fg); --ux-ink-2:var(--brand-link);

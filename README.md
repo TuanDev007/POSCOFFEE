@@ -16,21 +16,29 @@ cd POSCOFFEE
 .\setup.bat
 ```
 
-Nếu tải ZIP, nhấp đúp **setup.bat** trong thư mục vừa giải nén. Trình duyệt sẽ mở trang thu ngân khi các dịch vụ đã sẵn sàng.
+Nếu tải ZIP, nhấp đúp **setup.bat** trong thư mục vừa giải nén. Trình duyệt sẽ mở phần giới thiệu SmartCoffee khi các dịch vụ đã sẵn sàng.
 
 Bộ cài kiểm tra Node.js, npm và Docker Desktop, dùng lại phiên bản phù hợp và gọi WinGet để cài phần mềm còn thiếu. Lần đầu cần kết nối Internet. Nếu Windows yêu cầu khởi động lại để bật WSL 2, hãy khởi động lại rồi đăng nhập để bộ cài tiếp tục.
 
-### Tài khoản mẫu
+### Cửa sổ điều khiển và sao lưu
 
-Các tài khoản dưới đây được tạo khi khởi tạo quán mẫu lần đầu. Nếu đã đổi mật khẩu, hãy dùng mật khẩu hiện tại.
+Nhấp đúp **setup.bat** để khởi động tự động. Chạy `setup.bat menu` để mở cửa sổ điều khiển và tự chọn thao tác, hoặc `setup.bat console` để khởi động bằng dòng lệnh. Bộ cài tự tạo và cập nhật ứng dụng điều khiển trong `.local-pos/runtime/` khi cần.
 
-| Vai trò | Email | Mật khẩu ban đầu |
-| --- | --- | --- |
-| Quản trị viên | `admin@cafe.com` | `Admin@123` |
-| Thu ngân | `rahul@cafe.com` | `Rahul@123` |
-| Thu ngân | `priya@cafe.com` | `Priya@123` |
+- **Khởi động và mở** kiểm tra dịch vụ, khởi động lại API khi mã backend thay đổi và mở trang giới thiệu. Nếu có migration mới, bộ cài sao lưu PostgreSQL và kiểm tra bản sao trước khi cập nhật.
+- **Dừng dự án** dừng hai máy chủ web của thư mục này và PostgreSQL của POS. Docker Desktop vẫn chạy. Đóng cửa sổ điều khiển không dừng POS.
+- **Sao lưu** tạo file `.dump` trong `.local-pos/backups`. Nếu PostgreSQL đang dừng, thao tác này khởi động lại PostgreSQL. Bản sao có dữ liệu riêng của quán. Cất giữ an toàn và lưu riêng `backend/.env.ai.local` hoặc khóa AI_MASTER_KEY để đọc được cấu hình AI khi phục hồi. Bản sao không tự xoá.
 
-Đăng nhập bằng tài khoản mẫu để xem **32 món thuộc 7 danh mục**. Đăng ký tài khoản mới sẽ tạo một cơ sở riêng và cấp quyền quản trị cho người đăng ký.
+Dữ liệu PostgreSQL nằm trong volume Docker `poscoffee-pg16-data`. Lần đầu chuyển từ volume ngẫu nhiên, bộ cài dừng API, sao lưu, sao chép khi PostgreSQL đã dừng và đối chiếu nội dung. Container cũ có hậu tố `-before-...` được giữ ở trạng thái dừng. Nếu có file `.local-pos/volume-switch.pending`, kiểm tra hai bản dữ liệu trước khi tiếp tục. Tránh xóa volume hoặc chạy hai bản POS trên cùng cổng. Thông tin kết nối dự phòng trong `.local-pos/postgres.dpapi` gắn với tài khoản Windows hiện tại.
+
+### Đóng gói cho máy Windows khác
+
+Chạy `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package-setup.ps1`. File `.local-pos/packages/POSCOFFEE-Installer.exe` chứa mã nguồn và tài nguyên, bỏ qua file môi trường, dữ liệu quán và bản sao lưu. Chọn thư mục cha để tạo thư mục mới `POSCOFFEE`. Cần Internet để tải phần mềm và thư viện còn thiếu. Máy mới cần đăng ký tài khoản và cấu hình AI riêng.
+
+### Tài khoản của quán
+
+- **Quán đã có dữ liệu** — chọn Đăng nhập hệ thống và dùng tài khoản hiện tại. Đăng ký mới sẽ tạo một cơ sở khác.
+- **Cài mới** — từ trang đăng nhập, chọn Đăng ký để tạo cơ sở và tài khoản quản trị đầu tiên. Thêm nhân viên tại Quản trị → Người dùng, sau đó thiết lập danh mục, món và bàn.
+- **Dùng thử** — dùng database riêng với thông tin đăng nhập riêng. Không dùng chung chuỗi kết nối hoặc khóa AI với quán đang vận hành.
 
 | Màn hình | Địa chỉ sau khi chạy bộ cài |
 | --- | --- |
@@ -46,9 +54,9 @@ Các tài khoản dưới đây được tạo khi khởi tạo quán mẫu lầ
 ## Thử một đơn hàng
 
 1. Đăng nhập bằng tài khoản thu ngân. Mở ca nếu quán chưa có ca đang hoạt động.
-2. Mở **Bếp và pha chế** trong tab thứ hai của cùng trình duyệt để theo dõi phiếu.
+2. Mở **Màn hình pha chế** trong tab thứ hai của cùng trình duyệt để theo dõi phiếu.
 3. Tại quầy, chọn bàn trên sơ đồ hoặc chọn **Mang đi / tại quầy**. Thêm hai ly cà phê sữa đá với hai ghi chú khác nhau.
-4. Gửi đơn xuống bếp. Trong tab bếp, cập nhật trạng thái pha chế và đánh dấu món đã xong. Quay lại quầy để xem trạng thái đơn.
+4. Gửi đơn đến quầy pha chế. Trong tab pha chế, cập nhật trạng thái pha chế và đánh dấu món đã xong. Quay lại quầy để xem trạng thái đơn.
 5. Áp dụng mã giảm giá nếu có, chọn thanh toán bằng tiền mặt hoặc thẻ, hoặc chia hóa đơn. Kiểm tra tổng tiền và hóa đơn trước khi tạo đơn tiếp theo.
 6. Đăng nhập bằng tài khoản quản trị để xem **Báo cáo**. Có thể dùng cửa sổ riêng tư để giữ phiên thu ngân ở cửa sổ ban đầu.
 
@@ -71,9 +79,7 @@ Các ảnh chụp dùng dữ liệu của quán mẫu. Mở từng nhóm và nh�
 <details>
 <summary><strong>Tài khoản và quầy thu ngân</strong></summary>
 
-| Đăng nhập | Đăng ký cơ sở mới |
-| --- | --- |
-| ![Đăng nhập](screenshots/current/login.png) | ![Đăng ký cơ sở mới](screenshots/current/signup.png) |
+![Đăng ký cơ sở mới](screenshots/current/signup.png)
 
 | Bắt đầu nhận đơn | Chọn bàn theo tầng |
 | --- | --- |
@@ -130,9 +136,7 @@ Các ảnh chụp dùng dữ liệu của quán mẫu. Mở từng nhóm và nh�
 | --- | --- |
 | ![Quản lý mã giảm giá](screenshots/current/admin-coupons.png) | ![Chương trình khuyến mãi](screenshots/current/promotions.png) |
 
-| Tài khoản nhân viên | Phương thức thanh toán |
-| --- | --- |
-| ![Tài khoản nhân viên](screenshots/current/admin-users.png) | ![Phương thức thanh toán](screenshots/current/admin-payment-methods.png) |
+![Phương thức thanh toán](screenshots/current/admin-payment-methods.png)
 
 </details>
 
@@ -202,7 +206,7 @@ Các ảnh chụp dùng dữ liệu của quán mẫu. Mở từng nhóm và nh�
 2. Chọn **HHTech**, nhập khóa API vào ô dành riêng cho khóa, đặt ngân sách tháng và chọn các tính năng cần bật.
 3. Nhấn **Kiểm tra và bật** khi thiết lập lần đầu. Với khóa đã lưu, dùng **Kiểm tra kết nối** để thử lại.
 
-Bộ kết nối HHTech hiện gửi yêu cầu với mã mô hình `claude-opus-5-5`. Dự án cũng có bộ kết nối OpenAI, Gemini, DeepSeek và MiraiAPI. Lượt kiểm tra kết nối có thể tốn phí. Ngân sách trong ứng dụng được tính theo chi phí ước tính. Xem [hướng dẫn cấu hình, lưu khóa và tính chi phí](AI.md).
+Bộ kết nối HHTech hiện gửi yêu cầu với mã mô hình `claude-opus-5-5`. Dự án cũng có bộ kết nối OpenAI, Gemini, DeepSeek và MiraiAPI. Lượt kiểm tra kết nối có thể tốn phí. Ngân sách trong ứng dụng được tính theo chi phí ước tính. Xem [hướng dẫn cấu hình, lưu khóa và tính chi phí](docs/AI.md).
 
 ### Câu hỏi và thao tác mẫu
 
@@ -228,19 +232,22 @@ Frontend dùng React 19, Vite, Tailwind CSS, Zustand và phông Be Vietnam Pro. 
 | Thành phần | Vị trí |
 | --- | --- |
 | Bộ cài Windows | [setup.bat](setup.bat) và [scripts/setup.ps1](scripts/setup.ps1) |
-| Giao diện quản trị, thu ngân và bếp | [frontend/src/pages](frontend/src/pages) |
+| Giao diện quản trị, thu ngân và bếp | [frontend/src/views](frontend/src/views) |
 | Trợ lý quản trị và gọi món | [components/ai](frontend/src/components/ai) và [VoiceOrder.jsx](frontend/src/components/pos/VoiceOrder.jsx) |
 | Máy chủ và các tuyến API | [backend/server.js](backend/server.js) và [backend/src/routes](backend/src/routes) |
-| Xử lý AI, báo cáo, mã giảm giá và nhà cung cấp | [backend/src/ai](backend/src/ai) |
+| Controllers xử lý yêu cầu và trả kết quả | [backend/src/controllers](backend/src/controllers) |
+| Models và kết nối Prisma dùng chung | [backend/src/models](backend/src/models) |
+| Nghiệp vụ bán hàng, định giá và kho | [backend/src/services](backend/src/services) · [Hướng dẫn BOM](docs/KHO-BOM.md) |
+| Xác thực, phân quyền và kiểm tra đầu vào | [backend/src/middleware](backend/src/middleware) |
+| Xử lý AI, báo cáo, mã giảm giá và nhà cung cấp | [backend/src/services/ai](backend/src/services/ai) |
 | Cấu trúc dữ liệu và lịch sử thay đổi | [schema.prisma](backend/prisma/schema.prisma) và [migrations](backend/prisma/migrations) |
-| Dữ liệu mẫu | [backend/prisma/seed.js](backend/prisma/seed.js) |
 | Ảnh thực đơn và nguồn tham khảo | [product-photos](frontend/public/product-photos) và [SOURCES.md](frontend/public/product-photos/SOURCES.md) |
 
 ### Dữ liệu và cấu hình
 
 Bộ cài Windows dùng PostgreSQL 16 trong container Docker `odoo-cafe-pos-demo`, cơ sở dữ liệu `cafe_pos` tại `127.0.0.1:18785`. Có thể dùng DBeaver hoặc pgAdmin để xem các bảng `Product`, `ProductCategory`, `ProductPhoto`, `Order` và `OrderLine`.
 
-Bộ cài chạy `prisma migrate deploy` và `node prisma/seed.js --setup`. Khi quán mẫu đã có người dùng, chế độ này đồng bộ danh mục và món mẫu còn thiếu. Lệnh `npm run seed` trong backend chạy lại kịch bản tạo dữ liệu mẫu, bao gồm việc xóa và tạo lại một số đơn mẫu.
+Bộ cài và Render chỉ áp dụng migration bằng `prisma migrate deploy`. Các lần khởi động sau giữ nguyên tài khoản, danh mục, đơn và cấu hình AI của quán.
 
 Nếu chạy thủ công, dùng Node.js 22.12 trở lên, npm và PostgreSQL. Tạo các tệp cấu hình trên máy trước khi khởi động hai dịch vụ.
 
@@ -260,8 +267,6 @@ cd backend
 npm ci
 npx prisma generate
 npx prisma migrate deploy
-# Chỉ chạy dòng này khi muốn dùng dữ liệu mẫu
-node prisma/seed.js --setup
 npm start
 ```
 
@@ -282,7 +287,7 @@ Chạy từ thư mục gốc sau khi cài các gói phụ thuộc.
 ```powershell
 npm --prefix frontend run lint -- --max-warnings 0
 npm --prefix frontend run build
-node --test backend/src/ai/*.test.js frontend/src/components/pos/VoiceOrder.test.js
+node --test scripts/setup.test.cjs backend/src/services/ai/*.test.js frontend/src/components/pos/VoiceOrder.test.js
 ```
 
 Để kiểm tra thêm luồng HTTP với PostgreSQL, cấu hình `DATABASE_URL` cho backend tới máy `127.0.0.1` đã chạy migration. Bài kiểm thử dùng nhà cung cấp AI giả lập và hoàn tác giao dịch sau khi chạy.
@@ -290,7 +295,7 @@ node --test backend/src/ai/*.test.js frontend/src/components/pos/VoiceOrder.test
 ```powershell
 cd backend
 $env:AI_TEST_DB = '1'
-node --test src/ai/assistant.test.js
+node --test src/services/ai/assistant.test.js
 Remove-Item Env:AI_TEST_DB
 ```
 

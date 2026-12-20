@@ -1,0 +1,229 @@
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+.inventory {
+  --inventory-focus: 2px solid var(--brand-link);
+}
+.inventory :is(button,input,select,textarea):focus-visible {
+  outline: var(--inventory-focus);
+  outline-offset: 2px;
+}
+.inventory .u039 {
+  --ux-spring: cubic-bezier(.34,1.45,.64,1);
+  --ux-ease: cubic-bezier(.2,.8,.2,1);
+  overflow-x: auto;
+  padding: 3px;
+}
+.inventory .u039-tabs {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  min-width: 0;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--brand-card);
+  box-shadow: 0 0 0 1px var(--brand-border);
+}
+.inventory .u039-pill {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  bottom: 5px;
+  width: calc((100% - 10px) / var(--tab-count));
+  border-radius: 999px;
+  background: var(--brand-accent);
+  transform: translateX(calc(var(--tab-index) * 100%));
+  box-shadow: 0 8px 16px -10px var(--brand-shadow);
+  transition: transform .5s var(--ux-spring), width .5s var(--ux-spring);
+}
+.inventory .u039-tab {
+  position: relative;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 999px;
+  color: var(--brand-muted-fg);
+  font-size: 14px;
+  font-weight: 680;
+  white-space: nowrap;
+  transition: color .35s var(--ux-ease);
+}
+.inventory .u039-tab[aria-selected="true"] { color: white; }
+@media (prefers-reduced-motion: reduce) {
+  .inventory .u039-tab, .inventory .u039-pill { transition: none; }
+}
+
+.inventory-page { container: stock / inline-size; min-width: 0; }
+.bom-overview { font-variant-numeric: tabular-nums; }
+.bom-dashboard { display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr); }
+.bom-dashboard > section { display: flex; flex-direction: column; }
+.bom-overview button:focus-visible { outline: 3px solid var(--brand-link); outline-offset: 2px; }
+.bom-overview .stock-metric:hover { border-color: var(--brand-link); }
+.bom-health {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem,4cqi,3rem);
+  flex: 1;
+  padding: 0 clamp(0rem,1.5cqi,1rem) 1rem;
+}
+.bom-ring {
+  width: clamp(105px,16cqi,158px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  padding: 12px;
+  background: conic-gradient(var(--brand-quaternary) var(--good),var(--brand-tertiary) var(--good) var(--available),#ce6251 var(--available));
+}
+.bom-ring[data-empty="true"] { background: var(--brand-muted); }
+.bom-ring > span {
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  background: var(--brand-card);
+  font-size: clamp(1.2rem,2.3cqi,1.8rem);
+  text-align: center;
+  font-weight: 800;
+}
+.bom-ring small { font-size: .75rem; font-weight: 500; color: var(--brand-muted-fg); }
+.bom-task {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto auto;
+  align-items: center;
+  min-height: 44px;
+  gap: .7rem;
+  text-align: left;
+  padding: .4rem .3rem;
+  font-size: .875rem;
+}
+.bom-task span:last-child { color: var(--brand-link); font-size: 1.2rem; }
+@container stock (min-width: 930px) {
+  .bom-dashboard { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container stock (max-width: 390px) {
+  .bom-health { padding-inline: 0; gap: .65rem; }
+  .bom-ring { width: 94px; padding: 8px; }
+  .bom-health dl { font-size: .8rem; }
+  .bom-task { gap: .35rem; font-size: .8125rem; }
+}
+.inventory :is(section, .stock-list, .stock-metric) { min-width: 0; }
+.inventory .stock-metric {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  gap: .5rem;
+  font-variant-numeric: tabular-nums;
+}
+.inventory .stock-metric svg {
+  grid-area: 1 / 2;
+  margin: 0;
+  color: var(--brand-link);
+}
+.inventory .stock-metric span:first-of-type {
+  grid-area: 2 / 1 / 3 / 3;
+  font-size: clamp(1.125rem, 2.25cqi, 1.625rem);
+  line-height: 1.25;
+}
+.inventory .stock-metric span:last-of-type { grid-area: 1 / 1; font-weight: 600; }
+.inventory .stock-list :is(button, [data-number=true]) { white-space: nowrap; }
+.inventory .stock-list [data-number=true] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.stock-list td { overflow-wrap: anywhere; }
+.stock-list td:first-child { font-weight: 600; }
+.stock-list td:last-child:has(button) { width: 1%; }
+.stock-list td:last-child:has(button) { text-align: center; }
+.stock-list td button { min-height: 38px; }
+.stock-list tbody tr:hover { background: var(--brand-tint); }
+.inventory dialog label:has([name=variant]) { grid-column: 1 / -1; }
+.inventory dialog :is(input,select) { font-weight: 450; }
+
+@container stock (max-width: 1550px) {
+  .inventory .u039-tabs {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    grid-auto-flow: row;
+    border-radius: 18px;
+    gap: 3px;
+  }
+  .inventory .u039-pill { display: none; }
+  .inventory .u039-tab[aria-selected=true] { background: var(--brand-accent); }
+  .inventory .u039-tab { border-radius: 12px; white-space: normal; }
+}
+@container stock (min-width: 1080px) and (max-width: 1550px) {
+  .inventory .u039-tabs { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}
+@container stock (max-width: 960px) {
+  .stock-list:is([aria-label="Tồn kho"],[aria-label="Sổ kho"],[aria-label="Công thức"]) { --compact-stock: 1; }
+}
+@container stock (max-width: 690px) {
+  .stock-list { --compact-stock: 1; }
+  .inventory .stock-metric { padding: .85rem; }
+  .inventory .stock-metric span:first-of-type { font-size: clamp(15px,4.2cqi,20px); }
+  .inventory .stock-metric span:last-of-type { font-size: 13px; }
+  .inventory .stock-metric svg { width: 16px; }
+}
+@container stock (max-width: 520px) {
+  .inventory .u039-tabs { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .inventory .u039-tab { font-size: 13px; min-height: 40px; }
+  .inventory-page > div:first-child > div { width: 100%; }
+  .inventory-page > div:first-child > div > :not(:first-child) { flex: 1; padding-inline: 6px; font-size: 13px; }
+  .inventory section h2 { font-size: 1rem; }
+}
+.stock-list { container-name: ledger; }
+@container ledger style(--compact-stock: 1) {
+  .stock-list :is(table,tbody) { display: block; }
+  .stock-list thead { position: absolute; clip-path: inset(50%); height: 1px; width: 1px; overflow: hidden; }
+  .stock-list tbody tr { display: grid; padding: .875rem; gap: .5rem; }
+  .stock-list tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: .75rem;
+    text-align: right;
+    padding: 0;
+    min-width: 0;
+  }
+  .stock-list td:first-child { text-align: left; font-size: 1rem; margin-bottom: .25rem; }
+  .stock-list td:not(:first-child)[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    color: var(--brand-muted-fg);
+    text-align: left;
+    white-space: normal;
+    flex: 0 0 35%;
+    font-size: .8125rem;
+  }
+  .stock-list td:last-child:has(button) { width: auto; align-items: center; justify-content: flex-end; }
+  .stock-list td:last-child:has(button)::before { display:none; }
+  .stock-list td button { min-height: 44px; }
+}
+
+/* The inventory toolbar already has a dedicated assistant button. */
+body:has(.inventory-page) .cafe-copilot:not(.is-open) .u215-ln { display: none; }
+
+.stock-list table:has(tbody tr:first-child td:last-child button) th:last-child { text-align: center; }
+.stock-list td > div { min-width: 0; }
+.stock-list td button { font-weight: 600; }
+.inventory .stock-heading h2 { text-wrap: balance; }
+@container stock (min-width: 860px) {
+  .stock-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@container stock (max-width: 520px) {
+  .stock-heading > button { width: 100%; }
+  .stock-heading { gap: .5rem; }
+  .inventory .stock-metric { align-content: space-between; }
+  .inventory .stock-metric span:last-of-type { line-height: 1.3; }
+}
+@container stock (max-width: 340px) {
+  .inventory .stock-metric svg { display: none; }
+  .inventory .stock-metric span:last-of-type { grid-column: 1 / -1; }
+  .inventory .stock-metric { padding: .625rem; }
+  .inventory-page > div:first-child > div > :not(:first-child) svg { display:none; }
+}
+
+.inventory .stock-list[aria-label="Sổ kho"] td:first-child { font-weight: 450; font-variant-numeric: tabular-nums; }
+.inventory .stock-list[aria-label="Sổ kho"] td:nth-child(3) { min-width: 9rem; }
+.inventory .stock-list[aria-label="Sổ kho"] td:nth-child(7) { min-width: 8rem; }
+.inventory .stock-list[aria-label="Sổ kho"] td:last-child { max-width: 16rem; }
+@container stock (max-width: 960px) {
+  .inventory .stock-list[aria-label="Sổ kho"] td:last-child { max-width: none; }
+}

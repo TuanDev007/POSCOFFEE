@@ -1,0 +1,140 @@
+const prisma = require('../models/db');
+function formatDuration(ms) {
+  const totalMins = Math.floor(ms / 60000);
+  const hrs  = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hrs === 0) return `${mins} phút`;
+  return `${hrs} giờ ${mins} phút`;
+}
+
+const getCurrent = async (req, res) => {
+  try {
+    const session = await prisma.posSession.findFirst({
+      where: { status: 'OPEN', organizationId: req.user.organizationId },
+      include: { openedBy: { select: { id: true, name: true, email: true } } },
+      orderBy: { openedAt: 'desc' },
+    });
+    res.json(session);
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
+};
+
+const postOpen = async (req, res) => {
+  try {
+    const existing = await prisma.posSession.findFirst({
+      where: { status: 'OPEN', organizationId: req.user.organizationId }
+    });
+    if (existing) return res.json(existing);
+    
+    const session = await prisma.posSession.create({
+      data: {
+        openedById: req.user.id,
+        status: 'OPEN',
+        organizationId: req.user.organizationId
+      },
+      include: { openedBy: { select: { id: true, name: true, email: true } } },
+    });
+    res.status(201).json(session);
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
+};
+
+const postClose = async (req, res) => {
+  try {
+    const session = await prisma.posSession.findFirst({
+      where: { status: 'OPEN', organizationId: req.user.organizationId }
+    });
+    if (!session) return res.status(404).json({ error: 'Chưa có ca làm việc đang mở' });
+
+    const closedAt = new Date();
+    const durationMs = closedAt - new Date(session.openedAt);
+
+    /* All orders belonging to this session */
+    const orders = await prisma.order.findMany({
+      where: { sessionId: session.id, organizationId: req.user.organizationId },
+      include: { lines: { include: { product: true } } },
+    });
+
+    /* Draft order warning count */
+    const draftCount = orders.filter(o => o.status === 'DRAFT').length;
+
+    /* Paid orders only for financials */
+    const paidOrders = orders.filter(o => o.status === 'PAID');
+    const totalOrders  = paidOrders.length;
+    const totalRevenue = paidOrders.reduce((s, o) => s + parseFloat(o.total || 0), 0);
+    const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+
+    /* Payment breakdown from individual payments */
+    const payments = await prisma.payment.findMany({
+      where: { order: { sessionId: session.id, organizationId: req.user.organizationId } }
+    });
+
+    const paymentBreakdown = { CASH: 0, CARD: 0, UPI: 0 };
+    payments.forEach(p => {
+      const m = (p.paymentMethod || '').toUpperCase();
+      if (paymentBreakdown[m] !== undefined) paymentBreakdown[m] += parseFloat(p.amount || 0);
+    });
+
+    /* Order status breakdown */
+    const orderStatusBreakdown = {
+      paid:      orders.filter(o => o.status === 'PAID').length,
+      cancelled: orders.filter(o => o.status === 'CANCELLED').length,
+      draft:     draftCount,
+      kitchen:   orders.filter(o => o.status === 'SENT_TO_KITCHEN').length,
+    };
+
+    /* Top product by quantity sold */
+    const productMap = {};
+    paidOrders.forEach(o => {
+      o.lines.forEach(l => {
+        const name = l.product?.name || 'Chưa xác định';
+        if (!productMap[name]) productMap[name] = { name, quantity: 0, revenue: 0 };
+        productMap[name].quantity += l.quantity;
+        productMap[name].revenue  += parseFloat(l.lineTotal || 0);
+      });
+    });
+    const topProduct = Object.values(productMap).sort((a, b) => b.quantity - a.quantity)[0] || null;
+
+    /* Persist close */
+    await prisma.posSession.update({
+      where: { id: session.id },
+      data: {
+        status: 'CLOSED',
+        closedAt,
+        totalOrders,
+        totalRevenue,
+      },
+    });
+
+    res.json({
+      sessionId:       session.id,
+      openedAt:        session.openedAt,
+      closedAt,
+      duration:        formatDuration(durationMs),
+      durationMs,
+      totalOrders,
+      totalRevenue,
+      avgOrderValue,
+      topProduct,
+      paymentBreakdown,
+      orderStatusBreakdown,
+      draftOrdersWarning: draftCount,
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: 'Đã xảy ra lỗi' });
+  }
+};
+
+const getDraftCount = async (req, res) => {
+  try {
+    const session = await prisma.posSession.findFirst({
+      where: { status: 'OPEN', organizationId: req.user.organizationId }
+    });
+    if (!session) return res.json({ count: 0 });
+    const count = await prisma.order.count({
+      where: { sessionId: session.id, status: 'DRAFT', organizationId: req.user.organizationId }
+    });
+    res.json({ count });
+  } catch (e) { res.status(500).json({ error: 'Đã xảy ra lỗi' }); }
+};
+
+module.exports = { getCurrent, postOpen, postClose, getDraftCount };

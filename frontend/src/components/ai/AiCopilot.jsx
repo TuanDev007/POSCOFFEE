@@ -254,7 +254,7 @@ export default function AiCopilot({ open, onOpenChange }) {
     try {
       const { text } = await api.post('/ai/actions', { ...payload, token: actionDraft.token }, { timeout: 15000 });
       setActionDraft(null);
-      setMessages(previous => [...previous, { role: 'assistant', content: text, privateTurn: true }]);
+      setMessages(previous => [...previous, { role: 'assistant', content: text, privateTurn: payload.kind !== 'stockPlan' }]);
       window.dispatchEvent(new Event('cafe:admin-changed'));
     } catch (failure) {
       setProductError(failure.error || 'Chưa xác nhận được kết quả. Hãy kiểm tra trang quản lý trước khi thử lại.');

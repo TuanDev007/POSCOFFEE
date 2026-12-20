@@ -2,23 +2,24 @@ import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from './store/authStore';
-import Login from './pages/Login';
-import Signup from './pages/Signup';
+import Login from './views/Login';
+import Signup from './views/Signup';
 import BackendLayout from './components/layout/BackendLayout';
-import Dashboard from './pages/backend/Dashboard';
-import Products from './pages/backend/Products';
-import Categories from './pages/backend/Categories';
-import PaymentMethods from './pages/backend/PaymentMethods';
-import Tables from './pages/backend/Tables';
-import Coupons from './pages/backend/Coupons';
-import Users from './pages/backend/Users';
-import Reports from './pages/backend/Reports';
-import PosTerminal from './pages/pos/PosTerminal';
-import KitchenDisplay from './pages/kitchen/KitchenDisplay';
-import ServiceDisplay from './pages/service/ServiceDisplay';
+import Dashboard from './views/backend/Dashboard';
+import Products from './views/backend/Products';
+import Categories from './views/backend/Categories';
+import PaymentMethods from './views/backend/PaymentMethods';
+import Tables from './views/backend/Tables';
+import Coupons from './views/backend/Coupons';
+import Users from './views/backend/Users';
+import Reports from './views/backend/Reports';
+import PosTerminal from './views/pos/PosTerminal';
+import KitchenDisplay from './views/kitchen/KitchenDisplay';
+import ServiceDisplay from './views/service/ServiceDisplay';
 import ErrorBoundary from './components/ui/ErrorBoundary';
 
 const AiSettings = lazy(() => import('./components/ai/AiSettings'));
+const Inventory = lazy(() => import('./views/backend/Inventory'));
 
 /* ── Splash shown while localStorage is being read ───────── */
 function HydrationSplash() {
@@ -60,14 +61,6 @@ function AdminGuard({ children }) {
   if (!_hydrated) return <HydrationSplash />;
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== 'ADMIN') return <Navigate to="/pos" replace />;
-  return children;
-}
-
-// Requires user to be logged in (any role)
-function AuthGuard({ children }) {
-  const { user, _hydrated } = useAuthStore();
-  if (!_hydrated) return <HydrationSplash />;
-  if (!user) return <Navigate to="/login" replace />;
   return children;
 }
 
@@ -116,7 +109,11 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <Toaster position="top-right" toastOptions={{ duration: 3000 }} />
+        <Toaster
+          position="bottom-center"
+          containerStyle={{ bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}
+          toastOptions={{ duration: 3000, style: { pointerEvents: 'none' } }}
+        />
         <Routes>
           <Route path="/login" element={<GuestGuard><Login /></GuestGuard>} />
           <Route path="/signup" element={<GuestGuard><Signup /></GuestGuard>} />
@@ -133,6 +130,7 @@ export default function App() {
             <Route path="coupons" element={<Coupons />} />
             <Route path="users" element={<Users />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="inventory" element={<Suspense fallback={<p role="status">Đang tải quản lý kho…</p>}><Inventory /></Suspense>} />
             <Route path="ai-settings" element={<Suspense fallback={<p role="status">Đang tải cài đặt AI…</p>}><AiSettings /></Suspense>} />
           </Route>
           <Route path="/" element={<Intro />} />

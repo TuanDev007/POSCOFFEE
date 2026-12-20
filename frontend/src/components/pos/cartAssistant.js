@@ -58,7 +58,13 @@ export function parseVoiceOrder(message, products) {
   return suggestions;
 }
 
+export function parseQuantity(value) {
+  if (!/^[0-9]+$/.test(value)) return null;
+  return Math.max(1, Math.min(99, Number(value)));
+}
+
 export function changeCartQuantity(items, product, delta, note = '') {
+  if (!Number.isInteger(delta) || delta > 99) return items;
   const existingIndex = items.findIndex(item => item.productId === product.id && (item.note ?? '') === note);
   if (existingIndex === -1) {
     if (delta < 1) return items;
@@ -73,6 +79,7 @@ export function changeCartQuantity(items, product, delta, note = '') {
     }];
   }
   const quantity = Number(items[existingIndex].quantity) + delta;
+  if (quantity > 99) return items;
   return quantity > 0
     ? items.map((item, index) => index === existingIndex ? { ...item, quantity } : item)
     : items.filter((_, index) => index !== existingIndex);
@@ -97,6 +104,7 @@ export function planVoiceOrder(items, products, suggestions) {
     const before = Number(matchingNotes[0]?.quantity ?? 0);
     if (matchingNotes.length > 1 || (item.action === 'remove' && before < item.quantity)) return null;
     const delta = item.action === 'add' ? item.quantity : -item.quantity;
+    if (before + delta > 99) return null;
     cart = changeCartQuantity(cart, product, delta, note);
     changes.push({ name: product.name, delta, before, after: before + delta, note });
   }

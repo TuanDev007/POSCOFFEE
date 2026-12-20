@@ -18,12 +18,14 @@ app.set('trust proxy', 1); // Trust Render's reverse proxy for correct IP detect
 app.use(cors({ origin: frontendUrl, credentials: true }));
 app.put('/api/products/:id', express.json({ limit: '600kb' }));
 app.use('/api/ai', require('./src/routes/ai'));
+app.post('/api/inventory/invoiceCreate', express.json({ limit: '3mb' }));
 app.use(express.json());
 app.use(cookieParser());
 
 app.set('io', io);
 
 app.use('/api/auth',           require('./src/routes/auth'));
+app.use('/api/inventory', require('./src/routes/inventory'));
 app.use('/api/products',       require('./src/routes/products'));
 app.use('/api/categories',     require('./src/routes/categories'));
 app.use('/api/payment-methods',require('./src/routes/paymentMethods'));

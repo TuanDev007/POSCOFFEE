@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeCartQuantity, parseVoiceOrder, planVoiceOrder, serializeCartLines, menuChoices } from './cartAssistant.js';
+import { parseQuantity, changeCartQuantity, parseVoiceOrder, planVoiceOrder, serializeCartLines, menuChoices } from './cartAssistant.js';
 
 const coffee = { id: 1, name: 'Cà phê sữa', price: '25000', tax: '8' };
 const tea = { id: 2, name: 'Trà đào', price: '35000', tax: '8' };
@@ -70,4 +70,15 @@ test('different notes stay on separate lines while matching notes merge and pers
   const removed = planVoiceOrder(cart, products, [{ id: 1, quantity: 1, action: 'remove', note: 'Không đá' }]);
   assert.deepEqual(removed.cart, cart.slice(0, 2));
   assert.equal(changeCartQuantity(cart, coffee, 1)[0].quantity, 2);
+});
+
+test('manual quantities clamp integers and reject invalid input', () => {
+  assert.deepEqual(['0','1','24','99','100','1000'].map(parseQuantity), [1,1,24,99,99,99]);
+  for (const value of ['', '-2', '1.5', '2e1', 'abc']) assert.equal(parseQuantity(value), null);
+});
+
+test('menu and voice cannot increase a line above 99', () => {
+  const full = changeCartQuantity([], tea, 99);
+  assert.equal(changeCartQuantity(full, tea, 1), full);
+  assert.equal(planVoiceOrder(full, products, [{ id: tea.id, action: 'add', quantity: 1 }]), null);
 });

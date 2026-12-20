@@ -1,9 +1,13 @@
+param([ValidateSet('Start','Stop','Backup')][string]$Action='Start')
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'Stop'
 $env:PSModulePath = "$PSHOME\Modules;$env:PSModulePath"
 $root = Split-Path -Parent $PSScriptRoot
 $posUrl = 'http://localhost:18783'
 $apiUrl = 'http://localhost:18784/api'
 $container = 'odoo-cafe-pos-demo'
+
+. (Join-Path $PSScriptRoot 'setup-runtime.ps1')
 
 function Run([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -53,23 +57,12 @@ function Test-Http([string]$Url, [string]$Expected) {
     } catch { return $false }
 }
 
-function Stop-BackendForPrismaUpdate {
-    $enginePath = Join-Path $root 'backend\node_modules\.prisma\client\query_engine-windows.dll.node'
-    $listeners = Get-NetTCPConnection -LocalPort 18784 -State Listen -ErrorAction SilentlyContinue
-    foreach ($ownerId in ($listeners.OwningProcess | Sort-Object -Unique)) {
-        if (-not $ownerId) { continue }
-        $server = Get-Process -Id $ownerId -ErrorAction SilentlyContinue
-        if ($server -and $server.ProcessName -eq 'node' -and $server.Modules.FileName -contains $enginePath) {
-            Write-Host 'Restarting the local POS API to update Prisma...'
-            $server.Kill()
-            if (-not $server.WaitForExit(10000)) { throw 'The local POS API did not release Prisma in time.' }
-        }
-    }
-}
-
 function Start-LocalServer([string]$Component, [string[]]$Arguments, [string]$Url, [string]$Expected) {
-    if (Test-Http $Url $Expected) { return }
+    $active = Get-PosProcess $Component
+    if ($active -and (Test-Http $Url $Expected)) { return }
+    if ($active) { Stop-PosServer $Component }
     $folder = Join-Path $root $Component
+    $Arguments[0] = '"' + (Join-Path $folder $Arguments[0]) + '"'
     $errorLog = Join-Path $folder 'setup-server-error.log'
     $options = @{
         FilePath = $node
@@ -90,16 +83,28 @@ function Start-LocalServer([string]$Component, [string[]]$Arguments, [string]$Ur
 }
 
 try {
-    $node = Find-Node
-    if (-not $node) {
-        Install-Tool 'OpenJS.NodeJS.LTS'
-        $node = Find-Node
-        if (-not $node) { throw 'A compatible Node.js and npm were not found after installation.' }
+    [IO.Directory]::CreateDirectory($local) | Out-Null
+    $lock = [IO.File]::Open((Join-Path $local 'setup.lock'),'OpenOrCreate','ReadWrite','None')
+    if (Test-Path $marker) { throw 'Interrupted database transfer. Check .local-pos/volume-switch.pending before continuing.' }
+    if ($Action -eq 'Stop') {
+        Stop-PosServer 'frontend'
+        Stop-PosServer 'backend'
+        $docker = Find-Docker
+        if (!$docker -or !(Test-Docker)) { throw 'POS servers stopped. Cannot verify PostgreSQL because Docker is unavailable.' }
     }
-    $env:Path = (Split-Path $node) + ';' + $env:Path
-    $npm = Join-Path (Split-Path $node) 'npm.cmd'
+    if ($Action -eq 'Start') {
+        $node = Find-Node
+        if (-not $node) {
+            Install-Tool 'OpenJS.NodeJS.LTS'
+            $node = Find-Node
+            if (-not $node) { throw 'A compatible Node.js and npm were not found after installation.' }
+        }
+        $env:Path = (Split-Path $node) + ';' + $env:Path
+        $npm = Join-Path (Split-Path $node) 'npm.cmd'
+    }
 
     $docker = Find-Docker
+    if (!$docker -and $Action -ne 'Start') { throw 'Docker is required for backup.' }
     if (-not $docker) {
         $wsl = Get-Command wsl.exe -ErrorAction SilentlyContinue
         if (-not $wsl) { throw 'This Windows installation needs WSL 2 support to run Docker Desktop.' }
@@ -133,6 +138,9 @@ try {
 
     $existing = Run $docker @('ps','-aq','--filter',"name=^/$container$")
     if ($existing) {
+        if (!(Test-Path (Join-Path $root 'backend\.env.setup.local')) -and !(Test-Path $vault)) {
+            throw 'An existing POS database belongs to another installation. Use the original POS folder.'
+        }
         $config = (Run $docker @('inspect',$container) | Out-String | ConvertFrom-Json)[0]
         $binding = $config.HostConfig.PortBindings.'5432/tcp' | Select-Object -First 1
         $passwordEntry = $config.Config.Env | Where-Object { $_.StartsWith('POSTGRES_PASSWORD=') } | Select-Object -First 1
@@ -141,27 +149,51 @@ try {
             throw "Docker container $container exists with unexpected settings."
         }
         $password = $passwordEntry.Substring('POSTGRES_PASSWORD='.Length)
+        $mount = @($config.Mounts)
+        if ($mount.Count -ne 1 -or $mount[0].Destination -ne $pgPath -or $mount[0].Type -ne 'volume') {
+            throw 'Unexpected PostgreSQL storage. No changes made.'
+        }
+        if ($Action -eq 'Stop') {
+            if ($config.State.Running) { Run $docker @('stop','--timeout','60',$container) }
+            exit 0
+        }
         if (-not $config.State.Running) { Run $docker @('start',$container) | Out-Null }
+        Wait-Database
+        if ($Action -eq 'Backup') { Backup-Database; exit 0 }
+        Save-DatabaseCredential $password
+        if ($mount[0].Name -ne $volume) {
+            Switch-DatabaseVolume $mount[0].Name $password
+            $backedUp = $true
+        }
     } else {
-        $password = [guid]::NewGuid().ToString('N')
-        Run $docker @('run','-d','--name',$container,'-p','127.0.0.1:18785:5432','-e',"POSTGRES_PASSWORD=$password",
-            '-e','POSTGRES_DB=cafe_pos','postgres:16-alpine') | Out-Null
+        if ($Action -eq 'Stop') { exit 0 }
+        if ($Action -eq 'Backup') { throw 'No POS database container found.' }
+        if (Test-Volume) {
+            if (!(Test-Path $vault)) { throw 'Existing volume has no local credential. Automatic setup stopped.' }
+            $secret = ConvertTo-SecureString (Get-Content $vault -Raw).Trim()
+            $password = [Net.NetworkCredential]::new('postgres',$secret).Password
+        } else {
+            if ((Test-Path $vault) -or (Test-Path (Join-Path $root 'backend\.env.setup.local'))) {
+                throw 'Expected database storage is missing. Refusing to create an empty database.'
+            }
+            $password = [guid]::NewGuid().ToString('N')
+            Run $docker @('volume','create',$volume) | Out-Null
+            Save-DatabaseCredential $password
+        }
+        Start-DatabaseContainer $password
     }
 
-    for ($attempt = 0; $attempt -lt 30; $attempt++) {
-        & $docker exec $container pg_isready -h 127.0.0.1 -U postgres -d cafe_pos | Out-Null
-        if ($LASTEXITCODE -eq 0) { break }
-        Start-Sleep -Seconds 1
+    $version = Get-BackendVersion
+    if (!(Test-Path $stampFile) -or (Get-Content $stampFile -Raw).Trim() -ne $version) {
+        Stop-PosServer 'backend'
     }
-    if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL did not become ready.' }
-
     foreach ($component in @('backend','frontend')) {
         Push-Location (Join-Path $root $component)
         try {
             $lockHash = (Get-FileHash 'package-lock.json').Hash
             $stamp = 'node_modules\.setup-lock'
             if (-not (Test-Path $stamp) -or (Get-Content $stamp -Raw).Trim() -ne $lockHash) {
-                if ($component -eq 'backend') { Stop-BackendForPrismaUpdate }
+                Stop-PosServer $component
                 Run $npm @('ci','--no-audit','--no-fund')
                 Set-Content -LiteralPath $stamp -Value $lockHash
             }
@@ -187,19 +219,31 @@ try {
         $engine = 'node_modules/.prisma/client/query_engine-windows.dll.node'
         if (-not (Test-Path $engine) -or -not (Test-Path $schemaStamp) -or
             (Get-Content $schemaStamp -Raw).Trim() -ne $schemaHash) {
-            Stop-BackendForPrismaUpdate
+            Stop-PosServer 'backend'
             Run $node @('node_modules/prisma/build/index.js','generate')
             Set-Content -LiteralPath $schemaStamp -Value $schemaHash
         }
-        Run $node @('node_modules/prisma/build/index.js','migrate','deploy')
-        Run $node @('prisma/seed.js','--setup')
+        $applied = Run $docker @('exec',$container,'psql','-U','postgres','-d','cafe_pos','-Atc',
+            "SELECT to_regclass('public._prisma_migrations')")
+        if ($applied) {
+            $applied = Run $docker @('exec',$container,'psql','-U','postgres','-d','cafe_pos','-Atc',
+                'SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL')
+        }
+        $pending = Get-ChildItem prisma/migrations -Directory | Where-Object { $applied -notcontains $_.Name }
+        if ($pending) {
+            Stop-PosServer 'backend'
+            if (!$backedUp) { Backup-Database }
+            Run $node @('node_modules/prisma/build/index.js','migrate','deploy')
+        }
     } finally { Pop-Location }
 
     Start-LocalServer 'backend' @('server.js') "$apiUrl/health" '{"status":"ok"}'
+    Set-Content -LiteralPath $stampFile -Value $version
     Start-LocalServer 'frontend' @('node_modules/vite/bin/vite.js','--host','localhost','--port','18783','--strictPort') "$posUrl/pos" '/src/main.jsx'
     Write-Host "POS is ready at $posUrl/"
-    Write-Host 'Demo cashier: rahul@cafe.com / Rahul@123'
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)
     exit 1
+} finally {
+    if ($lock) { $lock.Dispose() }
 }

@@ -4,7 +4,7 @@ import { formatVND } from '../../utils/currency';
 
 const PROVIDERS = { openai: 'OpenAI', deepseek: 'DeepSeek', gemini: 'Google Gemini', mirai: 'MiraiAPI', hhtech: 'HHTech' };
 const FEATURES = {
-  pos: 'Trợ lý gọi món',
+  pos: 'Trợ lý gọi món và phục vụ',
   chat: 'Hội thoại quản trị',
   reports: 'Phân tích doanh thu',
   documents: 'Phân tích ảnh và tài liệu',
