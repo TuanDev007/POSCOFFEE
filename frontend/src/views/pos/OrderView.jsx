@@ -7,7 +7,7 @@ import CartQuantity from '../../components/pos/CartQuantity';
 import { formatVND } from '../../utils/currency';
 import { paymentLabel, paymentReferenceLabel, printFontStylesheet } from '../../components/pos/labels';
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { io } from 'socket.io-client';
+import { connectRealtime } from '../../api/realtime';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
 import ProductPhoto from '../../components/ui/ProductPhoto';
@@ -677,13 +677,19 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
   useEffect(() => {
     const orderId = currentOrder?.id;
     if (!orderId) return;
-    const socketUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
-      .replace(/\/api\/?$/, '');
-    const socket = io(socketUrl, {
-      transports: ['websocket', 'polling'],
+    const { socket, close } = connectRealtime();
+    let closed = false;
+    // Read the persisted status again after a reconnect to recover missed events.
+    socket.on('connect', () => {
+      api.get('/orders/' + orderId).then(order => {
+        const current = currentOrderRef.current;
+        if (closed || current?.id !== orderId || current.status === order.status) return;
+        const nextOrder = { ...current, status: order.status };
+        currentOrderRef.current = nextOrder;
+        setCurrentOrder(nextOrder);
+        onOrderUpdateRef.current?.(nextOrder);
+      }).catch(() => {});
     });
-
-    socket.emit('join-kds', user?.organizationId);
 
     socket.on('ticket-updated', (updated) => {
       if (updated.orderId === orderId && currentOrderRef.current) {
@@ -706,8 +712,8 @@ export default function OrderView({ table, session, existingOrder, initialOrder,
       }
     });
 
-    return () => { socket.disconnect(); };
-  }, [currentOrder?.id, user?.organizationId]);
+    return () => { closed = true; close(); };
+  }, [currentOrder?.id, user?.id, user?.organizationId]);
 
   /* ── sync external search ── */
 

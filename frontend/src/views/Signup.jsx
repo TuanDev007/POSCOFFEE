@@ -14,6 +14,7 @@ function Shape({ className, style }) {
 export default function Signup() {
   const [form, setForm]       = useState({ name: '', email: '', password: '', businessName: '' });
   const [loading, setLoading] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const { setAuth }           = useAuthStore();
   const navigate              = useNavigate();
 
@@ -31,6 +32,7 @@ export default function Signup() {
       else if (res.user.role === 'WAITER') navigate('/service', { replace: true });
       else navigate('/pos', { replace: true });
     } catch (err) {
+      if (err.setupTokenRequired) setNeedsSetup(true);
       toast.error(err.error || 'Đăng ký thất bại');
     } finally { setLoading(false); }
   };
@@ -143,6 +145,13 @@ export default function Signup() {
               </p>
             </div>
 
+            {needsSetup && <label className="block text-sm font-semibold">
+              Mã thiết lập quản trị viên
+              <input type="password" required autoComplete="off" className="input-brand mt-2"
+                placeholder="Nhập mã do quản trị VPS cung cấp"
+                value={form.setupToken || ''}
+                onChange={event => setForm({ ...form, setupToken: event.target.value.trim() })}/>
+            </label>}
             <button type="submit" disabled={loading}
                     className="btn-candy w-full text-base disabled:opacity-60"
                     style={loading ? { cursor: 'not-allowed' } : {}}>

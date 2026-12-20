@@ -115,16 +115,6 @@ function createController(db, invoke = complete) {
       return reply(result);
     }
 
-  const loadUser = async (req, res, next) => {
-      res.set('Cache-Control', 'no-store');
-      check(typeof req.user.id === 'string', 'Phiên đăng nhập không hợp lệ.', 403);
-      const user = await db.user.findUnique({ where: { id: req.user.id },
-        select: { id: true, role: true, isActive: true, organizationId: true } });
-      check(user?.isActive && user.organizationId === req.user.organizationId, 'Tài khoản không còn quyền truy cập.', 403);
-      req.user = user;
-      next();
-    };
-
   const loadSettings = async (req, res, next) => {
       const organizationId = req.user.organizationId;
       req.settings = await db.aiSettings.upsert({ where: { organizationId }, create: { organizationId }, update: {} });
@@ -183,7 +173,7 @@ function createController(db, invoke = complete) {
     const result=await require('../services/ai/marketDraft').preview(db,req.user.organizationId,req.body);
     res.json(actions.issue(req.user,result));
   };
-  return { loadUser, loadSettings, getUsage, getSettings, getHistory, deleteHistory, postActions, postProducts, save, getAlerts, run, handleError, previewMarket };
+  return { loadSettings, getUsage, getSettings, getHistory, deleteHistory, postActions, postProducts, save, getAlerts, run, handleError, previewMarket };
 }
 
 module.exports = createController;

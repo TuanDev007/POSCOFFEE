@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!server.js
+!prisma
+!src
+**/*.test.js
+**/.env*

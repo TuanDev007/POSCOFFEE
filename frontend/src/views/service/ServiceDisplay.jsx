@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { io } from 'socket.io-client';
+import { connectRealtime } from '../../api/realtime';
 import {
   Armchair, Check, ChefHat, Clock3, Coffee, ClipboardList, LogOut,
   RefreshCw, Sparkles, ShoppingBag, Utensils, UtensilsCrossed,
@@ -15,7 +15,6 @@ import OrderView from '../pos/OrderView';
 import OrdersList from '../pos/OrdersList';
 import FloorPopup from '../pos/FloorPopup';
 
-const socketUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '');
 
 function useTicketTimer(createdAt, claimedAt) {
   const [now, setNow] = useState(Date.now);
@@ -70,15 +69,15 @@ export default function ServiceDisplay() {
   }, []);
 
   useEffect(() => {
-    const socket = io(socketUrl, { withCredentials: true });
-    socket.emit('join-kds', user?.organizationId);
+    const { socket, close } = connectRealtime();
+    socket.on('connect', load);
     socket.on('ticket-updated', load);
     socket.on('ticket-claimed', ({ ticketId, claimedAt }) => setTickets(prev => prev.map(ticket => ticket.id === ticketId ? { ...ticket, claimedAt } : ticket)));
     socket.on('ticket-served', ({ ticketId }) => setTickets(prev => prev.filter(ticket => ticket.id !== ticketId)));
     socket.on('order-cancelled', load);
     socket.on('order-paid', load);
-    return () => socket.disconnect();
-  }, [load, user?.organizationId]);
+    return close;
+  }, [load, user?.id, user?.organizationId]);
 
   const updateDelivery = async (ticket) => {
     setBusyId(ticket.id);

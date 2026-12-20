@@ -61,6 +61,7 @@ test('BOM HTTP: concurrent checkout and recipe revisions', {
   let release, attempts = 0;
   const ready = new Promise(resolve => { release = resolve; });
   const concurrent = {
+    user: db.user,
     $transaction: (fn,options) => db.$transaction(async tx => {
       await tx.stockBook.count();
       if (++attempts === 2) release();

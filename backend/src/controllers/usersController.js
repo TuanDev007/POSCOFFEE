@@ -62,6 +62,7 @@ const putArchive = async (req, res) => {
     if (!targetUser) return res.status(404).json({ error: 'Không tìm thấy người dùng' });
 
     await prisma.user.update({ where: { id: req.params.id }, data: { isActive: false } });
+    req.app.get('io')?.in(`user-${targetUser.id}`).disconnectSockets(true);
     res.json({ message: 'Đã lưu trữ người dùng' });
   } catch (e) {
     console.error(e);
@@ -84,6 +85,7 @@ const remove = async (req, res) => {
     if (!targetUser) return res.status(404).json({ error: 'Không tìm thấy người dùng' });
 
     await prisma.user.delete({ where: { id: req.params.id } });
+    req.app.get('io')?.in(`user-${targetUser.id}`).disconnectSockets(true);
     res.json({ message: 'Đã xóa người dùng' });
   } catch (e) {
     console.error(e);

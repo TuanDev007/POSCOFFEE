@@ -1,0 +1,15 @@
+*
+!frontend
+frontend/*
+!frontend/package*.json
+!frontend/index.html
+!frontend/src
+!frontend/vite.config.*
+!frontend/public
+!frontend/postcss.config.*
+!frontend/tailwind.config.*
+!deploy
+deploy/*
+!deploy/*.template
+!deploy/nginx-start.sh
+**/.env*

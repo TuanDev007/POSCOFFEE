@@ -8,6 +8,10 @@ POSCOFFEE kết nối thu ngân, phục vụ, quầy pha chế và quản trị.
 
 ![Quầy thu ngân với thực đơn, giỏ hàng và ưu đãi theo món](screenshots/current/cart.png)
 
+## Chạy trên VPS
+
+Xem [cài đặt Ubuntu, chuyển dữ liệu từ Windows và phục hồi](deploy/README.md). Bản cài mới tạo danh mục khi chủ quán đăng ký lần đầu. Dữ liệu quán và khóa AI ở máy Windows được lưu riêng.
+
 ## Chạy trên Windows
 
 Tải dự án bằng **Code → Download ZIP** trên GitHub rồi giải nén, hoặc dùng PowerShell nếu máy đã có Git.

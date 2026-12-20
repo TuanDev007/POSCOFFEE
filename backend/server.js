@@ -5,6 +5,7 @@ const { Server } = require('socket.io');
 const cookieParser = require('cookie-parser');
 const helmet = require('helmet');
 require('dotenv').config();
+require('./src/config/production').validateProductionEnv(process.env);
 
 const app = express();
 const server = http.createServer(app);
@@ -14,7 +15,7 @@ const io = new Server(server, {
 });
 
 app.use(helmet());
-app.set('trust proxy', 1); // Trust Render's reverse proxy for correct IP detection
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 app.use(cors({ origin: frontendUrl, credentials: true }));
 app.put('/api/products/:id', express.json({ limit: '600kb' }));
 app.use('/api/ai', require('./src/routes/ai'));
@@ -41,32 +42,30 @@ app.use('/api/session',        require('./src/routes/session'));
 app.use('/api/reports',        require('./src/routes/reports'));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+app.get('/api/ready', async (req,res) => {
+  try {
+    await require('./src/models/db').$queryRaw`SELECT 1 FROM "Organization" LIMIT 1`;
+    res.json({ status: 'ok' });
+  } catch {
+    res.status(503).json({ status: 'unavailable' });
+  }
+});
 
 /* ── 404 handler ───────────────────────────────────── */
 app.use((req, res) => {
-  res.status(404).json({ error: `Không tìm thấy đường dẫn: ${req.method} ${req.originalUrl}` });
+  res.status(404).json({ error: `Không tìm thấy đường dẫn: ${req.method} ${req.path}` });
 });
 
 /* ── Global error handler ───────────────────────────── */
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
-  console.error(`[LỖI] ${req.method} ${req.originalUrl}`, err.message);
+  console.error(`[LỖI] ${req.method} ${req.path}`, err.code || err.name);
   if (process.env.NODE_ENV !== 'production') console.error(err.stack);
   const status = err.status || err.statusCode || 500;
   res.status(status).json({ error: status >= 500 ? 'Lỗi máy chủ' : 'Yêu cầu không hợp lệ' });
 });
 
-io.on('connection', (socket) => {
-  console.log('Ứng dụng khách đã kết nối:', socket.id);
-  socket.on('join-kds', (orgId) => {
-    if (orgId) {
-      socket.join(`kds-room-${orgId}`);
-    } else {
-      socket.join('kds-room');
-    }
-  });
-  socket.on('disconnect', () => console.log('Ứng dụng khách đã ngắt kết nối:', socket.id));
-});
+require('./src/services/realtimeAuth').attachRealtimeAuth(io, require('./src/models/db'));
 
 server.listen(process.env.PORT || 5000, process.env.LISTEN_HOST || undefined, () => {
   console.log(`Máy chủ Cafe POS đang chạy ở cổng ${process.env.PORT}`);

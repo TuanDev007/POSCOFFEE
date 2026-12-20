@@ -3,7 +3,7 @@ import VoiceOrder from '../../components/pos/VoiceOrder';
 import ThemeToggle from '../../components/ThemeToggle';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { io } from 'socket.io-client';
+import { connectRealtime } from '../../api/realtime';
 import { useAuthStore } from '../../store/authStore';
 import api from '../../api/client';
 import toast from 'react-hot-toast';
@@ -267,7 +267,6 @@ export default function KitchenDisplay() {
     const saved = localStorage.getItem('kds_sound_enabled');
     return saved !== null ? saved === 'true' : true;
   });
-  const socketRef = useRef(null);
   const audioRef = useRef(null);
   const tickTimer = useRef(null);
 
@@ -308,14 +307,13 @@ export default function KitchenDisplay() {
 
   /* ── Socket.IO ── */
   useEffect(() => {
-    const socketUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api')
-      .replace(/\/api\/?$/, '');
-    const socket = io(socketUrl, {
-      transports: ['websocket', 'polling'],
+    const { socket, close } = connectRealtime();
+    let closed = false;
+    socket.on('connect', () => {
+      api.get('/kds/tickets').then(data => {
+        if (!closed) setTickets(data || []);
+      }).catch(() => {});
     });
-    socketRef.current = socket;
-
-    socket.emit('join-kds', user?.organizationId);
 
     socket.on('new-order', (ticket) => {
       setTickets(prev => {
@@ -384,8 +382,8 @@ export default function KitchenDisplay() {
       });
     });
 
-    return () => { socket.disconnect(); };
-  }, [playNotify, user?.organizationId]);
+    return () => { closed = true; close(); };
+  }, [playNotify, user?.id, user?.organizationId]);
 
   /* ── Stage Update ── */
   const handleStageUpdate = async (ticketId, stage) => {

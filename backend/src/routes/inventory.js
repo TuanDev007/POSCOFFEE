@@ -3,7 +3,7 @@ const { verifyToken, requireOrderStaff, requireAdmin } = require('../middleware/
 const ctrl = require('../controllers/inventoryController');
 
 const router = express.Router();
-router.use(verifyToken, ctrl.loadUser, requireOrderStaff);
+router.use(verifyToken, requireOrderStaff);
 router.get('/availability', ctrl.getAvailability);
 router.post('/check', ctrl.postCheck);
 router.get('/report', requireAdmin, ctrl.getReport);

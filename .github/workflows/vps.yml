@@ -1,0 +1,58 @@
+name: POSCOFFEE checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows-launcher:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test scripts/setup.test.cjs
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: pos_test
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d pos_test"
+          --health-interval 5s --health-timeout 5s --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix backend && npm ci --prefix frontend
+      - name: Validate schema and run database tests
+        working-directory: backend
+        env:
+          DATABASE_URL: postgresql://postgres:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5432/pos_test
+          RUN_AUTH_DB_TESTS: '1'
+          RUN_BOM_TESTS: '1'
+          AI_TEST_DB: '1'
+        run: |
+          export AI_MASTER_KEY="$(openssl rand -hex 32)"
+          node node_modules/prisma/build/index.js validate
+          node node_modules/prisma/build/index.js generate
+          node node_modules/prisma/build/index.js migrate deploy
+          node --test --test-concurrency=1 src/config/*.test.js src/controllers/*.test.js src/services/*.test.js src/services/ai/*.test.js src/models/*.test.js
+      - name: Frontend and operations
+        run: |
+          npm --prefix frontend run lint -- --max-warnings 0
+          node --test frontend/src/components/ai/*.test.js frontend/src/components/pos/*.test.js
+          for file in deploy/*.sh; do bash -n "$file"; done
+          bash deploy/ops.test.sh
+      - name: Isolated HTTPS, checkout, concurrent reads and restore
+        run: node deploy/verify.cjs

@@ -1,0 +1,22 @@
+# Used only by verify.cjs, with a new isolated Compose project for each run.
+services:
+  frontend:
+    image: poscoffee-frontend:qa
+    ports: !override ["127.0.0.1::80", "127.0.0.1::443"]
+  backend:
+    image: poscoffee-backend:qa
+  migrate:
+    image: poscoffee-backend:qa
+  cert:
+    profiles: [tools]
+    image: poscoffee-backend:qa
+    user: root
+    volumes:
+      - certificates:/etc/letsencrypt
+    command:
+      - sh
+      - -ec
+      - |
+        mkdir -p /etc/letsencrypt/live/pos.test
+        cd /etc/letsencrypt/live/pos.test
+        openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout privkey.pem -out fullchain.pem -subj /CN=pos.test -addext subjectAltName=DNS:pos.test,IP:127.0.0.1

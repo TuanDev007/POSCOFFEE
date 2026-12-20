@@ -10,3 +10,14 @@ dist/
 # Local database backups, test exports and diagnostics
 /.local-pos/
 /POSCOFFEE-Setup.exe
+/deploy/.state/
+/deploy/backups/
+/deploy/.env.tmp*
+/deploy/.env.*
+!/deploy/.env.example
+*.dump
+*.dump.env
+*.dump.sha256
+*.dump.tmp
+*.pem
+*.key

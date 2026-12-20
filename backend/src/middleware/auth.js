@@ -1,34 +1,29 @@
 const jwt = require('jsonwebtoken');
 const prisma = require('../models/db');
 
-const verifyToken = async (req, res, next) => {
-  // Accept Bearer header OR ?token= query param (for file download links)
-  const raw = req.headers.authorization?.startsWith('Bearer ')
-    ? req.headers.authorization.split(' ')[1]
-    : req.query.token;
+// Use the router's client so that authentication observes the same transaction.
+const createVerifyToken = db => async (req, res, next) => {
+  const raw = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
   if (!raw) return res.status(401).json({ error: 'Vui lòng đăng nhập' });
+  let decoded;
   try {
-    const decoded = jwt.verify(raw, process.env.JWT_SECRET);
-    req.user = decoded;
-
-    // Fallback for active sessions logged in before migration
-    if (!req.user.organizationId) {
-      const dbUser = await prisma.user.findUnique({
-        where: { id: decoded.id },
-        select: { organizationId: true }
-      });
-      if (dbUser) {
-        req.user.organizationId = dbUser.organizationId;
-      } else {
-        return res.status(401).json({ error: 'Không tìm thấy cơ sở của tài khoản này' });
-      }
-    }
-
-    next();
-  } catch (err) {
+    decoded = jwt.verify(raw, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    if (!decoded || typeof decoded.id !== 'string' || !decoded.organizationId) throw new Error('Invalid token');
+  } catch {
     return res.status(401).json({ error: 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn' });
   }
+  const user = await db.user.findUnique({
+    where: { id: decoded.id },
+    select: { id: true, organizationId: true, role: true, name: true, email: true, isActive: true }
+  });
+  if (!user?.isActive || user.organizationId !== decoded.organizationId) {
+    return res.status(401).json({ error: 'Phiên đăng nhập không còn hợp lệ' });
+  }
+  req.user = user;
+  res.set('Cache-Control', 'no-store');
+  next();
 };
+const verifyToken = createVerifyToken(prisma);
 
 const requireAdmin = (req, res, next) => {
   if (req.user?.role !== 'ADMIN') return res.status(403).json({ error: 'Cần quyền quản trị viên' });
@@ -45,4 +40,4 @@ const requireOrderStaff = (req, res, next) => {
   next();
 };
 
-module.exports = { verifyToken, requireAdmin, requireEmployee, requireOrderStaff };
+module.exports = { createVerifyToken, verifyToken, requireAdmin, requireEmployee, requireOrderStaff };

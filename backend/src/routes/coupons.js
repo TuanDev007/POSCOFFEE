@@ -1,5 +1,5 @@
 const express = require('express');
-const { verifyToken, requireAdmin, requireOrderStaff } = require('../middleware/auth');
+const { createVerifyToken, requireAdmin, requireOrderStaff } = require('../middleware/auth');
 const { validate, rules: v } = require('../middleware/validate');
 const couponValidation = validate({
   code:          [v.required, v.minLength(3)],
@@ -9,6 +9,7 @@ const couponValidation = validate({
 const createController = require('../controllers/couponsController');
 
 function createRouter(prisma) {
+  const verifyToken = createVerifyToken(prisma);
   const router = express.Router();
   const ctrl = createController(prisma);
   router.get('/', verifyToken, ctrl.list);

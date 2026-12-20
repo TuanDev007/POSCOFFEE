@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!src
+!public
+!index.html
+!vite.config.*
+!postcss.config.*
+!tailwind.config.*
+**/.env*

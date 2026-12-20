@@ -1,12 +1,12 @@
 const express = require('express');
 const { rateLimit } = require('express-rate-limit');
-const { verifyToken, requireAdmin, requireOrderStaff } = require('../middleware/auth');
+const { createVerifyToken, requireAdmin, requireOrderStaff } = require('../middleware/auth');
 const createController = require('../controllers/aiController');
 
 function createRouter(db, invoke) {
   const router = express.Router();
   const ctrl = createController(db, invoke);
-  router.use(verifyToken, ctrl.loadUser, requireOrderStaff, rateLimit({ windowMs: 60000, limit: 40, keyGenerator: req => req.user.id,
+  router.use(createVerifyToken(db), requireOrderStaff, rateLimit({ windowMs: 60000, limit: 40, keyGenerator: req => req.user.id,
     message: { error: 'Vui lòng đợi một phút rồi thử lại.' } }));
   router.post('/ask', express.json({ limit: '5mb' }));
   router.use(express.json({ limit: '12kb' }), ctrl.loadSettings);

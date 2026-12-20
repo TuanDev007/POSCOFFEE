@@ -1,8 +1,9 @@
 const express = require('express');
-const { verifyToken, requireEmployee, requireOrderStaff } = require('../middleware/auth');
+const { createVerifyToken, requireEmployee, requireOrderStaff } = require('../middleware/auth');
 const createController = require('../controllers/ordersController');
 
 function createRouter(prisma) {
+  const verifyToken = createVerifyToken(prisma);
   const router = express.Router();
   const ctrl = createController(prisma);
   router.get('/', verifyToken, requireOrderStaff, ctrl.list);
